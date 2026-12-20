@@ -1,0 +1,15 @@
+{
+  "name": "zoiquest",
+  "private": true,
+  "packageManager": "pnpm@12.30.1",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev": "pnpm --filter @zoiquest/web dev",
+    "build": "pnpm --filter @zoiquest/web build",
+    "start": "pnpm --filter @zoiquest/web start",
+    "lint": "pnpm --filter @zoiquest/web lint",
+    "typecheck": "pnpm --filter @zoiquest/web typecheck",
+    "test": "pnpm --filter @zoiquest/web test",
+    "test:e2e": "pnpm --filter @zoiquest/web test:e2e"
+  }
+}

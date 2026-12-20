@@ -1,0 +1,7 @@
+packages:
+  - "apps/*"
+
+# Packages that may run install scripts. None are needed today.
+allowBuilds:
+  sharp: false
+  unrs-resolver: false

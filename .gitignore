@@ -1,0 +1,58 @@
+# Dependencies and build output
+node_modules/
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# Secrets and environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local data
+/data/
+*.sqlite
+*.db
+*.dump
+
+# Tests and logs
+test-results/
+playwright-report/
+coverage/
+.coverage
+*.log
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Infrastructure state
+.terraform/
+*.tfstate*
+
+# Local tools
+.claude/settings.local.json
+CLAUDE.local.md
+.vscode/
+.idea/
+.github/modernize/
+.DS_Store
+
+# Private project documents: kept on local computers only
+/docs/
+/CLAUDE.md
+/PROJECT_STATUS.md
+/IMPLEMENTATION_PLAN.md
+/DECISIONS_AND_BLOCKERS.md
+*.docx
