@@ -4,7 +4,7 @@ import { formatDate, formatNumber } from "@/lib/format";
 import { RECOMMENDATION_TYPES } from "@/lib/recommendation";
 import type { Scope } from "@/lib/scope";
 import { brandContext } from "./brand-context";
-import { bucketDate, mockAiSearch, PERIODS, wobble } from "./ai-search";
+import { bucketDate, competitorMentions, mockAiSearch, type CompetitorId, PERIODS, wobble } from "./ai-search";
 import { RANKING_RULE, RECOMMENDATIONS } from "./recommendations";
 import { CRAWLED_AT, LINKS_AT, SEARCH_AT, sources } from "./sources";
 
@@ -222,16 +222,14 @@ function backlinkPanel(scope: Scope, period: string): CorePanel {
   };
 }
 
-/** Invented mention rates, as a share of the brand's own. */
-const COMPETITOR_SHARE: Record<string, number> = { cmp_a: 1.12, cmp_b: 0.86, cmp_c: 0.57 };
-
 function competitorPanel(ai: AiSearchReady, scope: Scope, period: string): CorePanel {
   const mention = mentionRate(ai);
   const { denominator } = mention;
   const { brand, competitors } = brandContext(scope);
+  const named = competitorMentions(scope);
   const rows = [
     { name: brand.name, own: true, numerator: mention.numerator },
-    ...competitors.map(({ id, name }) => ({ name, own: false, numerator: Math.round(mention.numerator * COMPETITOR_SHARE[id]) })),
+    ...competitors.map(({ id, name }) => ({ name, own: false, numerator: named[id as CompetitorId] })),
   ]
     .map((row) => ({ ...row, denominator, value: row.numerator / denominator }))
     .sort((a, b) => b.value - a.value);

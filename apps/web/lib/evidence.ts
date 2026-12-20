@@ -22,6 +22,8 @@ const base = z.object({
   /** An empty list means the source is not split this way. */
   markets: z.array(z.string()),
   engines: z.array(z.string()),
+  /** True when the record was built from answers that can be listed. */
+  hasAnswers: z.boolean(),
   count: z.object({ value: z.number().int().nonnegative(), unit: text }).nullable(),
 });
 

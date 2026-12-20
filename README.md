@@ -65,3 +65,5 @@ apps/web/
 Each feature gets its results only through its own `service.ts`, which is where FastAPI will connect. Scope options and brand details still come from `mocks/` through `components/shell/console-provider.tsx`.
 
 Any page can open an evidence record by its ID, for example `/website?evidence=ev_agent_403`.
+
+The Answers list keeps its filters in the address, so any figure can link to the answers behind it, for example `/ai-search/answers?record=ev_warranty`. The filters are defined in `lib/answers.ts`.

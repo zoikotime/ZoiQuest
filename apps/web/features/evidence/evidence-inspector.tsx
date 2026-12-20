@@ -13,6 +13,7 @@ import { NavIcon } from "@/components/shell/nav-icon";
 import { useScopedQuery } from "@/components/shell/use-scoped-query";
 import { Badge } from "@/components/ui/badge";
 import { Drawer } from "@/components/ui/overlay";
+import { answersHref } from "@/lib/answers";
 import { EVIDENCE_PARAM, showEvidence, type EvidenceRecord } from "@/lib/evidence";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { ServiceError } from "@/lib/service";
@@ -133,6 +134,17 @@ function RecordView({ record }: { record: EvidenceRecord }) {
             ["Engines", record.engines.join(", ") || "Not an AI answer"],
           ]}
         />
+        {record.hasAnswers && !outside && (
+          <p className="mt-3 text-ink-soft">
+            <Link
+              href={answersHref({ filters: { record: record.id } })}
+              className="font-medium text-cobalt-deep underline-offset-4 hover:underline"
+            >
+              Read its answers
+            </Link>
+            . The list follows the Period and Engine set on the page.
+          </p>
+        )}
       </Section>
 
       <Section title="How it was produced">

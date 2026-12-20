@@ -102,79 +102,117 @@ export function DataTable<Row>({
       {rows.length === 0 ? (
         <p className="border-t border-line px-5 py-8 text-center text-ink-soft">{empty}</p>
       ) : (
-        <div className="relative overflow-x-auto border-t border-line" tabIndex={0} role="region" aria-label={title}>
-          <table className="w-full text-start text-[0.8125rem]">
-            <thead className="bg-sunken">
-              <tr>
-                {columns.map((column) => {
-                  const sorted = sort?.key === column.key;
-                  const Icon = sorted ? (sort.down ? ArrowDown : ArrowUp) : ChevronsUpDown;
-                  return (
-                    <th
-                      key={column.key}
-                      scope="col"
-                      aria-sort={sorted ? (sort.down ? "descending" : "ascending") : undefined}
-                      className="px-2.5 text-start first:ps-5 last:pe-5"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setSort({ key: column.key, down: sorted ? !sort.down : false })}
-                        className="inline-flex min-h-9 items-center gap-1 font-medium whitespace-nowrap text-ink-soft hover:text-ink"
-                      >
-                        {column.label}
-                        <Icon className="size-3 opacity-60" aria-hidden />
-                      </button>
-                    </th>
-                  );
-                })}
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((row) => (
-                <tr key={rowKey(row)} className="border-t border-line hover:bg-sunken/60">
-                  {columns.map((column, i) => {
-                    const Cell = i === 0 ? "th" : "td";
-                    return (
-                      <Cell
-                        key={column.key}
-                        scope={i === 0 ? "row" : undefined}
-                        className={cn("px-2.5 py-3 text-start align-top first:ps-5 last:pe-5", i === 0 ? "font-medium" : "font-normal")}
-                      >
-                        <Value column={column} row={row} />
-                      </Cell>
-                    );
-                  })}
-                </tr>
-              ))}
-              {found.length === 0 && (
-                <tr className="border-t border-line">
-                  <td colSpan={columns.length} className="px-5 py-8 text-center text-ink-muted">
-                    <p>{query.trim() ? `No rows match “${query.trim()}”.` : "No rows match these filters."}</p>
-                    <Button size="sm" className="mt-3" onClick={clear}>Clear filters</Button>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+        <DataRows title={title} columns={columns} rows={shown} rowKey={rowKey} sort={sort} onSort={setSort}>
+          {found.length === 0 && (
+            <>
+              <p>{query.trim() ? `No rows match “${query.trim()}”.` : "No rows match these filters."}</p>
+              <Button size="sm" className="mt-3" onClick={clear}>Clear filters</Button>
+            </>
+          )}
+        </DataRows>
       )}
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line px-5 py-3 text-xs text-ink-muted">
         <p>
           <span aria-live="polite">{filtered ? `${formatNumber(found.length)} of ${total}` : total}</span>. {note}
         </p>
-        {pages > 1 && (
-          <nav aria-label={`${title} pages`} className="flex items-center gap-2">
-            <Button size="sm" disabled={current === 0} onClick={() => setPage(current - 1)} aria-label="Previous page">
-              <ChevronLeft className="rtl:rotate-180" aria-hidden />
-            </Button>
-            <span>Page {current + 1} of {pages}</span>
-            <Button size="sm" disabled={current === pages - 1} onClick={() => setPage(current + 1)} aria-label="Next page">
-              <ChevronRight className="rtl:rotate-180" aria-hidden />
-            </Button>
-          </nav>
-        )}
+        <Pager title={title} page={current + 1} pages={pages} onPage={(next) => setPage(next - 1)} />
       </div>
     </Card>
+  );
+}
+
+/** The rows of any table. Headers sort only when `onSort` is given. */
+export function DataRows<Row>({
+  title,
+  columns,
+  rows,
+  rowKey,
+  sort = null,
+  onSort,
+  children,
+}: {
+  title: string;
+  columns: DataColumn<Row>[];
+  rows: Row[];
+  rowKey: (row: Row) => string;
+  sort?: Sort | null;
+  onSort?: (sort: Sort) => void;
+  /** Shown in place of rows when filters hide them all. */
+  children?: ReactNode;
+}) {
+  return (
+    <div className="relative overflow-x-auto border-t border-line" tabIndex={0} role="region" aria-label={title}>
+      <table className="w-full text-start text-[0.8125rem]">
+        <thead className="bg-sunken">
+          <tr>
+            {columns.map((column) => {
+              const sorted = sort?.key === column.key;
+              const Icon = sorted ? (sort.down ? ArrowDown : ArrowUp) : ChevronsUpDown;
+              return (
+                <th
+                  key={column.key}
+                  scope="col"
+                  aria-sort={sorted ? (sort.down ? "descending" : "ascending") : undefined}
+                  className="h-9 px-2.5 text-start font-medium whitespace-nowrap text-ink-soft first:ps-5 last:pe-5"
+                >
+                  {onSort ? (
+                    <button
+                      type="button"
+                      onClick={() => onSort({ key: column.key, down: sorted ? !sort.down : false })}
+                      className="inline-flex min-h-9 items-center gap-1 hover:text-ink"
+                    >
+                      {column.label}
+                      <Icon className="size-3 opacity-60" aria-hidden />
+                    </button>
+                  ) : (
+                    column.label
+                  )}
+                </th>
+              );
+            })}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={rowKey(row)} className="border-t border-line hover:bg-sunken/60">
+              {columns.map((column, i) => {
+                const Cell = i === 0 ? "th" : "td";
+                return (
+                  <Cell
+                    key={column.key}
+                    scope={i === 0 ? "row" : undefined}
+                    className={cn("px-2.5 py-3 text-start align-top first:ps-5 last:pe-5", i === 0 ? "font-medium" : "font-normal")}
+                  >
+                    <Value column={column} row={row} />
+                  </Cell>
+                );
+              })}
+            </tr>
+          ))}
+          {children && (
+            <tr className="border-t border-line">
+              <td colSpan={columns.length} className="px-5 py-8 text-center text-ink-muted">{children}</td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Pages are counted from 1. */
+export function Pager({ title, page, pages, onPage }: { title: string; page: number; pages: number; onPage: (page: number) => void }) {
+  if (pages <= 1) return null;
+  return (
+    <nav aria-label={`${title} pages`} className="flex items-center gap-2">
+      <Button size="sm" disabled={page === 1} onClick={() => onPage(page - 1)} aria-label="Previous page">
+        <ChevronLeft className="rtl:rotate-180" aria-hidden />
+      </Button>
+      <span>Page {formatNumber(page)} of {formatNumber(pages)}</span>
+      <Button size="sm" disabled={page === pages} onClick={() => onPage(page + 1)} aria-label="Next page">
+        <ChevronRight className="rtl:rotate-180" aria-hidden />
+      </Button>
+    </nav>
   );
 }
 

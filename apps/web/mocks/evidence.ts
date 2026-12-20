@@ -250,6 +250,7 @@ function summarize(seed: Seed): EvidenceSummary {
   return {
     id, title, area, sourceName, evidenceClass, status, count,
     usedIn: usedIn(seed),
+    hasAnswers: seed.sourceName === ANSWERS.sourceName && Boolean(count?.value),
     collected: seed.content ? { from: seed.from, to: seed.to } : null,
     markets: seed.markets.map((value) => markets.find((m) => m.value === value)!.label),
     engines: seed.engines.map((value) => surfaces.find((s) => s.id === value)!.label),

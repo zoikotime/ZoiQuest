@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Drawer } from "@/components/ui/overlay";
+import { rateHref } from "@/lib/answers";
 import { showEvidence } from "@/lib/evidence";
 import { formatDateTime, formatFigure } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -81,7 +82,16 @@ export function FigureBlock({ panel }: { panel: CorePanel }) {
       {figure.status === "MEASURED" ? (
         <p className="flex flex-wrap items-baseline gap-x-2.5">
           <span className="text-4xl leading-11 font-semibold tracking-tight">{formatFigure(figure.value, figure.format)}</span>
-          <span className="text-[0.8125rem] text-ink-soft">{figure.context}</span>
+          {panel.id === "ai-search" && panel.evidenceClass ? (
+            <Link
+              href={rateHref(panel.evidenceClass, "named")}
+              className="text-[0.8125rem] font-medium text-cobalt-deep underline-offset-4 hover:underline"
+            >
+              {figure.context}
+            </Link>
+          ) : (
+            <span className="text-[0.8125rem] text-ink-soft">{figure.context}</span>
+          )}
         </p>
       ) : (
         <div className="mt-1.5 space-y-2">

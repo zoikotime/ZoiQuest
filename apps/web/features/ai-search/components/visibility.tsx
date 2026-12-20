@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { EvidenceChip, StatusBadge } from "@/components/evidence/badges";
 import { GateBadge } from "@/components/evidence/gate";
 import { MetricProof } from "@/components/evidence/metric-proof";
 import { ChartCard } from "@/components/charts/chart-card";
 import { TimeSeries } from "@/components/charts/time-series";
 import { Card } from "@/components/ui/card";
+import { rateHref } from "@/lib/answers";
 import { ENGINE_COLOR } from "@/lib/engines";
 import { formatDate, formatNumber, formatPercent } from "@/lib/format";
 import type { MetricResult } from "@/lib/metric";
@@ -75,6 +77,9 @@ export function SectionTitle({ id, title, note }: { id: string; title: string; n
   );
 }
 
+const COUNTED = { "mention-rate": "named", "citation-rate": "cited", "recommendation-rate": "recommended" } as const;
+
+/** Each rate leads to the answers it counts. */
 function Rate({ metric }: { metric: MetricResult }) {
   if (!("value" in metric)) return null;
   return (
@@ -82,9 +87,12 @@ function Rate({ metric }: { metric: MetricResult }) {
       <dt className="text-[0.8125rem] text-ink-muted">{metric.name}</dt>
       <dd>
         <span className="text-2xl font-semibold tracking-tight">{formatPercent(metric.value)}</span>
-        <span className="block text-xs text-ink-muted">
+        <Link
+          href={rateHref(metric.evidenceClass, COUNTED[metric.id as keyof typeof COUNTED])}
+          className="flex min-h-6 w-fit items-center text-xs font-medium text-cobalt-deep underline-offset-4 hover:underline"
+        >
           {formatNumber(metric.numerator)} of {formatNumber(metric.denominator)} answers
-        </span>
+        </Link>
         <MetricProof metric={metric} className="-ms-2.5 text-cobalt-deep" />
       </dd>
     </div>

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { MOVED_PAGES, NAV_PAGES } from "../../lib/navigation";
 import { isBeyondTarget } from "../../lib/release";
 
-const ROUTES = [...NAV_PAGES.map(({ href, gate }) => [href, gate] as const), ["/observations/obs_201", "G1"] as const];
+const ROUTES = [...NAV_PAGES.map(({ href, gate }) => [href, gate] as const), ["/observations/obs_201", "G1"] as const, ["/ai-search/answers/ans_us_chatgpt_20261210_01", "G1"] as const];
 
 for (const [path, gate] of ROUTES) {
   test(`${path} is usable and accessible`, async ({ page, request }) => {

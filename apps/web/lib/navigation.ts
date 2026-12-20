@@ -38,6 +38,10 @@ export const NAVIGATION: NavGroup[] = [
         gate: "G1",
         sections: [
           { label: "Overview", href: "/ai-search" },
+          { label: "Answers", href: "/ai-search/answers" },
+          { label: "Mentions", href: "/ai-search/mentions" },
+          { label: "Citations", href: "/ai-search/citations" },
+          { label: "Questions", href: "/ai-search/questions" },
           { label: "Engine comparison", href: "/ai-search/engines" },
           {
             label: "Shopping & paid",

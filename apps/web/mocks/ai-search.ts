@@ -1,5 +1,5 @@
 import { RECOMMENDATIONS } from "./recommendations";
-import { scopeCatalog } from "./scope";
+import { DEFAULT_SCOPE, scopeCatalog } from "./scope";
 import type { Scope, SurfaceId } from "@/lib/scope";
 
 /**
@@ -62,32 +62,88 @@ export const bucketDate = (index: number, period: Scope["period"]) => {
   return new Date(end - (buckets - 1 - index) * days * DAY).toISOString();
 };
 
-/** Gemini captures failed on these buckets, so the trend has a real gap. */
-const OUTAGE: Record<Scope["period"], number[]> = { "7d": [4], "28d": [11, 12, 13, 25], "12w": [10] };
+/** Days are counted from the first day of the 28-day view. The longest view starts 56 days earlier. */
+export const FIRST_DAY = -56;
+export const LAST_DAY = 27;
+export const dayDate = (day: number) => new Date(Date.parse("2026-12-16T00:00:00Z") - (LAST_DAY - day) * DAY).toISOString();
 
-function buildSurface(id: SurfaceId, profile: SurfaceProfile, period: Scope["period"], seed: number, blocked: boolean) {
-  const { buckets, days } = PERIODS[period];
-  const planned = profile.planned * days;
-  const rows = Array.from({ length: buckets }, (_, i) => {
-    if (blocked) return { planned, valid: 0, partial: 0, mention: 0, citation: 0, recommendation: 0 };
-    const out = id === "gemini-app" && OUTAGE[period].includes(i) && days === 1;
-    const valid = out ? 0 : Math.round(planned * (profile.validShare + wobble(i, seed) * 0.03));
-    const partial = out ? 0 : Math.round(planned * profile.partialShare);
-    const drift = (i / buckets - 0.5) * 0.05;
-    const rate = (base: number, k: number) =>
-      Math.round(valid * Math.max(0, base + drift + wobble(i, seed + k) * 0.05));
-    const mention = rate(profile.mention, 1);
+/** Gemini captures failed on these days, so the trend has a real gap. */
+const OUTAGE = [11, 12, 13, 25];
+
+/** Invented mention rates, as a share of the brand's own. */
+const COMPETITOR_SHARE = { cmp_a: 1.12, cmp_b: 0.86, cmp_c: 0.57 };
+export type CompetitorId = keyof typeof COMPETITOR_SHARE;
+
+export interface DayCounts extends Record<CompetitorId, number> {
+  planned: number;
+  valid: number;
+  partial: number;
+  mention: number;
+  citation: number;
+  recommendation: number;
+}
+
+function dayCounts(id: SurfaceId, profile: SurfaceProfile, seed: number, blocked: boolean, day: number): DayCounts {
+  const { planned } = profile;
+  if (blocked || (id === "gemini-app" && OUTAGE.includes(day))) {
+    return { planned, valid: 0, partial: 0, mention: 0, citation: 0, recommendation: 0, cmp_a: 0, cmp_b: 0, cmp_c: 0 };
+  }
+  const valid = Math.round(planned * (profile.validShare + wobble(day, seed) * 0.03));
+  const drift = Math.max(-0.04, (day / 28 - 0.5) * 0.05);
+  const rate = (base: number, k: number) => Math.round(valid * Math.max(0, base + drift + wobble(day, seed + k) * 0.05));
+  const mention = rate(profile.mention, 1);
+  const named = (competitor: CompetitorId) => Math.min(valid, Math.round(mention * COMPETITOR_SHARE[competitor]));
+  return {
+    planned,
+    valid,
+    partial: Math.min(Math.round(planned * profile.partialShare), planned - valid),
+    mention,
+    citation: Math.min(rate(profile.citation, 2), mention),
+    recommendation: Math.min(rate(profile.recommendation, 3), mention),
+    cmp_a: named("cmp_a"),
+    cmp_b: named("cmp_b"),
+    cmp_c: named("cmp_c"),
+  };
+}
+
+/**
+ * Daily counts for every engine in a market. Each period is a part of these
+ * days, and the individual answers are built from them, so all totals agree.
+ */
+export function dailySurfaces(market: string) {
+  const profiles = PROFILES[market] ?? PROFILES.US;
+  return scopeCatalog({ organizationId: DEFAULT_SCOPE.organizationId, market }).surfaces.map((surface, index) => {
+    const profile = profiles[surface.id];
+    const blocked = surface.availability === "RIGHTS_BLOCKED";
+    const seed = index + market.charCodeAt(0);
     return {
-      planned,
-      valid,
-      partial: Math.min(partial, planned - valid),
-      mention,
-      citation: Math.min(rate(profile.citation, 2), mention),
-      recommendation: Math.min(rate(profile.recommendation, 3), mention),
+      surface,
+      days: profile
+        ? Array.from({ length: LAST_DAY - FIRST_DAY + 1 }, (_, i) => dayCounts(surface.id, profile, seed, blocked, i + FIRST_DAY))
+        : null,
     };
   });
-  const sum = (key: keyof (typeof rows)[number]) => rows.reduce((total, row) => total + row[key], 0);
-  return { rows, sum };
+}
+
+const add = (rows: DayCounts[], key: keyof DayCounts) => rows.reduce((total, row) => total + row[key], 0);
+
+function inPeriod(all: DayCounts[], period: Scope["period"]) {
+  const { buckets, days } = PERIODS[period];
+  const recent = all.slice(-buckets * days);
+  const rows = Array.from({ length: buckets }, (_, i) => {
+    const part = recent.slice(i * days, (i + 1) * days);
+    return Object.fromEntries((Object.keys(part[0]) as (keyof DayCounts)[]).map((key) => [key, add(part, key)])) as unknown as DayCounts;
+  });
+  return { rows, sum: (key: keyof DayCounts) => add(rows, key) };
+}
+
+/** Competitor mentions on exactly the answers behind the brand's own mention rate. */
+export function competitorMentions(scope: Scope): DayCounts {
+  const lead = scope.surface === "copilot-api" ? "F2" : "F1";
+  const rows = dailySurfaces(scope.market)
+    .filter(({ surface }) => surface.evidenceClass === lead && (scope.surface === "all" || scope.surface === surface.id))
+    .flatMap(({ days }) => (days ? inPeriod(days, scope.period).rows : []));
+  return Object.fromEntries((Object.keys(rows[0]) as (keyof DayCounts)[]).map((key) => [key, add(rows, key)])) as unknown as DayCounts;
 }
 
 const METRICS = {
@@ -120,14 +176,9 @@ export function mockAiSearch(scope: Scope): unknown {
   }
 
   const catalog = scopeCatalog(scope);
-  const profiles = PROFILES[scope.market] ?? PROFILES.US;
-  const selected = catalog.surfaces.filter((s) => scope.surface === "all" || s.id === scope.surface);
-  const built = selected.map((surface, index) => {
-    const profile = profiles[surface.id];
-    const blocked = surface.availability === "RIGHTS_BLOCKED";
-    const seed = index + scope.market.charCodeAt(0);
-    return { surface, data: profile ? buildSurface(surface.id, profile, scope.period, seed, blocked) : null };
-  });
+  const built = dailySurfaces(scope.market)
+    .filter(({ surface }) => scope.surface === "all" || surface.id === scope.surface)
+    .map(({ surface, days }) => ({ surface, data: days && inPeriod(days, scope.period) }));
 
   const segments = built.map(({ surface, data }) => {
     if (!data) {

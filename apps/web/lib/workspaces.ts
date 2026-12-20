@@ -36,12 +36,7 @@ export const WORKSPACES: Record<WorkspaceId, Workspace> = {
     needsShort: "a signed source grant for each engine",
     gate: "G1",
     gateProposed: false,
-    planned: [
-      ["Answers", "Read and search every captured answer"],
-      ["Mentions", "Where and how the brand is named"],
-      ["Citations", "Which answers cite the brand's pages"],
-      ["Questions", "Results for each monitored question"],
-    ],
+    planned: [],
   }),
   search: define("search", {
     icon: "search",

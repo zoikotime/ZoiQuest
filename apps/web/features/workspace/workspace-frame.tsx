@@ -6,13 +6,25 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { WORKSPACES, type WorkspaceId } from "@/lib/workspaces";
 
 /** The layout every core workspace shares: header, real status, content, plan. */
-export function WorkspaceFrame({ id, actions, children }: { id: WorkspaceId; actions?: ReactNode; children: ReactNode }) {
+export function WorkspaceFrame({
+  id,
+  page,
+  actions,
+  children,
+}: {
+  id: WorkspaceId;
+  /** For a page inside the workspace. `parent` adds a link back to its list. */
+  page?: { title: string; description: string; parent?: boolean };
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
   const workspace = WORKSPACES[id];
   return (
     <>
       <PageHeader
-        title={workspace.name}
-        description={workspace.description}
+        title={page?.title ?? workspace.name}
+        description={page?.description ?? workspace.description}
+        parent={page?.parent}
         status={
           <>
             <Badge tone="info">In development</Badge>
@@ -30,19 +42,21 @@ export function WorkspaceFrame({ id, actions, children }: { id: WorkspaceId; act
         </p>
       </div>
       {children}
-      <Card>
-        <CardHeader title="Still to be built" description="Approved for this workspace, and not available yet" />
-        <ul className="grid gap-x-8 gap-y-4 border-t border-line p-5 sm:grid-cols-2 xl:grid-cols-4">
-          {workspace.planned.map(([name, purpose]) => (
-            <li key={name}>
-              <p className="flex flex-wrap items-center gap-2 font-medium">
-                {name} <Badge>Planned</Badge>
-              </p>
-              <p className="mt-0.5 text-[0.8125rem] text-ink-soft">{purpose}</p>
-            </li>
-          ))}
-        </ul>
-      </Card>
+      {!page && workspace.planned.length > 0 && (
+        <Card>
+          <CardHeader title="Still to be built" description="Approved for this workspace, and not available yet" />
+          <ul className="grid gap-x-8 gap-y-4 border-t border-line p-5 sm:grid-cols-2 xl:grid-cols-4">
+            {workspace.planned.map(([name, purpose]) => (
+              <li key={name}>
+                <p className="flex flex-wrap items-center gap-2 font-medium">
+                  {name} <Badge>Planned</Badge>
+                </p>
+                <p className="mt-0.5 text-[0.8125rem] text-ink-soft">{purpose}</p>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
     </>
   );
 }
