@@ -52,12 +52,16 @@ To see the loading, empty, blocked and error states, use the **Synthetic data** 
 ```
 apps/web/
   app/          Routes. Every console page is under (console)
-  components/   ui (controls), shell (menu, scope bar), evidence (statuses, proof), charts
+  components/   ui (controls), shell (menu, scope bar), evidence (statuses, proof, sources),
+                data (shared table), charts
   features/     overview (the dashboard), workspace (shared layout of the core workspaces),
-                ai-search, screens (shared layout for the other pages)
-  lib/          Menu, core workspaces, release gates, status vocabulary, formatting
+                ai-search, evidence (inspector and records), comparison,
+                screens (shared layout for the other pages)
+  lib/          Data contracts, menu, core workspaces, release gates, status vocabulary, formatting
   mocks/        All synthetic data
   tests/        unit and e2e
 ```
 
-The Overview and workspaces get their data only through `features/overview/service.ts` and `features/ai-search/service.ts`. That is where FastAPI will connect.
+Each feature gets its results only through its own `service.ts`, which is where FastAPI will connect. Scope options and brand details still come from `mocks/` through `components/shell/console-provider.tsx`.
+
+Any page can open an evidence record by its ID, for example `/website?evidence=ev_agent_403`.

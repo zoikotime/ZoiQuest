@@ -1,18 +1,21 @@
 "use client";
 
 import { ChartCard } from "@/components/charts/chart-card";
+import { SourceTable } from "@/components/data/source-table";
 import { QueryView } from "@/components/shell/query-view";
 import { useScopedQuery } from "@/components/shell/use-scoped-query";
 import { Card } from "@/components/ui/card";
 import { fetchAiSearch } from "@/features/ai-search/service";
 import { FirstParty } from "@/features/ai-search/components/first-party";
+import { CompareCard } from "@/features/comparison/compare-card";
+import { EvidenceTable } from "@/features/evidence/evidence-table";
 import { CoreChart, chartTable } from "@/features/overview/components/core-chart";
 import { FigureBlock, SourceFacts } from "@/features/overview/components/panel";
-import { Recommendations } from "@/features/overview/components/recommendations";
-import { Insights, RecentActivity, SourceHealth } from "@/features/overview/components/sections";
+import { RecentActivity } from "@/features/overview/components/sections";
 import type { OverviewReady } from "@/features/overview/schema";
 import { fetchOverview } from "@/features/overview/service";
 import type { WorkspaceId } from "@/lib/workspaces";
+import { AreaFindings } from "./area-findings";
 import { WorkspaceFrame } from "./workspace-frame";
 
 /** The entry page of a core workspace. It uses the same data as its Overview panel. */
@@ -30,8 +33,6 @@ export function WorkspaceView({ id }: { id: Exclude<WorkspaceId, "ai-search"> })
 function Content({ id, data }: { id: WorkspaceId; data: OverviewReady }) {
   const panel = data.panels.find((p) => p.id === id)!;
   const content = id === "content-optimization";
-  const insights = data.insights.filter((i) => i.evidence.some((e) => e.area === id));
-  const recommendations = content ? data.recommendations : data.recommendations.filter((r) => r.area === id);
   const activity = data.activity.filter((a) => a.area === id);
   const sources = data.sources.filter((s) => s.feeds.includes(id));
   const measured = panel.figure.status === "MEASURED";
@@ -56,18 +57,17 @@ function Content({ id, data }: { id: WorkspaceId; data: OverviewReady }) {
         )}
       </div>
       {measured && (
-        <Recommendations
-          title={content ? "All recommendations" : "Recommendations from this area"}
-          items={recommendations}
-          rankingRule={data.rankingRule}
-        />
+        <>
+          <CompareCard area={id} />
+          <AreaFindings id={id} data={data} />
+          <EvidenceTable area={id} />
+        </>
       )}
-      {insights.length > 0 && <Insights insights={insights} />}
       {id === "website" && measured && <AgentSignals />}
       {!content && (
         <div className="grid items-start gap-5 xl:grid-cols-[2fr_3fr]">
           <RecentActivity items={activity} />
-          <SourceHealth sources={sources} />
+          <SourceTable sources={sources} />
         </div>
       )}
     </div>

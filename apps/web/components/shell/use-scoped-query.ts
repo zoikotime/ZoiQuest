@@ -14,10 +14,10 @@ export function useScopedQuery<T>(name: string, fetcher: Fetcher<T>) {
     queryKey: [name, scope, preview],
     queryFn: ({ signal }) => fetcher(scope, preview, signal),
     // Keep the last view while filters reload, but never across organisations
-    // or brands, or when a reviewer asks for a specific state.
+    // or brands, for a different record, or when a reviewer asks for a specific state.
     placeholderData: (previous, query) => {
       const key = query?.queryKey as [string, Scope, PreviewState] | undefined;
-      const sameTenant = key?.[1].organizationId === scope.organizationId && key?.[1].brandId === scope.brandId;
+      const sameTenant = key?.[0] === name && key[1].organizationId === scope.organizationId && key[1].brandId === scope.brandId;
       return sameTenant && key?.[2] === preview ? keepPreviousData(previous) : undefined;
     },
   });

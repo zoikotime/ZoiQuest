@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import { ConsoleProvider } from "@/components/shell/console-provider";
 import { ScopeBar } from "@/components/shell/scope-bar";
 import { SidebarFooter, SidebarNav } from "@/components/shell/sidebar";
 import { TopBar } from "@/components/shell/top-bar";
+import { EvidenceInspector } from "@/features/evidence/evidence-inspector";
 
 export default function ConsoleLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -32,6 +34,9 @@ export default function ConsoleLayout({ children }: { children: React.ReactNode 
           </main>
         </div>
       </div>
+      <Suspense>
+        <EvidenceInspector />
+      </Suspense>
     </ConsoleProvider>
   );
 }

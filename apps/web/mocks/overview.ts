@@ -1,11 +1,12 @@
 import { aiSearchSchema, type AiSearchReady } from "@/features/ai-search/schema";
-import type { Activity, CorePanel, Insight, Source } from "@/features/overview/schema";
+import type { Activity, CorePanel, Insight } from "@/features/overview/schema";
 import { formatDate, formatNumber } from "@/lib/format";
 import { RECOMMENDATION_TYPES } from "@/lib/recommendation";
 import type { Scope } from "@/lib/scope";
+import { brandContext } from "./brand-context";
 import { bucketDate, mockAiSearch, PERIODS, wobble } from "./ai-search";
 import { RANKING_RULE, RECOMMENDATIONS } from "./recommendations";
-import { scopeCatalog } from "./scope";
+import { CRAWLED_AT, LINKS_AT, SEARCH_AT, sources } from "./sources";
 
 /**
  * Synthetic responses for the core overview. Every number is invented and
@@ -13,10 +14,6 @@ import { scopeCatalog } from "./scope";
  */
 const DAY = 86_400_000;
 const AS_OF = "2026-12-17T06:00:00Z";
-const CRAWLED_AT = "2026-12-16T20:10:00Z";
-const SEARCH_AT = "2026-12-17T05:15:00Z";
-const LINKS_AT = "2026-12-14T09:30:00Z";
-const LOGS_AT = "2026-12-17T05:40:00Z";
 const MARKET_SIZE: Record<string, number> = { US: 1, GB: 0.55, DE: 0.48 };
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
@@ -42,7 +39,7 @@ export function mockOverview(scope: Scope): unknown {
     kind: "ready",
     meta: { synthetic: true, asOf: AS_OF, requestId },
     panels: ai
-      ? [aiPanel(ai, period), searchPanel(scope, period), websitePanel(), backlinkPanel(scope, period), competitorPanel(ai, period), contentPanel()]
+      ? [aiPanel(ai, period), searchPanel(scope, period), websitePanel(), backlinkPanel(scope, period), competitorPanel(ai, scope, period), contentPanel()]
       : blockedPanels(period),
     insights: ai && scope.surface === "all" ? (INSIGHTS[scope.market] ?? []) : [],
     recommendations: ai ? RECOMMENDATIONS : [],
@@ -107,7 +104,7 @@ function aiPanel(ai: AiSearchReady, period: string): CorePanel {
       context: `${formatNumber(mention.numerator)} of ${formatNumber(mention.denominator)} answers`,
     },
     chart: { kind: "trend", title: "Mention rate by engine", unit: "percent", bucket: ai.meta.bucket, series: ai.organic.trend },
-    finding: { title: "Answers repeat an outdated warranty term", detail: "38 answers, ChatGPT Search only" },
+    finding: { title: "Answers repeat an outdated warranty term", detail: "38 answers, ChatGPT Search only", evidenceId: "ev_warranty" },
   };
 }
 
@@ -138,7 +135,7 @@ function searchPanel(scope: Scope, period: string): CorePanel {
     ignoredFilters: ["Engine"],
     figure: { status: "MEASURED", value: clicks, format: "count", context: `from ${formatNumber(Math.round(clicks / 0.0213))} impressions` },
     chart: { kind: "trend", title: "Clicks", unit: "count", bucket, series: [{ id: "clicks", label: "Clicks", points }] },
-    finding: { title: "No page answers common setup questions", detail: "31 queries, below position 20" },
+    finding: { title: "No page answers common setup questions", detail: "31 queries, below position 20", evidenceId: "ev_setup_queries" },
   };
 }
 
@@ -165,11 +162,11 @@ function websitePanel(): CorePanel {
         { id: "unchecked", label: "Not checked", value: 74 },
       ],
     },
-    finding: { title: "AI agents get 403 errors on product pages", detail: "412 requests, 9 pages" },
+    finding: { title: "AI agents get 403 errors on product pages", detail: "412 requests, 9 pages", evidenceId: "ev_agent_403" },
   };
 }
 
-const LINK_CHANGES: Record<Scope["period"], [gained: number[], lost: number[]]> = {
+export const LINK_CHANGES: Record<Scope["period"], [gained: number[], lost: number[]]> = {
   "7d": [[0, 1, 0, 2, 0, 0, 1], [0, 0, 1, 0, 0, 2, 0]],
   "28d": [[3, 5, 2, 4], [1, 2, 3, 3]],
   "12w": [[2, 4, 3, 1, 5, 2, 6, 3, 3, 5, 2, 4], [1, 1, 2, 3, 1, 0, 2, 4, 1, 2, 3, 3]],
@@ -221,17 +218,20 @@ function backlinkPanel(scope: Scope, period: string): CorePanel {
         lost: lost[i],
       })),
     },
-    finding: { title: "Links point to pages that no longer exist", detail: "6 referring domains" },
+    finding: { title: "Links point to pages that no longer exist", detail: "6 referring domains", evidenceId: "ev_lost_pages" },
   };
 }
 
-function competitorPanel(ai: AiSearchReady, period: string): CorePanel {
+/** Invented mention rates, as a share of the brand's own. */
+const COMPETITOR_SHARE: Record<string, number> = { cmp_a: 1.12, cmp_b: 0.86, cmp_c: 0.57 };
+
+function competitorPanel(ai: AiSearchReady, scope: Scope, period: string): CorePanel {
   const mention = mentionRate(ai);
   const { denominator } = mention;
-  const others: [string, number][] = [["Competitor A", 1.12], ["Competitor B", 0.86], ["Competitor C", 0.57]];
+  const { brand, competitors } = brandContext(scope);
   const rows = [
-    { name: "Example Brand", own: true, numerator: mention.numerator },
-    ...others.map(([name, share]) => ({ name, own: false, numerator: Math.round(mention.numerator * share) })),
+    { name: brand.name, own: true, numerator: mention.numerator },
+    ...competitors.map(({ id, name }) => ({ name, own: false, numerator: Math.round(mention.numerator * COMPETITOR_SHARE[id]) })),
   ]
     .map((row) => ({ ...row, denominator, value: row.numerator / denominator }))
     .sort((a, b) => b.value - a.value);
@@ -247,7 +247,7 @@ function competitorPanel(ai: AiSearchReady, period: string): CorePanel {
     ignoredFilters: [],
     figure: { status: "MEASURED", value: mention.value - leader.value, format: "points", context: `compared with ${leader.name}` },
     chart: { kind: "position", title: "Mention rate on the same questions", rows },
-    finding: { title: "Two review sites cite Competitor A only", detail: "24 answers, United States" },
+    finding: { title: "Two review sites cite Competitor A only", detail: "24 answers, United States", evidenceId: "ev_review_sites" },
   };
 }
 
@@ -271,7 +271,7 @@ function contentPanel(): CorePanel {
         count: RECOMMENDATIONS.filter((r) => r.type === label).length,
       })).sort((a, b) => b.count - a.count),
     },
-    finding: { title: RECOMMENDATIONS[0].finding, detail: "First in the list" },
+    finding: { title: RECOMMENDATIONS[0].finding, detail: "First in the list", evidenceId: RECOMMENDATIONS[0].evidenceIds[0] },
   };
 }
 
@@ -298,20 +298,20 @@ const AGENT_INSIGHT: Insight = {
   id: "ins_01",
   title: "Product pages that block AI agents are missing from AI answers",
   evidence: [
-    { area: "website", text: "Verified agents got 403 errors on 9 product pages, in 412 requests" },
-    { area: "ai-search", text: "None of those 9 pages was cited in the monitored answers" },
+    { area: "website", text: "Verified agents got 403 errors on 9 product pages, in 412 requests", evidenceId: "ev_agent_403" },
+    { area: "ai-search", text: "None of those 9 pages was cited in the monitored answers", evidenceId: "ev_uncited_pages" },
   ],
   caveat: "These occur together. This does not show that one caused the other.",
 };
-const INSIGHTS: Record<string, Insight[]> = {
+export const INSIGHTS: Record<string, Insight[]> = {
   US: [
     AGENT_INSIGHT,
     {
       id: "ins_02",
       title: "Competitor A is cited from review sites where the brand is absent",
       evidence: [
-        { area: "competitors", text: "Two review sites are cited for Competitor A in 24 answers" },
-        { area: "backlinks", text: "Neither site is among the brand's 318 referring domains" },
+        { area: "competitors", text: "Two review sites are cited for Competitor A in 24 answers", evidenceId: "ev_review_sites" },
+        { area: "backlinks", text: "Neither site is among the brand's 318 referring domains", evidenceId: "ev_review_links" },
       ],
       caveat: "The link source may have missed links from these sites.",
     },
@@ -319,8 +319,8 @@ const INSIGHTS: Record<string, Insight[]> = {
       id: "ins_03",
       title: "People search for setup help that the site does not offer",
       evidence: [
-        { area: "search", text: "The site appears for 31 setup queries, below position 20" },
-        { area: "website", text: "No crawled page is written for setup" },
+        { area: "search", text: "The site appears for 31 setup queries, below position 20", evidenceId: "ev_setup_queries" },
+        { area: "website", text: "No crawled page is written for setup", evidenceId: "ev_setup_pages" },
       ],
       caveat: "74 known pages were not checked in the last crawl.",
     },
@@ -354,34 +354,3 @@ function activity(ai: AiSearchReady, scope: Scope): Activity[] {
 const WITHDRAWN: Activity[] = [
   { id: "act_grant", area: "ai-search", title: "Source grant withdrawn", detail: "Collection stopped and earlier results were hidden", at: "2026-12-11T10:20:00Z", status: "BLOCKED" },
 ];
-
-function sources(scope: Scope, ai: AiSearchReady | null): Source[] {
-  const none = { status: "NOT_CONNECTED", updatedAt: null, coverage: "Nothing collected" } as const;
-  const engines = scopeCatalog(scope).surfaces.map((surface): Source => {
-    const base = { id: surface.id, name: surface.label, feeds: ["ai-search", "competitors"] as Source["feeds"] };
-    if (!ai) return { ...base, status: "RIGHTS_BLOCKED", updatedAt: null, coverage: "Grant withdrawn" };
-    if (surface.availability === "RIGHTS_BLOCKED") return { ...base, status: "RIGHTS_BLOCKED", updatedAt: null, coverage: surface.reason };
-    if (surface.availability === "UNSUPPORTED") return { ...base, ...none, coverage: surface.reason };
-    const segment = ai.segments.find((s) => s.surfaceId === surface.id);
-    return {
-      ...base,
-      status: "PARTIAL",
-      updatedAt: ai.meta.lastBatchAt,
-      coverage: segment ? `${Math.round((segment.valid / segment.planned) * 100)}% of planned answers` : "Hidden by the Engine filter",
-    };
-  });
-  const connected = (status: Source["status"], updatedAt: string, coverage: string) => (ai ? { status, updatedAt, coverage } : none);
-  return [
-    ...engines,
-    { id: "gsc", name: "Google Search Console", feeds: ["search"], ...connected("PARTIAL", SEARCH_AT, "Top queries only, two days late") },
-    { id: "crawl", name: "Site crawl", feeds: ["website"], ...connected("PARTIAL", CRAWLED_AT, "412 of 486 known pages") },
-    { id: "logs", name: "Server logs", feeds: ["website"], ...connected("PARTIAL", LOGS_AT, "Verified agents only, gaps possible") },
-    {
-      id: "links",
-      name: "Example link dataset",
-      feeds: ["backlinks"],
-      ...(ai && scope.market === "DE" ? { ...none, coverage: "Does not cover Germany" } : connected("REPORTING", LINKS_AT, "One source, not complete")),
-    },
-    { id: "publisher", name: "Publisher AI reports", feeds: ["ai-search"], ...none },
-  ];
-}

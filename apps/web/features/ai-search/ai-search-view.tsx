@@ -6,6 +6,10 @@ import { QueryView } from "@/components/shell/query-view";
 import { useScopedQuery } from "@/components/shell/use-scoped-query";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/overlay";
+import { CompareCard } from "@/features/comparison/compare-card";
+import { EvidenceTable } from "@/features/evidence/evidence-table";
+import { fetchOverview } from "@/features/overview/service";
+import { AreaFindings } from "@/features/workspace/area-findings";
 import { WorkspaceFrame } from "@/features/workspace/workspace-frame";
 import { KpiRow } from "./components/kpi-row";
 import { Provenance } from "./components/provenance";
@@ -43,6 +47,11 @@ export function AiSearchView() {
               </div>
             </div>
             <Visibility data={data} />
+            <div className="space-y-5">
+              <CompareCard area="ai-search" />
+              <Findings />
+              <EvidenceTable area="ai-search" />
+            </div>
             <div className="grid items-start gap-5 xl:grid-cols-3">
               <RecentRuns runs={data.runs} />
               <div className="xl:col-span-2">
@@ -53,6 +62,19 @@ export function AiSearchView() {
         )}
       </QueryView>
     </WorkspaceFrame>
+  );
+}
+
+function Findings() {
+  const query = useScopedQuery("core", fetchOverview);
+  return (
+    <QueryView query={query} label="Loading findings">
+      {(data) => (
+        <div className="space-y-5">
+          <AreaFindings id="ai-search" data={data} />
+        </div>
+      )}
+    </QueryView>
   );
 }
 

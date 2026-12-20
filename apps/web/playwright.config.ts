@@ -7,7 +7,8 @@ export default defineConfig({
   testDir: "tests/e2e",
   outputDir: "test-results",
   fullyParallel: true,
-  workers: 4,
+  // More browsers at once compete for memory on a typical laptop and run slower.
+  workers: 2,
   timeout: 30_000,
   use: {
     baseURL: `http://localhost:${port}`,

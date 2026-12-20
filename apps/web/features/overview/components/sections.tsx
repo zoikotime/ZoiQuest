@@ -1,12 +1,12 @@
-import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { EvidenceLink } from "@/components/evidence/evidence-button";
 import { NavIcon } from "@/components/shell/nav-icon";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
 import { formatDateTime } from "@/lib/format";
 import type { Tone } from "@/lib/status";
 import { WORKSPACES } from "@/lib/workspaces";
-import type { Activity, Insight, Source } from "../schema";
+import type { Activity, Insight } from "../schema";
 
 /** Findings backed by two or more areas. Each piece of evidence has its own link. */
 export function Insights({ insights }: { insights: Insight[] }) {
@@ -26,14 +26,12 @@ export function Insights({ insights }: { insights: Insight[] }) {
                 {insight.evidence.map((item) => {
                   const { icon, short, href } = WORKSPACES[item.area];
                   return (
-                    <li key={item.area}>
-                      <Link href={href} className="group flex gap-2.5 rounded">
-                        <NavIcon name={icon} className="mt-0.5 size-4 shrink-0 text-ink-muted" />
-                        <span className="text-[0.8125rem]">
-                          <span className="font-medium text-cobalt-deep group-hover:underline">{short}</span>
-                          <span className="block text-ink-soft">{item.text}</span>
-                        </span>
-                      </Link>
+                    <li key={item.area} className="flex gap-2.5 text-[0.8125rem]">
+                      <NavIcon name={icon} className="mt-1 size-4 shrink-0 text-ink-muted" />
+                      <div>
+                        <Link href={href} className="inline-flex min-h-6 items-center text-ink-muted hover:underline">{short}</Link>
+                        <EvidenceLink id={item.evidenceId} className="block">{item.text}</EvidenceLink>
+                      </div>
                     </li>
                   );
                 })}
@@ -76,55 +74,6 @@ export function RecentActivity({ items }: { items: Activity[] }) {
           ))}
         </ol>
       )}
-    </Card>
-  );
-}
-
-const SOURCE: Record<Source["status"], { label: string; tone: Tone }> = {
-  REPORTING: { label: "Reporting", tone: "positive" },
-  PARTIAL: { label: "Partial", tone: "caution" },
-  RIGHTS_BLOCKED: { label: "Rights blocked", tone: "critical" },
-  NOT_CONNECTED: { label: "Not connected", tone: "neutral" },
-};
-
-export function SourceHealth({ sources }: { sources: Source[] }) {
-  return (
-    <Card>
-      <CardHeader title="Data coverage and sources" description="Example statuses. No real source is connected.">
-        <Link href="/connections-rights" className="inline-flex h-8 items-center gap-1 text-[0.8125rem] font-medium text-cobalt-deep hover:underline">
-          Connections & Rights <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden />
-        </Link>
-      </CardHeader>
-      <div className="relative overflow-x-auto border-t border-line">
-        <table className="w-full text-[0.8125rem]">
-          <caption className="sr-only">Data sources, their status and coverage</caption>
-          <thead className="bg-sunken text-xs text-ink-soft">
-            <tr>
-              <th scope="col" className="px-5 py-2 text-start font-medium">Source</th>
-              <th scope="col" className="hidden px-3 py-2 text-start font-medium sm:table-cell">Coverage</th>
-              <th scope="col" className="hidden px-3 py-2 text-start font-medium sm:table-cell">Updated</th>
-              <th scope="col" className="px-5 py-2 text-end font-medium">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {sources.map((source) => (
-              <tr key={source.id}>
-                <th scope="row" className="px-5 py-2 text-start font-medium">
-                  {source.name}
-                  <span className="block text-xs font-normal text-ink-muted sm:hidden">{source.coverage}</span>
-                </th>
-                <td className="hidden px-3 py-2 text-ink-soft sm:table-cell">{source.coverage}</td>
-                <td className="hidden px-3 py-2 whitespace-nowrap text-ink-soft sm:table-cell">
-                  {source.updatedAt ? formatDateTime(source.updatedAt) : "Never"}
-                </td>
-                <td className="px-5 py-2 text-end">
-                  <Badge tone={SOURCE[source.status].tone}>{SOURCE[source.status].label}</Badge>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
     </Card>
   );
 }

@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { Dialog, Popover, Tooltip } from "radix-ui";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 
@@ -26,6 +26,8 @@ export function Drawer({
   className?: string;
   children: ReactNode;
 }) {
+  // Without a trigger, Radix cannot know where the focus came from.
+  const opener = useRef<Element | null>(null);
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       {trigger && <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>}
@@ -33,6 +35,14 @@ export function Drawer({
         <Dialog.Overlay className="fixed inset-0 z-50 bg-navy/45" />
         <Dialog.Content
           {...(description ? {} : { "aria-describedby": undefined })}
+          onOpenAutoFocus={() => {
+            opener.current = document.activeElement;
+          }}
+          onCloseAutoFocus={(event) => {
+            if (trigger || !(opener.current instanceof HTMLElement)) return;
+            event.preventDefault();
+            opener.current.focus();
+          }}
           className={cn(
             "fixed inset-y-0 z-50 flex w-full max-w-md flex-col bg-surface shadow-float",
             side === "end" ? "end-0" : "start-0",

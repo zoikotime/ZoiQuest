@@ -9,24 +9,17 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Drawer } from "@/components/ui/overlay";
-import { formatDateTime, formatNumber, formatPercent } from "@/lib/format";
+import { showEvidence } from "@/lib/evidence";
+import { formatDateTime, formatFigure } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { WORKSPACES } from "@/lib/workspaces";
-import type { CorePanel, Figure } from "../schema";
+import type { CorePanel } from "../schema";
 import { CoreChart } from "./core-chart";
-
-type Measured = Extract<Figure, { status: "MEASURED" }>;
-
-export function formatFigure({ value, format }: Measured) {
-  if (format === "percent") return formatPercent(value);
-  if (format === "count") return formatNumber(value);
-  const points = Math.abs(value * 100).toFixed(1);
-  return `${Number(points) === 0 ? "" : value > 0 ? "+" : "−"}${points} pts`;
-}
 
 /** One core capability on the Overview: a figure, a chart, a finding and their limits. */
 export function Panel({ panel }: { panel: CorePanel }) {
   const workspace = WORKSPACES[panel.id];
+  const { finding } = panel;
   return (
     <Card aria-labelledby={`panel-${panel.id}`} className="flex flex-col">
       <div className="flex flex-1 flex-col px-5 pt-4 pb-5">
@@ -50,14 +43,19 @@ export function Panel({ panel }: { panel: CorePanel }) {
             <CoreChart chart={panel.chart} />
           </div>
         )}
-        {panel.finding && (
-          <Link href={workspace.href} className="group mt-auto flex gap-2.5 pt-5">
+        {finding && (
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => showEvidence(finding.evidenceId)}
+            className="group mt-auto flex gap-2.5 pt-5 text-start"
+          >
             <CircleAlert className="mt-0.5 size-4 shrink-0 text-amber" aria-hidden />
             <span className="min-w-0">
-              <span className="block font-medium group-hover:underline">{panel.finding.title}</span>
-              <span className="block text-xs text-ink-muted">{panel.finding.detail}</span>
+              <span className="block font-medium group-hover:underline">{finding.title}</span>
+              <span className="block text-xs text-ink-muted">{finding.detail}. <span className="font-medium text-cobalt-deep">View evidence</span></span>
             </span>
-          </Link>
+          </button>
         )}
       </div>
       <div className="rounded-b-card border-t border-line bg-sunken/60 px-5 py-3.5">
@@ -82,7 +80,7 @@ export function FigureBlock({ panel }: { panel: CorePanel }) {
       </div>
       {figure.status === "MEASURED" ? (
         <p className="flex flex-wrap items-baseline gap-x-2.5">
-          <span className="text-4xl leading-11 font-semibold tracking-tight">{formatFigure(figure)}</span>
+          <span className="text-4xl leading-11 font-semibold tracking-tight">{formatFigure(figure.value, figure.format)}</span>
           <span className="text-[0.8125rem] text-ink-soft">{figure.context}</span>
         </p>
       ) : (
@@ -146,7 +144,7 @@ function FigureProof({ panel }: { panel: CorePanel }) {
       <div className="space-y-6">
         <div>
           <p className="text-3xl font-semibold tracking-tight">
-            {figure.status === "MEASURED" ? formatFigure(figure) : "No value shown"}
+            {figure.status === "MEASURED" ? formatFigure(figure.value, figure.format) : "No value shown"}
           </p>
           <p className="mt-1 text-ink-soft">{figure.status === "MEASURED" ? figure.context : figure.explanation}</p>
           <div className="mt-3 flex flex-wrap gap-2">

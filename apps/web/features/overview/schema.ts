@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { evidenceClass, seriesSchema, uiStatus } from "@/lib/metric";
 import { recommendationSchema } from "@/lib/recommendation";
+import { sourceSchema } from "@/lib/source";
 import { WORKSPACE_IDS } from "@/lib/workspaces";
 
 /**
@@ -83,7 +84,7 @@ const panelSchema = z
     /** Scope filters that this source cannot apply. */
     ignoredFilters: z.array(z.enum(["Period", "Market", "Language", "Engine"])),
     chart: chartSchema.nullable(),
-    finding: z.object({ title: z.string(), detail: z.string() }).nullable(),
+    finding: z.object({ title: z.string(), detail: z.string(), evidenceId: z.string() }).nullable(),
   })
   .refine((p) => p.figure.status === "NO_VALUE" || (p.updatedAt !== null && p.chart !== null), {
     message: "A measured figure needs a capture time and a chart",
@@ -94,7 +95,7 @@ const insightSchema = z
   .object({
     id: z.string(),
     title: z.string(),
-    evidence: z.array(z.object({ area: workspaceId, text: z.string() })).min(2),
+    evidence: z.array(z.object({ area: workspaceId, text: z.string(), evidenceId: z.string() })).min(2),
     caveat: z.string(),
   })
   .refine((i) => new Set(i.evidence.map((e) => e.area)).size >= 2, {
@@ -111,16 +112,6 @@ const activitySchema = z.object({
   status: z.enum(["COMPLETED", "PARTIAL", "FAILED", "BLOCKED"]),
 });
 export type Activity = z.infer<typeof activitySchema>;
-
-const sourceSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  feeds: z.array(workspaceId).min(1),
-  status: z.enum(["REPORTING", "PARTIAL", "RIGHTS_BLOCKED", "NOT_CONNECTED"]),
-  coverage: z.string(),
-  updatedAt: z.string().nullable(),
-});
-export type Source = z.infer<typeof sourceSchema>;
 
 export const overviewSchema = z.discriminatedUnion("kind", [
   z.object({

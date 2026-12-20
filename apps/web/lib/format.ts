@@ -19,3 +19,15 @@ export const formatDateTime = (iso: string) => `${dateTime.format(new Date(iso))
 export const formatDate = (iso: string) => shortDate.format(new Date(iso));
 export const formatNumber = (value: number) => number.format(value);
 export const formatPercent = (ratio: number, digits = 1) => `${(ratio * 100).toFixed(digits)}%`;
+
+export type FigureFormat = "percent" | "count" | "points";
+const signed = (value: number, text: string) => `${Number(text.replace(/,/g, "")) === 0 ? "" : value > 0 ? "+" : "−"}${text}`;
+const points = (value: number) => `${signed(value, Math.abs(value * 100).toFixed(1))} pts`;
+
+/** "Points" is a difference between two percentages, so it always has a sign. */
+export function formatFigure(value: number, format: FigureFormat) {
+  if (format === "percent") return formatPercent(value);
+  return format === "count" ? formatNumber(value) : points(value);
+}
+export const formatChange = (change: number, format: FigureFormat) =>
+  format === "count" ? signed(change, formatNumber(Math.abs(change))) : points(change);

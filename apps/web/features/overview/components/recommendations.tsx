@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { EvidenceChip } from "@/components/evidence/badges";
+import { EvidenceButton } from "@/components/evidence/evidence-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -116,6 +117,11 @@ function Detail({ item }: { item: Recommendation }) {
           <p className="mt-0.5 text-ink-soft">{text}</p>
         </section>
       ))}
+      <div className="flex flex-wrap gap-2">
+        {item.evidenceIds.map((id, i, all) => (
+          <EvidenceButton key={id} id={id} about={item.finding} label={all.length > 1 ? `View evidence ${i + 1} of ${all.length}` : undefined} />
+        ))}
+      </div>
       <dl className="divide-y divide-line border-y border-line">
         {[
           ["Evidence", `${formatNumber(item.evidenceCount)} ${item.evidenceUnit}`],

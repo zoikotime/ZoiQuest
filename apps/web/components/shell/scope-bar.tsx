@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/overlay";
 import { Select } from "@/components/ui/select";
 import type { Period, ScopeOption, SurfaceFilter } from "@/lib/scope";
+import { BrandContextPanel } from "./brand-context";
 import { useConsole } from "./console-provider";
 import { PreviewControl } from "./preview-control";
 
@@ -38,7 +39,8 @@ export function ScopeBar() {
             <ScopeFields className="w-full" />
           </div>
         </Drawer>
-        <div className="ms-auto">
+        <div className="ms-auto flex items-center gap-2">
+          <BrandContextPanel />
           <PreviewControl />
         </div>
       </div>

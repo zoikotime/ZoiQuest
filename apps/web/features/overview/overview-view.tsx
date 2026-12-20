@@ -2,6 +2,7 @@
 
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { SourceTable } from "@/components/data/source-table";
 import { PageHeader } from "@/components/shell/page-header";
 import { QueryView } from "@/components/shell/query-view";
 import { useScopedQuery } from "@/components/shell/use-scoped-query";
@@ -10,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/format";
 import { Panel } from "./components/panel";
 import { Recommendations } from "./components/recommendations";
-import { Insights, RecentActivity, SourceHealth } from "./components/sections";
+import { Insights, RecentActivity } from "./components/sections";
 import { fetchOverview } from "./service";
 
 /** The core overview: one panel for each capability, then what connects them. */
@@ -50,7 +51,7 @@ export function OverviewView() {
             </Recommendations>
             <div className="grid items-start gap-5 xl:grid-cols-[2fr_3fr]">
               <RecentActivity items={data.activity} />
-              <SourceHealth sources={data.sources} />
+              <SourceTable sources={data.sources} />
             </div>
           </div>
         )}

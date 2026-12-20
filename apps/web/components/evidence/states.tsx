@@ -8,7 +8,7 @@ import type { UiStatus } from "@/lib/status";
 import { cn } from "@/lib/utils";
 import { StatusBadge } from "./badges";
 
-function Skeleton({ className }: { className?: string }) {
+export function Skeleton({ className }: { className?: string }) {
   return <div aria-hidden className={cn("animate-pulse rounded bg-line/70", className)} />;
 }
 
@@ -125,12 +125,12 @@ export function UnavailableState({ status, title, reason, requestId, actions }: 
   );
 }
 
-export function ErrorState({ message, requestId, onRetry }: { message: string; requestId?: string; onRetry?: () => void }) {
+export function ErrorState({ title = "This page could not be loaded", message, requestId, onRetry }: { title?: string; message: string; requestId?: string; onRetry?: () => void }) {
   return (
     <StateCard
       role="alert"
       icon={<TriangleAlert aria-hidden />}
-      title="This page could not be loaded"
+      title={title}
       requestId={requestId}
       actions={onRetry && <Button variant="primary" onClick={onRetry}>Try again</Button>}
     >

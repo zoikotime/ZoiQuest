@@ -18,6 +18,8 @@ export const recommendationSchema = z.object({
   observed: z.string(),
   alternative: z.string(),
   counterEvidence: z.string(),
+  /** Opens in the Evidence Inspector. A recommendation always has at least one. */
+  evidenceIds: z.array(z.string()).min(1),
   evidenceCount: z.number().int().positive(),
   evidenceUnit: z.string(),
   evidenceSource: z.string(),

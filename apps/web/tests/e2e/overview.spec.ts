@@ -60,7 +60,7 @@ test("shows loading, empty, blocked and error states", async ({ page }) => {
 });
 
 test("a recommendation shows evidence for and against, with its action turned off", async ({ page }) => {
-  await page.getByRole("button", { name: /Answers repeat an outdated warranty term/ }).click();
+  await page.getByRole("listitem").getByRole("button", { name: /Answers repeat an outdated warranty term/ }).click();
   const drawer = page.getByRole("dialog");
   await expect(drawer.getByText("Evidence against it")).toBeVisible();
   await expect(drawer.getByText("Basis for impact")).toBeVisible();
