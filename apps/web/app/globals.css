@@ -1,0 +1,110 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+/*
+ * Design tokens. Colours follow a navy, cobalt and teal theme.
+ * They are not approved brand colours: replace values here only.
+ */
+@theme {
+  --font-sans: "Geist Variable", "Segoe UI", "Noto Sans", "Noto Sans Arabic",
+    "Noto Sans Devanagari", "Noto Sans JP", "Noto Sans SC", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, Consolas, monospace;
+
+  --color-canvas: #f6f8fc;
+  --color-surface: #ffffff;
+  --color-sunken: #f1f5fa;
+  --color-rail: #f0f4fa;
+  --color-line: #dde5ef;
+  --color-line-strong: #c3cfde;
+
+  --color-ink: #14213a;
+  --color-ink-soft: #3f4f69;
+  --color-ink-muted: #586880;
+
+  --color-navy: #0f1b33;
+  --color-navy-raised: #1b2b4a;
+  --color-navy-line: #2f4268;
+  --color-navy-ink: #b7c7e4;
+
+  --color-cobalt: #345de0;
+  --color-cobalt-deep: #2648b8;
+  --color-cobalt-wash: #e6ecfc;
+  --color-cobalt-mid: #a9bbf3;
+
+  --color-teal: #0a9482;
+  --color-teal-deep: #0a6256;
+  --color-teal-wash: #e0f4f0;
+
+  --color-amber: #b9770e;
+  --color-amber-deep: #7d4c05;
+  --color-amber-wash: #fcf1dc;
+
+  --color-rose: #b63a44;
+  --color-rose-deep: #97262f;
+  --color-rose-wash: #fbebec;
+
+  --color-violet: #9a5fc4;
+  --color-violet-deep: #6f3c96;
+  --color-violet-wash: #f3eafa;
+
+  --radius-card: 0.625rem;
+  --shadow-card: 0 1px 2px rgb(15 27 51 / 0.04);
+  --shadow-float: 0 12px 32px -8px rgb(15 27 51 / 0.22), 0 2px 6px rgb(15 27 51 / 0.08);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  button:not(:disabled),
+  [role="button"],
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-cobalt);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  .on-navy :focus-visible {
+    outline-color: #ffffff;
+  }
+}
+
+@utility fill-blocked {
+  background-color: var(--color-rose-wash);
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--color-rose) 0 2px,
+    transparent 2px 6px
+  );
+}
+
+@utility fill-missing {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--color-line-strong) 0 1.5px,
+    transparent 1.5px 6px
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
