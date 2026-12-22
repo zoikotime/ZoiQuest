@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>ZoiQuestBot: the ZoiQuest crawler</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #ffffff;
+        --text: #1a1a1a;
+        --muted: #4a4a4a;
+        --rule: #d6d6d6;
+        --link: #0b57d0;
+        --code-bg: #f3f4f6;
+        --note-bg: #fff4ce;
+        --note-text: #3d2c00;
+        --note-rule: #c79a00;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #121212;
+          --text: #e8e8e8;
+          --muted: #bdbdbd;
+          --rule: #3a3a3a;
+          --link: #8ab4f8;
+          --code-bg: #1e2228;
+          --note-bg: #3d2c00;
+          --note-text: #ffe9a8;
+          --note-rule: #c79a00;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 1rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+      .page {
+        max-width: 46rem;
+        margin: 0 auto;
+        padding: 1.5rem 1.25rem 4rem;
+      }
+      a {
+        color: var(--link);
+        text-underline-offset: 0.15em;
+      }
+      a:focus-visible {
+        outline: 3px solid var(--link);
+        outline-offset: 2px;
+        border-radius: 2px;
+      }
+      .skip,
+      .visually-hidden {
+        position: absolute;
+        left: -999px;
+      }
+      .skip:focus {
+        left: 1rem;
+        top: 1rem;
+        padding: 0.5rem 0.75rem;
+        background: var(--bg);
+      }
+      .draft {
+        margin: 0 0 1.5rem;
+        padding: 0.75rem 1rem;
+        border-left: 4px solid var(--note-rule);
+        background: var(--note-bg);
+        color: var(--note-text);
+      }
+      .draft p {
+        margin: 0.25rem 0;
+      }
+      h1 {
+        font-size: 2rem;
+        line-height: 1.2;
+        margin: 0 0 0.5rem;
+      }
+      h2 {
+        font-size: 1.35rem;
+        line-height: 1.3;
+        margin: 2.5rem 0 0.75rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--rule);
+      }
+      .lead {
+        font-size: 1.125rem;
+        color: var(--muted);
+        margin: 0 0 1.5rem;
+      }
+      nav ol {
+        columns: 2;
+        column-gap: 2rem;
+        padding-left: 1.25rem;
+      }
+      @media (max-width: 34rem) {
+        nav ol {
+          columns: 1;
+        }
+      }
+      code {
+        font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+        font-size: 0.92em;
+        background: var(--code-bg);
+        padding: 0.1em 0.3em;
+        border-radius: 3px;
+        overflow-wrap: anywhere;
+      }
+      pre {
+        background: var(--code-bg);
+        padding: 0.85rem 1rem;
+        border-radius: 4px;
+        overflow-x: auto;
+      }
+      pre code {
+        padding: 0;
+        background: none;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 0.5rem 0 1rem;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 0.5rem 0.6rem;
+        border-bottom: 1px solid var(--rule);
+      }
+      th {
+        font-weight: 600;
+      }
+      footer {
+        margin-top: 3rem;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the content</a>
+    <div class="page">
+      <header>
+        <div class="draft" role="note" aria-label="Draft notice">
+          <p><strong>Draft, not published.</strong> This page describes how ZoiQuestBot behaves today.</p>
+          <p>
+            Still to come before it is published: the contact address for questions and opt-out requests,
+            the network addresses the crawler connects from, and the outcome of the legal review. Until that
+            review is complete, ZoiQuest does not analyse websites its customers do not own.
+          </p>
+        </div>
+        <h1>ZoiQuestBot</h1>
+        <p class="lead">
+          ZoiQuestBot is the web crawler of ZoiQuest. It reads websites so that ZoiQuest can report technical,
+          content, link and structure issues to the customer who asked for the analysis.
+        </p>
+      </header>
+
+      <nav aria-labelledby="contents">
+        <h2 id="contents">On this page</h2>
+        <ol>
+          <li><a href="#recognise">How to recognise it</a></li>
+          <li><a href="#when">When it visits</a></li>
+          <li><a href="#requests">What it requests</a></li>
+          <li><a href="#never">What it never does</a></li>
+          <li><a href="#pace">How fast it goes</a></li>
+          <li><a href="#robots">Controlling it with robots.txt</a></li>
+          <li><a href="#directives">noindex and nofollow</a></li>
+          <li><a href="#tdm">Text and data mining reservations</a></li>
+          <li><a href="#kept">What is kept, and for how long</a></li>
+          <li><a href="#opt-out">Opting out</a></li>
+          <li><a href="#contact">Contact</a></li>
+        </ol>
+      </nav>
+
+      <main id="main">
+        <section aria-labelledby="recognise">
+          <h2 id="recognise">How to recognise it</h2>
+          <p>Every request ZoiQuestBot makes carries this user agent:</p>
+          <pre><code>ZoiQuestBot/1.0 (+address of this page)</code></pre>
+          <p>
+            The address of this page is added once the page is published. In robots.txt, the crawler's
+            name is <code>ZoiQuestBot</code>.
+          </p>
+          <p>
+            ZoiQuest has not yet published the network addresses ZoiQuestBot connects from. Until it does,
+            anyone can send this user agent, so the name alone does not prove that a request came from
+            ZoiQuest.
+          </p>
+        </section>
+
+        <section aria-labelledby="when">
+          <h2 id="when">When it visits</h2>
+          <p>ZoiQuestBot visits a site only when a ZoiQuest customer asks for an analysis of it:</p>
+          <ul>
+            <li>
+              <strong>The site's own owner.</strong> The owner first proves in ZoiQuest that they control the
+              site, with a verification file or tag, and then chooses the analysis settings, within the limits
+              below.
+            </li>
+            <li>
+              <strong>Another organization.</strong> A customer can ask for an analysis of a publicly
+              accessible site they do not control, stating its purpose: competitor research, an audit for a
+              client or prospect, market research, or a site of their own they cannot verify. They must confirm
+              that the analysis is for that purpose and uses public pages only.
+            </li>
+          </ul>
+          <p>
+            An analysis is seen only by the organization that asked for it. Other customers never see it, or
+            who asked for it. ZoiQuest is not a search engine: it does not publish your pages or add them to a
+            search index.
+          </p>
+        </section>
+
+        <section aria-labelledby="requests">
+          <h2 id="requests">What it requests</h2>
+          <ol>
+            <li><code>/robots.txt</code>, before anything else.</li>
+            <li>
+              For an analysis by another organization, <code>/.well-known/tdmrep.json</code> (see
+              <a href="#tdm">text and data mining reservations</a>).
+            </li>
+            <li>The sitemaps listed in robots.txt, and <code>/sitemap.xml</code>: at most 20 sitemap files.</li>
+            <li>
+              Pages of the same site, found through its links and sitemaps. The same site means the same
+              scheme, host name and port: a subdomain is a different site.
+            </li>
+          </ol>
+          <p>
+            It reads only HTML pages. A link on the site that leads to another kind of file is requested once to
+            learn its status, and its content is not read. Images, scripts and style sheets are not downloaded,
+            and links to other sites are recorded but not visited.
+          </p>
+          <p>
+            When it has read a page before, it asks whether the page has changed (with
+            <code>If-None-Match</code> or <code>If-Modified-Since</code>), so an unchanged page can be answered
+            with <code>304 Not Modified</code> and nothing more.
+          </p>
+        </section>
+
+        <section aria-labelledby="never">
+          <h2 id="never">What it never does</h2>
+          <ul>
+            <li>
+              Sign in. It sends no cookies, passwords or other credentials. A page that asks for a sign-in (status
+              401 or 407) is recorded as needing one, and nothing more is read from it.
+            </li>
+            <li>Fill in or submit forms, or solve CAPTCHAs.</li>
+            <li>Run JavaScript. It reads pages as the server sends them.</li>
+            <li>Disguise itself as a browser or as another crawler, or use proxies to hide where it comes from.</li>
+            <li>
+              Connect to private or internal network addresses, even when a public address redirects there.
+            </li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="pace">
+          <h2 id="pace">How fast it goes</h2>
+          <p>An analysis makes one request at a time, with a pause between requests. These are the current limits:</p>
+          <table>
+            <caption class="visually-hidden">Current crawl limits</caption>
+            <thead>
+              <tr>
+                <th scope="col">Limit</th>
+                <th scope="col">Value</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Pause between requests</th>
+                <td>
+                  At least 1 second for an analysis by another organization. An owner chooses their own, at least
+                  half a second.
+                </td>
+              </tr>
+              <tr>
+                <th scope="row"><code>Crawl-delay</code> in robots.txt</th>
+                <td>Followed when it is longer than the pause, up to 30 seconds.</td>
+              </tr>
+              <tr>
+                <th scope="row">Status 429 or 503</th>
+                <td>The pause doubles each time, up to 30 seconds.</td>
+              </tr>
+              <tr>
+                <th scope="row">Repeated failures</th>
+                <td>The analysis stops after 10 failed requests in a row.</td>
+              </tr>
+              <tr>
+                <th scope="row">Pages in one analysis by another organization</th>
+                <td>At most 25 the first time a customer analyses a site, and at most 500 after that.</td>
+              </tr>
+              <tr>
+                <th scope="row">Analyses of one site by other organizations</th>
+                <td>At most 3 in 24 hours, across all ZoiQuest customers.</td>
+              </tr>
+              <tr>
+                <th scope="row">Length of an analysis</th>
+                <td>It stops after 60 minutes of crawling.</td>
+              </tr>
+              <tr>
+                <th scope="row">Each request</th>
+                <td>At most 20 seconds, 5 MB and 5 redirects.</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section aria-labelledby="robots">
+          <h2 id="robots">Controlling it with robots.txt</h2>
+          <p>
+            ZoiQuestBot follows the Robots Exclusion Protocol (RFC 9309) for every analysis, including those an
+            owner asks for. A group naming <code>ZoiQuestBot</code> applies to it instead of the
+            <code>*</code> group. Names are matched without regard to case.
+          </p>
+          <p>To keep ZoiQuestBot off your whole site:</p>
+          <pre><code>User-agent: ZoiQuestBot
+Disallow: /</code></pre>
+          <p>To keep it out of one section and slow it down:</p>
+          <pre><code>User-agent: ZoiQuestBot
+Disallow: /private/
+Crawl-delay: 5</code></pre>
+          <ul>
+            <li>The longest matching rule wins. When an Allow and a Disallow rule are equally long, Allow wins.</li>
+            <li><code>*</code> matches any characters, and a final <code>$</code> matches the end of the address.</li>
+            <li>Only the first 500 KiB of robots.txt are read.</li>
+            <li>
+              If robots.txt is not found (status 404, or another client error except 429), there are no rules.
+            </li>
+            <li>
+              If it cannot be read, because of a server error, status 429, a time-out or a redirect that cannot be
+              followed, ZoiQuestBot requests nothing else from the site.
+            </li>
+            <li>Changes take effect from the next analysis.</li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="directives">
+          <h2 id="directives">noindex and nofollow</h2>
+          <ul>
+            <li>
+              A page-level <code>nofollow</code> in a robots <code>meta</code> tag or an
+              <code>X-Robots-Tag</code> header, for all robots or for ZoiQuestBot by name, stops ZoiQuestBot
+              following that page's links.
+            </li>
+            <li>
+              A single link marked <code>rel="nofollow"</code> is treated as a hint and may still be followed
+              within the site. To keep ZoiQuestBot out of part of a site, use robots.txt.
+            </li>
+            <li>
+              A <code>noindex</code> page is still read, because the analysis reports on it, for example to say
+              that the page asks not to be indexed. ZoiQuest never publishes it.
+            </li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="tdm">
+          <h2 id="tdm">Text and data mining reservations</h2>
+          <p>
+            For an analysis by another organization, ZoiQuestBot honours the TDM Reservation Protocol (TDMRep):
+          </p>
+          <ul>
+            <li>
+              It reads <code>/.well-known/tdmrep.json</code>, where the first rule that matches an address
+              decides. A <code>tdm-reservation</code> header on a page takes precedence over the file for that
+              page, and a <code>&lt;meta name="tdm-reservation"&gt;</code> tag takes precedence over both. Any
+              value other than <code>0</code> reserves the rights.
+            </li>
+            <li>Pages reserved by the file are never requested.</li>
+            <li>
+              Pages reserved by a header or tag must be requested to see the reservation, but they are not stored
+              or analysed, and their links are not followed.
+            </li>
+            <li>A file that reserves the whole site ends the analysis before any page is read.</li>
+            <li>
+              If the file cannot be read reliably, because of a server error, status 429, a time-out or a redirect
+              to another site, or if it is sent as JSON but is not a valid TDMRep file, or is larger than 100 KB,
+              the analysis stops before any page is read.
+            </li>
+            <li>
+              A missing file (status 404, or another client error), or an answer that is not a JSON file, means no
+              reservation.
+            </li>
+          </ul>
+          <p>
+            An analysis the site's owner asks for does not read the file, because the owner has chosen to have
+            the site analysed.
+          </p>
+        </section>
+
+        <section aria-labelledby="kept">
+          <h2 id="kept">What is kept, and for how long</h2>
+          <p>For each page it reads in an analysis by another organization, ZoiQuest keeps:</p>
+          <ul>
+            <li>a copy of the page as received, and a text version of it;</li>
+            <li>
+              the facts read from it, such as its title, description, headings, links, images, structured data
+              and robots directives;
+            </li>
+            <li>the issues found.</li>
+          </ul>
+          <p>How long they are kept:</p>
+          <ul>
+            <li>
+              A customer's latest 3 completed analyses of a site keep these for at most 90 days. An analysis that
+              failed or was cancelled keeps them for 7 days.
+            </li>
+            <li>
+              After that, the page copies and the facts read from them are deleted. A summary stays for 12 months:
+              the analysis's status, counts, coverage, the addresses found, and the issues found with the details
+              that show each one, such as a page's title.
+            </li>
+          </ul>
+          <p>
+            Customers cannot download copies of your pages from ZoiQuest. They see the facts read from them and
+            the issues found.
+          </p>
+        </section>
+
+        <section aria-labelledby="opt-out">
+          <h2 id="opt-out">Opting out</h2>
+          <p>
+            robots.txt is the quickest way to stop ZoiQuestBot, and it applies from the next analysis. You can
+            also ask ZoiQuest not to analyse your site for other organizations. An opt-out covers the host
+            name and all its subdomains: an opt-out for <code>example.com</code> also covers
+            <code>www.example.com</code> and <code>shop.example.com</code>. Once it is recorded:
+          </p>
+          <ul>
+            <li>analyses of your site that are running stop before their next request;</li>
+            <li>
+              stored analyses of your site are deleted for every customer: page copies, the facts read from them,
+              the issues found and the addresses found; the files themselves are erased by the regular storage
+              clean-up, normally within two days;
+            </li>
+            <li>customers who had analysed your site see only that its owner opted out;</li>
+            <li>new analyses of your site by other organizations are refused.</li>
+          </ul>
+          <p>
+            An opt-out does not affect analyses that you ask for yourself as the site's verified owner. If you
+            withdraw it later, customers can ask for new analyses again; deleted data is not restored.
+          </p>
+        </section>
+
+        <section aria-labelledby="contact">
+          <h2 id="contact">Contact</h2>
+          <p>
+            The contact address for questions about ZoiQuestBot and for opt-out requests has not been set yet. It
+            will be given here when this page is published.
+          </p>
+        </section>
+      </main>
+
+      <footer>
+        <p>Draft. Last changed: 22 December 2026.</p>
+      </footer>
+    </div>
+  </body>
+</html>

@@ -10,6 +10,7 @@
     "lint": "pnpm --filter @zoiquest/web lint",
     "typecheck": "pnpm --filter @zoiquest/web typecheck",
     "test": "pnpm --filter @zoiquest/web test",
-    "test:e2e": "pnpm --filter @zoiquest/web test:e2e"
+    "test:e2e": "pnpm --filter @zoiquest/web test:e2e",
+    "test:live": "pnpm --filter @zoiquest/web test:live"
   }
 }

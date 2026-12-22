@@ -63,6 +63,8 @@ export const NAVIGATION: NavGroup[] = [
         gate: "G1",
         sections: [
           { label: "Overview", href: "/website" },
+          { label: "Websites", href: "/website/sites" },
+          { label: "Public analysis", href: "/website/public" },
           {
             label: "Agent traffic",
             href: "/website/agent-traffic",

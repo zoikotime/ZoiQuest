@@ -21,7 +21,6 @@ test("the scope filters stay on one line on a laptop", async ({ page }) => {
 });
 
 const OPENINGS: [from: string, path: string, open: (page: Page) => Promise<void>][] = [
-  ["the Website evidence table", "/website", (page) => page.getByRole("button", { name: RECORD }).click()],
   ["the AI Search evidence table", "/ai-search", (page) => page.getByRole("button", { name: RECORD }).click()],
   ["an AI Search finding", "/ai-search", (page) => page.getByRole("button", { name: /Verified agents got 403 errors/ }).click()],
   ["an Overview panel", "/overview", (page) => page.getByRole("button", { name: /AI agents get 403 errors on product pages/ }).click()],
@@ -50,7 +49,7 @@ for (const [from, path, open] of OPENINGS) {
 }
 
 test("the inspector works by keyboard and returns focus", async ({ page }) => {
-  await page.goto("/website");
+  await page.goto("/ai-search");
   const link = page.getByRole("button", { name: RECORD });
   await link.focus();
   await page.keyboard.press("Enter");
@@ -58,7 +57,7 @@ test("the inspector works by keyboard and returns focus", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(inspector(page)).toHaveCount(0);
   await expect(link).toBeFocused();
-  await expect(page).toHaveURL(/\/website$/);
+  await expect(page).toHaveURL(/\/ai-search$/);
 });
 
 test("closing evidence returns to the recommendation behind it", async ({ page }) => {
@@ -89,7 +88,7 @@ test("related evidence and workspaces open from a record", async ({ page }) => {
 
 for (const id of ["ev_warranty", "ev_masked_source", "ev_nothing"]) {
   test(`the inspector is accessible and fits every width, ${id}`, async ({ page }) => {
-    await page.goto(`/website?evidence=${id}`);
+    await page.goto(`/backlinks?evidence=${id}`);
     await expect(inspector(page).getByRole("status")).toHaveCount(0);
     await expect(inspector(page).getByRole("heading", { level: id === "ev_nothing" ? 2 : 3 }).last()).toBeVisible();
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
@@ -103,7 +102,7 @@ for (const id of ["ev_warranty", "ev_masked_source", "ev_nothing"]) {
 }
 
 test("the inspector says why it cannot show a record", async ({ page }) => {
-  await page.goto("/website?evidence=ev_nothing");
+  await page.goto("/backlinks?evidence=ev_nothing");
   await expect(inspector(page).getByRole("heading", { name: "This evidence record was not found" })).toBeVisible();
   await page.keyboard.press("Escape");
 
@@ -123,7 +122,7 @@ test("the inspector says why it cannot show a record", async ({ page }) => {
 });
 
 test("another organization cannot open the record", async ({ page }) => {
-  await page.goto("/website?evidence=ev_warranty");
+  await page.goto("/backlinks?evidence=ev_warranty");
   await expect(inspector(page).getByRole("article")).toBeVisible();
   await page.keyboard.press("Escape");
   await pick(page, "Organization", "Sample Tenant");
@@ -168,12 +167,12 @@ test("a comparison is refused or explained, and kept between workspaces", async 
 
   await pick(page, "Compare with", "Competitor A");
   await expect(comparison(page).getByRole("term")).toHaveText(["Example Brand", "Competitor A", "Difference"]);
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Website", exact: true }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Backlinks", exact: true }).click();
   await expect(page.getByRole("combobox", { name: "Compare with" })).toContainText("Competitor A");
-  await expect(comparison(page)).toContainText("needs a rights review first");
+  await expect(comparison(page)).toContainText("covers the customer's own site only, not Competitor A");
 
   await pick(page, "Compare with", "Previous period");
-  await expect(comparison(page)).toContainText("389 pages checked in both crawls");
+  await expect(comparison(page)).toContainText("The same link source at both dates");
 });
 
 test("competitors belong to the chosen brand", async ({ page }) => {

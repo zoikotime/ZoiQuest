@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { WorkspaceView } from "@/features/workspace/workspace-view";
+import { OverviewView } from "@/features/website/overview-view";
 
 export const metadata: Metadata = { title: "Website Intelligence" };
 
 export default function Page() {
-  return <WorkspaceView id="website" />;
+  return <OverviewView />;
 }

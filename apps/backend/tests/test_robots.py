@@ -1,0 +1,172 @@
+"""robots.txt parsing and matching."""
+
+from app.crawling import robots
+
+SAMPLE = """
+# comment
+Disallow: /ignored-before-any-group
+
+User-agent: *
+Disallow: /
+
+User-agent: OtherBot
+User-agent: ZoiQuestBot/1.0
+Allow: /
+Disallow: /private/
+Allow: /private/public-page
+Disallow: /*.pdf$
+Disallow: /search*q=
+Crawl-delay: 2
+
+Sitemap: https://example.com/sitemap.xml
+sitemap: /relative-sitemap.xml
+"""
+
+
+def test_own_group_wins_over_star():
+    rules = robots.parse(SAMPLE)
+    assert rules.group == "zoiquestbot"
+    assert rules.allows("/")
+    assert rules.allows("/about")
+
+
+def test_longest_match_and_allow_wins_a_tie():
+    rules = robots.parse(SAMPLE)
+    assert not rules.allows("/private/stock")
+    assert rules.allows("/private/public-page")
+    tie = robots.parse("User-agent: *\nDisallow: /page\nAllow: /page\n")
+    assert tie.allows("/page")
+
+
+def test_wildcards_and_end_anchor():
+    rules = robots.parse(SAMPLE)
+    assert not rules.allows("/files/catalogue.pdf")
+    assert rules.allows("/files/catalogue.pdf?download=1")
+    assert rules.allows("/files/catalogue.pdfx")
+    assert not rules.allows("/search?page=2&q=tea")
+    assert rules.allows("/search?page=2")
+
+
+def test_delay_sitemaps_and_comments():
+    rules = robots.parse(SAMPLE)
+    assert rules.crawl_delay == 2
+    assert rules.sitemaps == ["https://example.com/sitemap.xml", "/relative-sitemap.xml"]
+    assert "/ignored-before-any-group" not in rules.summary()["disallow"]
+
+
+def test_star_group_when_not_named():
+    rules = robots.parse("User-agent: *\nDisallow: /admin\n")
+    assert rules.group == "*"
+    assert not rules.allows("/admin/users")
+    assert rules.allows("/administration") is False  # a prefix match, as the standard says
+    assert rules.allows("/shop")
+
+
+def test_groups_with_the_same_name_are_merged():
+    rules = robots.parse("User-agent: zoiquestbot\nDisallow: /a\n\nUser-agent: ZOIQUESTBOT\nDisallow: /b\n")
+    assert not rules.allows("/a") and not rules.allows("/b")
+
+
+def test_no_rules_allows_everything_and_robots_txt_is_always_allowed():
+    assert robots.parse("").allows("/anything")
+    assert robots.parse("User-agent: *\nDisallow:\n").allows("/anything")
+    everything = robots.parse("User-agent: *\nDisallow: /\n")
+    assert not everything.allows("/")
+    assert everything.allows("/robots.txt")
+    assert not robots.disallow_all().allows("/x")
+
+
+def test_percent_encoding_is_compared_decoded():
+    rules = robots.parse("User-agent: *\nDisallow: /caf%C3%A9\n")
+    assert not rules.allows("/café/menu")
+    assert not rules.allows("/caf%C3%A9/menu")
+
+
+def test_bad_crawl_delay_is_ignored_and_size_is_limited():
+    assert robots.parse("User-agent: *\nCrawl-delay: soon\n").crawl_delay is None
+    huge = "User-agent: *\n" + "Allow: /ok\n" * 100_000 + "Disallow: /late\n"
+    assert robots.parse(huge).allows("/late")  # beyond the first 500 KiB, so not read
+
+
+# Search engine crawlers (RFC 9309): the same parser, asked for another product token.
+
+SEARCH = """
+User-agent: *
+Disallow: /
+
+User-agent: Googlebot
+Disallow: /checkout
+Allow: /checkout/help
+
+User-agent: Googlebot-Image
+Disallow: /
+
+User-agent: googlebot
+Disallow: /cart$
+
+User-agent: Bingbot
+User-agent: DuckDuckBot
+Disallow: /search
+Allow: /search/about
+"""
+
+
+def test_a_crawler_named_in_a_group_uses_only_that_group():
+    google = robots.parse(SEARCH, product="googlebot")
+    assert google.group == "googlebot"
+    assert google.allows("/")  # the "*" group's Disallow: / does not apply to a named crawler
+    assert not google.allows("/checkout/pay")
+    assert google.allows("/checkout/help/faq")  # the longer Allow wins
+
+
+def test_groups_for_the_same_crawler_are_merged_and_names_ignore_case():
+    google = robots.parse(SEARCH, product="GoogleBot")
+    assert not google.allows("/cart")  # from the second "googlebot" group
+    assert google.allows("/cart/items")  # "$" anchors the end: only /cart itself is blocked
+    assert not google.allows("/checkout")
+
+
+def test_a_longer_crawler_name_is_a_different_crawler():
+    # Googlebot-Image has its own group; it does not apply to Googlebot, nor the reverse.
+    assert not robots.parse(SEARCH, product="googlebot-image").allows("/products")
+    assert robots.parse(SEARCH, product="googlebot").allows("/products")
+
+
+def test_a_group_can_name_several_crawlers():
+    for product in ("bingbot", "duckduckbot"):
+        rules = robots.parse(SEARCH, product=product)
+        assert rules.group == product
+        assert not rules.allows("/search?q=tea") and rules.allows("/search/about")
+        assert rules.allows("/checkout")  # Googlebot's rules are not theirs
+
+
+def test_a_crawler_without_a_group_falls_back_to_star():
+    other = robots.parse(SEARCH, product="yandexbot")
+    assert other.group == "*"
+    assert not other.allows("/")
+    nothing = robots.parse("User-agent: Googlebot\nDisallow: /\n", product="bingbot")
+    assert nothing.group == "none" and nothing.allows("/")  # no group for it and no "*": all allowed
+
+
+def test_allow_and_disallow_precedence_for_search_crawlers():
+    text = (
+        "User-agent: Googlebot\n"
+        "Disallow: /shop\n"
+        "Allow: /shop/\n"  # longer: wins for /shop/...
+        "Disallow: /shop/*.json\n"  # longer still: wins for JSON files
+        "Allow: /page\n"
+        "Disallow: /page\n"  # equally long: Allow wins
+        "Disallow:\n"  # an empty Disallow allows nothing more and blocks nothing
+    )
+    rules = robots.parse(text, product="googlebot")
+    assert not rules.allows("/shop")
+    assert rules.allows("/shop/tea")
+    assert not rules.allows("/shop/tea.json")
+    assert rules.allows("/page")
+    assert rules.allows("/elsewhere")
+
+
+def test_an_empty_group_for_a_crawler_allows_everything_even_when_star_blocks_all():
+    text = "User-agent: *\nDisallow: /\n\nUser-agent: Googlebot\nDisallow:\n"
+    assert robots.parse(text, product="googlebot").allows("/anything")
+    assert not robots.parse(text, product="bingbot").allows("/anything")

@@ -1,0 +1,12 @@
+ZoiQuest
+
+This product includes software developed by UncleCode (https://x.com/unclecode)
+as part of the Crawl4AI project (https://github.com/unclecode/crawl4ai).
+
+Crawl4AI is licensed under the Apache License, Version 2.0. A copy of the licence
+is available at https://www.apache.org/licenses/LICENSE-2.0. ZoiQuest uses
+Crawl4AI 0.9.6, unmodified, to turn fetched HTML into clean HTML and Markdown.
+
+Other third-party packages are listed with their exact versions in
+apps/web/package.json, pnpm-lock.yaml and apps/backend/requirements.lock, and are
+used under their own licences.

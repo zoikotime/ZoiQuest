@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- Local test website. Fictional content for automated tests. -->
+  <meta charset="utf-8">
+  <title>Fernway Teas – Signals</title>
+  <meta name="description" content="Fictional page carrying every signal the extractor reads.">
+  <meta name="robots" content="index, follow, max-snippet:50">
+  <meta name="googlebot" content="noarchive">
+  <meta http-equiv="refresh" content="30; URL='/signals/target'">
+  <link rel="canonical" href="/signals/full">
+  <link rel="alternate" hreflang="en-GB" href="/en-gb/signals/full">
+  <link rel="alternate" hreflang="x-default" href="https://shop.example/signals/full">
+  <meta property="og:title" content="Fernway Teas">
+  <meta property="og:image" content="/img/og.jpg">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+    {"@context": "https://schema.org", "@graph": [
+      {"@type": "Organization", "name": "Fernway Teas (fictional)"},
+      {"@type": ["Product", "Thing"], "name": "Sencha", "offers": {"@type": "Offer", "price": "9.00"}}
+    ]}
+  </script>
+  <script type="application/ld+json">{ "this is": not valid json </script>
+</head>
+<body>
+  <h1>Signals</h1>
+  <p>Fictional test page.</p>
+  <a href="/signals/target" rel="ugc nofollow">User link</a>
+  <a href="https://example.org/partner" rel="sponsored">Partner</a>
+  <img src="/img/a.jpg" srcset="/img/a-2x.jpg 2x" alt="A" loading="lazy">
+  <picture>
+    <source srcset="/img/b.webp" type="image/webp">
+    <img src="/img/b.jpg" alt="B">
+  </picture>
+  <img src="/img/c.jpg">
+  <img src="/img/map.png" usemap="#m" alt="Map">
+  <map name="m"><area href="/signals/area-target" alt="Area link" shape="rect" coords="0,0,10,10"></map>
+</body>
+</html>

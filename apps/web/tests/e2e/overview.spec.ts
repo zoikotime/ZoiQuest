@@ -29,7 +29,13 @@ test("every core panel shows its limits and opens its workspace", async ({ page 
     await expect(page).toHaveURL(href);
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
     await expect(page.getByText("In development", { exact: true })).toBeVisible();
-    await expect(page.getByText("No real data is connected.")).toBeVisible();
+    if (href === "/website") {
+      // Website Intelligence reads ZoiQuest's own API; without it the page says so and shows no figures.
+      await expect(page.getByText("Live data", { exact: true })).toBeVisible();
+      await expect(page.getByRole("alert").getByText("Website data is not connected")).toBeVisible();
+    } else {
+      await expect(page.getByText("No real data is connected.")).toBeVisible();
+    }
     await page.goBack();
   }
 });

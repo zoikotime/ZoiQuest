@@ -65,12 +65,7 @@ export const WORKSPACES: Record<WorkspaceId, Workspace> = {
     needsShort: "proof of site ownership",
     gate: "G2",
     gateProposed: true,
-    planned: [
-      ["Pages", "Every page, with its metadata and links"],
-      ["Technical audit", "Indexing, schema, metadata and internal links"],
-      ["AI crawler readiness", "What AI crawlers can and cannot reach"],
-      ["Changes", "What changed between crawls"],
-    ],
+    planned: [["AI crawler readiness", "What AI crawlers can and cannot reach"]],
   }),
   backlinks: define("backlinks", {
     icon: "backlinks",

@@ -1,0 +1,13 @@
+# Packages the backend uses directly. requirements.lock pins these and everything they need.
+fastapi==0.168.3
+uvicorn==0.58.0
+sqlalchemy==2.1.10
+alembic==1.20.1
+psycopg[binary]==3.3.10
+pydantic-settings==2.16.4
+httpx==0.29.0
+crawl4ai==0.9.6
+
+# Development
+pytest==9.2.0
+ruff==0.17.8
