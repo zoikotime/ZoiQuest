@@ -60,6 +60,8 @@ def availability(settings: Settings) -> dict:
     if settings.public_analysis_enabled and not missing:
         return {"enabled": True, "scope": "public_sites", "reason": None, "missing": []}
     reason = "not_ready" if settings.public_analysis_enabled else "legal_review_pending"
+    if development_real_sites(settings):
+        return {"enabled": True, "scope": "development_public_sites", "reason": reason, "missing": missing}
     if not settings.is_production and settings.local_test_sites:
         return {"enabled": True, "scope": "local_test_sites_only", "reason": reason, "missing": missing}
     return {"enabled": False, "scope": "none", "reason": reason, "missing": missing}
@@ -70,10 +72,15 @@ def is_test_site(settings: Settings, host: str) -> bool:
     return not settings.is_production and host in settings.local_test_sites
 
 
+def development_real_sites(settings: Settings) -> bool:
+    """Outside production, real public websites may be analysed for local development."""
+    return not settings.is_production and settings.public_analysis_development_real_sites
+
+
 def gate_problem(settings: Settings, host: str) -> ApiError | None:
     """Why a public crawl of this host may not start or go on now: the switch, or its prerequisites,
-    for a host that is not a local test site."""
-    if is_test_site(settings, host):
+    for a host that is not a local test site (or any host, in development with real sites allowed)."""
+    if is_test_site(settings, host) or development_real_sites(settings):
         return None
     if not settings.public_analysis_enabled:
         return ApiError(

@@ -68,7 +68,9 @@ class TechnicalCheckRun(Base):
         UniqueConstraint("id", "organization_id"),
         UniqueConstraint("id", "crawl_id", "organization_id", "mode"),
         CheckConstraint("mode IN ('owned', 'public')", name="mode"),
-        CheckConstraint("status IN ('completed', 'failed')", name="status"),
+        # preliminary: the pages a running crawl has read so far (app.checks.live); the final run
+        # replaces it when the crawl ends.
+        CheckConstraint("status IN ('completed', 'failed', 'preliminary')", name="status"),
         ForeignKeyConstraint(
             ["crawl_id", "organization_id", "mode"],
             ["crawls.id", "crawls.organization_id", "crawls.mode"],
@@ -99,7 +101,7 @@ class TechnicalCheckRun(Base):
     site_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sites.id", ondelete="CASCADE"))
     crawl_id: Mapped[uuid.UUID]
     ruleset_version: Mapped[str] = mapped_column(String(10))
-    status: Mapped[str] = mapped_column(String(10))
+    status: Mapped[str] = mapped_column(String(12))
     # The crawl's coverage when it was checked: rules across the whole site are complete only when
     # this is "complete".
     crawl_coverage: Mapped[str | None] = mapped_column(String(10))

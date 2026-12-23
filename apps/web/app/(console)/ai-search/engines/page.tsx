@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { ScreenView } from "@/features/screens/screen-view";
-import { discovery } from "@/mocks/screens";
+import { ModulePending } from "@/components/shell/module-pending";
 
 export const metadata: Metadata = { title: "Engine comparison" };
 
 export default function Page() {
-  return <ScreenView screen={discovery} />;
+  return <ModulePending href="/ai-search/engines" />;
 }

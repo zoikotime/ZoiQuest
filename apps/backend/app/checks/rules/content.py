@@ -11,7 +11,15 @@ import operator
 from collections import Counter
 from itertools import repeat
 
-from app.checks.content_text import MAX_WORDS, MainText, Sketch, flesch_reading_ease, similarity
+from app.checks.content_text import (
+    MAX_WORDS,
+    PROSE_MIN_WORDS,
+    READABILITY_MIN_WORDS,
+    MainText,
+    Sketch,
+    flesch_reading_ease,
+    similarity,
+)
 from app.checks.context import JAVASCRIPT_LIKELY, CrawlContext
 from app.checks.engine import Evaluation, Finding, page_finding, rule, sample
 from app.checks.rules.common import pages
@@ -19,13 +27,12 @@ from app.checks.rules.common import pages
 THIN_WORDS = 150
 NEAR_DUPLICATE_MIN_WORDS = 50
 NEAR_DUPLICATE_SIMILARITY = 0.9
-READABILITY_MIN_WORDS = 100
 READABILITY_HARD = 30.0
 VALUE_BUCKETS = 1 << 16  # how common sketch values are is counted per bucket of values
 
 TEXT_LIMITS = (
     "The main text is estimated from the stored HTML: navigation, headers, footers, asides and forms "
-    "are left out, and so is text repeated on more than half of the read pages (and on at least three). "
+    "are left out, and so is text repeated on at least half of the read pages (and on at least three). "
     f"Text that only scripts add is not seen. Main text is read up to its first {MAX_WORDS:,} words."
 )
 
@@ -34,7 +41,7 @@ def _eligible(context: CrawlContext, ev: Evaluation):
     """Pages that can appear in search results, with their main text. Every other address is counted
     with its reason."""
     texts = context.main_texts()
-    for address, page in pages(context, ev, exclude_noindex=True):
+    for address, page in pages(context, ev, exclude_noindex=True, exclude_redirecting=True):
         text = texts.get(address.id)
         if page.http_status != 200:
             ev.exclude("not_200")
@@ -60,9 +67,12 @@ def _eligible(context: CrawlContext, ev: Evaluation):
     f"whose main text has fewer than {THIN_WORDS} words.",
     fix="Add useful text that answers what visitors come to the page for, or merge the page into a "
     "related one and redirect it.",
-    limits=TEXT_LIMITS + " Short pages can be intended (contact or sign-in pages); the word count is "
-    "shown so each can be judged. Template text is worked out across the whole crawl, so a partial crawl "
-    "may count it differently.",
+    limits=TEXT_LIMITS + " Words are counted as word processors count them: each run of characters "
+    "between spaces that holds a letter or digit, so a web address or a hyphenated word is one word. "
+    "Short pages can be intended (contact or sign-in pages); the word count is shown so each can "
+    "be judged. Template text is worked out across the whole crawl, so a partial crawl may count it "
+    "differently.",
+    revised=("9",),
 )
 def thin(context: CrawlContext, ev: Evaluation) -> None:
     for address, _page, text in _eligible(context, ev):
@@ -90,7 +100,9 @@ def thin(context: CrawlContext, ev: Evaluation) -> None:
     limits=TEXT_LIMITS + " Only the pages the crawl read are compared, so on a partial crawl a copy "
     "among the pages not read is not found. Similarity is exact for pages with up to 1,024 different "
     "five-word sequences (about 1,000 words); for longer pages it is estimated from a sample of 1,024 of "
-    "them (about 0.01 standard error near 90%), and marked as estimated.",
+    "them (about 0.01 standard error near 90%), and marked as estimated. The 50 words are counted as "
+    "word processors count them: each run of characters between spaces that holds a letter or digit.",
+    revised=("9",),
 )
 def near_duplicate(context: CrawlContext, ev: Evaluation) -> None:
     candidates: list[tuple] = []
@@ -209,13 +221,15 @@ def _groups(candidates: list[tuple[object, Sketch]]) -> list[list]:
     why="Text that is hard to read loses visitors, and is harder for search engines and AI answers to "
     "summarise accurately.",
     detection=f"An English HTML page (its language starts with en) that answered 200, does not ask not to "
-    f"be indexed and is its own canonical, with at least {READABILITY_MIN_WORDS} words of main text, "
+    f"be indexed and is its own canonical, with at least {READABILITY_MIN_WORDS} words of running text "
+    f"(blocks of {PROSE_MIN_WORDS} or more words that end a sentence; headings, dates, labels and short "
+    "list items are left out), "
     f"whose Flesch reading ease is below {READABILITY_HARD:g} (very difficult: long sentences and long "
     "words).",
     fix="Use shorter sentences and plainer words, and break long paragraphs up with headings and lists.",
     limits=TEXT_LIMITS + " Only English is judged. Syllables are estimated from vowel groups, and "
-    "sentences from end punctuation, so the score is approximate; specialist audiences may expect harder "
-    "text.",
+    "sentences from end punctuation and the ends of paragraphs, so the score is approximate; specialist "
+    "audiences may expect harder text.",
 )
 def readability(context: CrawlContext, ev: Evaluation) -> None:
     for address, page, text in _eligible(context, ev):
@@ -224,7 +238,7 @@ def readability(context: CrawlContext, ev: Evaluation) -> None:
             ev.skip("language_unknown")
         elif not language.startswith("en"):
             ev.exclude("not_english")
-        elif text.words < READABILITY_MIN_WORDS:
+        elif text.prose_words < READABILITY_MIN_WORDS:
             ev.exclude("too_little_text")
         else:
             _judge_readability(address, text, ev)
@@ -239,8 +253,9 @@ def _judge_readability(address, text: MainText, ev: Evaluation) -> None:
                 {
                     "fleschReadingEase": score,
                     "limit": READABILITY_HARD,
-                    "words": text.words,
-                    "wordsPerSentence": round(text.words / text.sentences, 1),
+                    "words": text.prose_words,  # of running text, which the score is made from
+                    "mainTextWords": text.words,
+                    "wordsPerSentence": round(text.prose_words / text.prose_sentences, 1),
                 }
                 | ({"readUpTo": MAX_WORDS} if text.truncated else {}),
             )

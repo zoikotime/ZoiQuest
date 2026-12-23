@@ -4,12 +4,14 @@ A new group of rules is a new module here; the engine does not change."""
 
 from app.checks.rules import (
     canonical,
+    checked,
     content,
     headings,
     http,
     images,
     indexing,
     international,
+    javascript,
     links,
     metadata,
     page,
@@ -22,12 +24,14 @@ from app.checks.rules import (
 
 __all__ = [
     "canonical",
+    "checked",
     "content",
     "headings",
     "http",
     "images",
     "indexing",
     "international",
+    "javascript",
     "links",
     "metadata",
     "page",

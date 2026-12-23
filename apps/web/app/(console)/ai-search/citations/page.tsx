@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { CitationsView } from "@/features/ai-search/answers/analysis-view";
+import { ModulePending } from "@/components/shell/module-pending";
 
 export const metadata: Metadata = { title: "Citations" };
 
 export default function Page() {
-  return <CitationsView />;
+  return <ModulePending href="/ai-search/citations" />;
 }

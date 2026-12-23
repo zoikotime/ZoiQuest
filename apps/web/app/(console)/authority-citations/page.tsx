@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { ScreenView } from "@/features/screens/screen-view";
-import { authorityGraph } from "@/mocks/screens";
+import { ModulePending } from "@/components/shell/module-pending";
 
 export const metadata: Metadata = { title: "Authority & Citations" };
 
 export default function Page() {
-  return <ScreenView screen={authorityGraph} />;
+  return <ModulePending href="/authority-citations" />;
 }

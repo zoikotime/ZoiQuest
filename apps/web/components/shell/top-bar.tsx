@@ -5,14 +5,15 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Drawer, PopoverPanel } from "@/components/ui/overlay";
-import { Select } from "@/components/ui/select";
-import { useConsole } from "./console-provider";
+import { useOrganization } from "@/features/website/hooks";
 import { SidebarFooter, SidebarNav } from "./sidebar";
 
 const navyButton = "bg-transparent text-navy-ink hover:bg-navy-raised hover:text-white";
 
 export function TopBar() {
-  const { scope, catalog, setScope } = useConsole();
+  const { me, organization } = useOrganization();
+  const email = me.data?.user.email ?? null;
+  const initials = (me.data?.user.displayName ?? email ?? "?").slice(0, 2).toUpperCase();
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
@@ -39,14 +40,9 @@ export function TopBar() {
       <span className="hidden text-[0.8125rem] text-navy-ink lg:block">Global Discovery Intelligence</span>
 
       <div className="ms-auto flex min-w-0 items-center gap-1 sm:gap-2">
-        <Select
-          tone="navy"
-          label="Organization"
-          value={scope.organizationId}
-          options={catalog.organizations}
-          onChange={(organizationId) => setScope({ organizationId })}
-          className="max-w-36 sm:max-w-56"
-        />
+        <span className="max-w-36 truncate text-[0.8125rem] text-navy-ink sm:max-w-56" title={organization?.name ?? undefined}>
+          {organization ? organization.name : me.isPending ? "Loading" : "No organization"}
+        </span>
         <PopoverPanel
           label="Language and time zone"
           trigger={
@@ -70,22 +66,24 @@ export function TopBar() {
         >
           <p className="font-medium">Notifications</p>
           <p className="mt-1 text-[0.8125rem] text-ink-soft">
-            Not yet available. Current evidence issues are listed on the AI Search page.
+            Not yet available.
           </p>
         </PopoverPanel>
         <PopoverPanel
           label="Profile"
           trigger={
-            <button type="button" aria-label="Profile: Demo Analyst" className="flex h-9 items-center gap-1.5 rounded-md px-1 hover:bg-navy-raised">
+            <button type="button" aria-label={`Profile: ${email ?? "not signed in"}`} className="flex h-9 items-center gap-1.5 rounded-md px-1 hover:bg-navy-raised">
               <span aria-hidden className="flex size-7 items-center justify-center rounded-full bg-teal-deep text-xs font-semibold">
-                DA
+                {initials}
               </span>
               <ChevronDown className="hidden size-3.5 text-navy-ink sm:block" aria-hidden />
             </button>
           }
         >
-          <p className="font-medium">Demo Analyst</p>
-          <p className="text-[0.8125rem] text-ink-soft">Discovery Analyst (synthetic user)</p>
+          <p className="font-medium">{email ?? "Not signed in"}</p>
+          <p className="text-[0.8125rem] text-ink-soft">
+            {me.data?.user.testIdentity ? "Development test identity" : me.error ? me.error.message : ""}
+          </p>
           <p className="mt-3 border-t border-line pt-3 text-[0.8125rem] text-ink-soft">
             Sign-in, profile and account settings are not yet available.
           </p>

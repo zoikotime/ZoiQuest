@@ -60,6 +60,8 @@ class Crawl(IdMixin, CreatedMixin, Base):
             "robots_status IN ('not_fetched', 'found', 'none', 'unreachable')", name="robots_status"
         ),
         CheckConstraint("coverage IN ('complete', 'partial', 'none')", name="coverage"),
+        CheckConstraint("phase IN ('crawling', 'verifying')", name="phase"),
+        CheckConstraint("render_mode IN ('auto', 'all', 'off')", name="render_mode"),
         CheckConstraint(
             "coverage_review IS NULL OR coverage_review IN ('unchanged', 'recomputed', 'outdated')",
             name="coverage_review",
@@ -167,9 +169,17 @@ class Crawl(IdMixin, CreatedMixin, Base):
     lease_owner: Mapped[str | None] = mapped_column(String(80))
     lease_expires_at: Mapped[datetime | None]
     # Why the crawl ended: finished, page_limit, time_limit, cancelled, robots_unreachable,
-    # site_unreachable, home_redirects_elsewhere, not_authorized or error.
+    # site_unreachable, site_refused (repeated 403 and 429 answers), home_redirects_elsewhere,
+    # not_authorized or error.
     end_reason: Mapped[str | None] = mapped_column(String(40))
     message: Mapped[str | None] = mapped_column(String(500))
+    # What a running crawl is doing: crawling its pages, or checking links and images afterwards.
+    phase: Mapped[str | None] = mapped_column(String(20))
+    # JavaScript rendering for this crawl (auto, all or off) and what it did; the link and image
+    # checks after the crawl and what they found (app.collection). None: not done, or before both.
+    render_mode: Mapped[str | None] = mapped_column(String(10))
+    rendering: Mapped[dict | None] = mapped_column(JSONB)
+    verification: Mapped[dict | None] = mapped_column(JSONB)
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 
     @property
@@ -200,8 +210,10 @@ class CrawlUrl(Base):
         UniqueConstraint("crawl_id", "url_hash"),
         UniqueConstraint("id", "crawl_id"),  # lets other rows require an address of the same crawl
         CheckConstraint("status IN ('queued', 'fetching', 'completed', 'skipped', 'failed')", name="status"),
-        CheckConstraint("source IN ('seed', 'link', 'sitemap', 'redirect')", name="source"),
-        Index("ix_crawl_urls_queue", "crawl_id", "status", "depth", "id"),
+        # rendered_link: a link that appears only once JavaScript has run (app.collection.rendering).
+        CheckConstraint("source IN ('seed', 'link', 'sitemap', 'redirect', 'rendered_link')", name="source"),
+        # The crawl queue's order (app.crawling.runner.QUEUE_ORDER): linked pages first.
+        Index("ix_crawl_urls_queue", "crawl_id", "status", "link_depth", "depth", "id"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)

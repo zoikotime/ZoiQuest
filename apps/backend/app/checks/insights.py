@@ -25,6 +25,8 @@ from sqlalchemy.orm import Session
 from app.checks.engine import RULES, SEVERITY_ORDER
 from app.models import TechnicalCheckRun, TechnicalFinding, TechnicalRuleResult
 
+PRELIMINARY = "preliminary"  # app.checks.runs.PRELIMINARY: a running crawl's results so far
+
 METHOD = "rule-pass-share-1"
 WEIGHTS = {"critical": 10, "high": 5, "medium": 3, "low": 1}
 MIN_JUDGED_SHARE = 0.5
@@ -32,9 +34,9 @@ MIN_JUDGED_SHARE = 0.5
 UNAVAILABLE = [
     {"area": "core_web_vitals", "needs": "field or lab measurements in a real browser"},
     {"area": "rankings_and_traffic", "needs": "a Search Console connection"},
-    {"area": "keyword_relevance", "needs": "keyword data from Search Intelligence"},
+    # Topics come from each page's own text (app.analysis); how often people search for them does not.
+    {"area": "keyword_demand", "needs": "search volume from a keyword data source"},
     {"area": "backlinks", "needs": "a licensed backlink source"},
-    {"area": "javascript_rendered_content", "needs": "browser rendering, which stays off"},
 ]
 
 
@@ -90,7 +92,9 @@ def score(run: TechnicalCheckRun, results: list[TechnicalRuleResult]) -> dict:
             left_out[item] += 1
     share = judged / applicable if applicable else None
     reason = None
-    if coverage in (None, "none"):
+    if run.status == PRELIMINARY:
+        reason = "preliminary"  # the crawl is still running: its pages so far are not the site
+    elif coverage in (None, "none"):
         reason = "no_coverage"
     elif share is None or share < MIN_JUDGED_SHARE:
         reason = "too_little_judged"

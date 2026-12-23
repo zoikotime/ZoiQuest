@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { ScreenView } from "@/features/screens/screen-view";
-import { feedParity } from "@/mocks/screens";
+import { ModulePending } from "@/components/shell/module-pending";
 
 export const metadata: Metadata = { title: "Feed & checkout parity" };
 
 export default function Page() {
-  return <ScreenView screen={feedParity} />;
+  return <ModulePending href="/ai-search/paid/parity" />;
 }

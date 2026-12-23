@@ -9,6 +9,7 @@ from datetime import datetime
 from app.checks.engine import RULES, RULESET_VERSION, Rule
 from app.checks.reading import ChangeItem
 from app.crawling.schemas import CoverageOut as CrawlCoverageOut
+from app.crawling.schemas import LiveOut
 from app.models import TechnicalCheckRun, TechnicalFinding, TechnicalFindingResolution, TechnicalRuleResult
 from app.sites.schemas import Schema
 
@@ -132,7 +133,9 @@ class RecheckFailedOut(Schema):
 
 class RunOut(Schema):
     id: int
-    status: str  # completed or failed
+    # completed, failed, or preliminary: the pages a running crawl has read so far (see live),
+    # replaced by the final run when the crawl ends
+    status: str
     ruleset_version: str
     current_ruleset_version: str
     started_at: datetime
@@ -144,12 +147,14 @@ class RunOut(Schema):
     summary: dict
     compared: ComparedOut
     recheck_failed: RecheckFailedOut | None
+    live: LiveOut | None = None
 
     @classmethod
     def of(cls, run: TechnicalCheckRun) -> "RunOut":
         summary = dict(run.summary or {})
         changes = summary.pop("changes", None)
         basis = summary.pop("coverageBasis", None)
+        live = summary.pop("live", None)
         failed = None
         if run.recheck_failed_at is not None:
             failed = RecheckFailedOut(
@@ -170,14 +175,16 @@ class RunOut(Schema):
             summary=summary,
             compared=ComparedOut(crawl_id=run.compared_crawl_id, method=run.comparison, changes=changes),
             recheck_failed=failed,
+            live=LiveOut.of(live),
         )
 
 
 class ChecksOut(Schema):
     """state: completed, outdated (an older rule set; it is checked again when a worker is idle,
     and its results stay the crawl's results until a newer check completes; see run.recheckFailed),
-    failed, pending, not_checked (pages removed before it was checked) or crawl_not_finished. run
-    and rules are null and empty when there is no run."""
+    failed, pending, not_checked (pages removed before it was checked), crawl_not_finished, or
+    preliminary (the results of the pages read so far while the crawl runs, replaced by the final
+    results when it ends; see run.live). run and rules are null and empty when there is no run."""
 
     crawl_id: uuid.UUID
     state: str
@@ -244,6 +251,7 @@ class FindingDetailOut(FindingOut):
 class FindingListOut(Schema):
     crawl_id: uuid.UUID
     run_id: int
+    preliminary: bool = False  # the findings so far of a running crawl
     coverage: CoverageOut
     total: int
     limit: int
@@ -254,6 +262,7 @@ class FindingListOut(Schema):
 class PageFindingsOut(Schema):
     crawl_id: uuid.UUID
     run_id: int
+    preliminary: bool = False
     page_id: int
     crawl_url_id: int
     url: str

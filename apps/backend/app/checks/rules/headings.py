@@ -28,7 +28,7 @@ def _h1(page) -> list[str]:
     limits=LIMITS,
 )
 def h1_missing(context: CrawlContext, ev: Evaluation) -> None:
-    for address, page in pages(context, ev):
+    for address, page in pages(context, ev, exclude_redirecting=True):
         if page.javascript == "likely":
             ev.skip(JAVASCRIPT_LIKELY)
         elif not _h1(page):
@@ -51,7 +51,7 @@ def h1_missing(context: CrawlContext, ev: Evaluation) -> None:
     "this is a warning. " + LIMITS,
 )
 def h1_empty(context: CrawlContext, ev: Evaluation) -> None:
-    for address, page in pages(context, ev, skip_javascript_likely=True):
+    for address, page in pages(context, ev, skip_javascript_likely=True, exclude_redirecting=True):
         h1 = _h1(page)
         if not h1:
             ev.exclude("no_h1")
@@ -73,7 +73,7 @@ def h1_empty(context: CrawlContext, ev: Evaluation) -> None:
     limits="HTML allows several H1s, so this is a warning only. " + LIMITS,
 )
 def h1_multiple(context: CrawlContext, ev: Evaluation) -> None:
-    for address, page in pages(context, ev, skip_javascript_likely=True):
+    for address, page in pages(context, ev, skip_javascript_likely=True, exclude_redirecting=True):
         h1 = _h1(page)
         if not h1:
             ev.exclude("no_h1")
@@ -99,7 +99,7 @@ def h1_multiple(context: CrawlContext, ev: Evaluation) -> None:
     + LIMITS,
 )
 def skipped_level(context: CrawlContext, ev: Evaluation) -> None:
-    for address, page in pages(context, ev, skip_javascript_likely=True):
+    for address, page in pages(context, ev, skip_javascript_likely=True, exclude_redirecting=True):
         if not version_3(page, ev):
             continue
         order = page.signal("heading_order", {}) or {}

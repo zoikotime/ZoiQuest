@@ -31,8 +31,8 @@ def result(rule_id, severity, passed=0, errors=0, warnings=0, not_checked=0, not
     )
 
 
-def run(coverage="complete"):
-    return SimpleNamespace(crawl_coverage=coverage, id=1, organization_id=None)
+def run(coverage="complete", status="completed"):
+    return SimpleNamespace(crawl_coverage=coverage, status=status, id=1, organization_id=None)
 
 
 def test_the_score_is_the_severity_weighted_pass_share():
@@ -69,6 +69,18 @@ def test_the_score_is_withheld_without_enough_evidence():
     assert withheld["state"] == "withheld" and withheld["value"] is None
     assert withheld["withheld_reason"] == "too_little_judged"
     assert all(g["value"] is None for g in withheld["groups"])
+
+
+def test_preliminary_results_get_no_score():
+    # While the crawl runs, the results cover the pages read so far: however good they look, no score.
+    results = [result(PER_PAGE[0], "low", passed=10)]
+    assert insights.score(run(), results)["value"] == 100
+    withheld = insights.score(run("partial", status="preliminary"), results)
+    assert (withheld["state"], withheld["value"], withheld["withheld_reason"]) == (
+        "withheld",
+        None,
+        "preliminary",
+    )
 
 
 def test_score_and_recommendations_through_the_api(client, setup, settings, db, shop):

@@ -36,8 +36,32 @@ OTHER.state.origin = f"http://{OTHER_HOST}:{OTHER.port}"
 CONTENT_ROOT = Path(tempfile.mkdtemp(prefix="zq-test-content-", dir=os.environ.get("TEMP")))
 atexit.register(shutil.rmtree, CONTENT_ROOT, ignore_errors=True)
 
+
+def _code_defaults() -> dict[str, str]:
+    """A development .env may change limits and switches for local use. Tests run with the code's own
+    defaults for every setting it holds, so they behave the same on every computer; only the database
+    settings come from it. Settings without a default value are left as they are."""
+    from app.core.config import Settings  # defining the class reads no setting
+
+    defaults = {}
+    for key in _env:
+        name = key.removeprefix("ZQ_").lower()
+        field = Settings.model_fields.get(name)
+        if not key.startswith("ZQ_") or field is None or name.endswith("database_url"):
+            continue
+        value = field.get_default(call_default_factory=True)
+        if isinstance(value, bool):
+            defaults[key] = "true" if value else "false"
+        elif isinstance(value, dict | list):
+            defaults[key] = json.dumps(value)
+        elif isinstance(value, int | float | str | Path):
+            defaults[key] = str(value)
+    return defaults
+
+
 os.environ.update(
     {
+        **_code_defaults(),
         "ZQ_ENVIRONMENT": "test",
         "ZQ_CONTENT_ROOT": str(CONTENT_ROOT),
         "ZQ_DATABASE_URL": TEST_DB,
@@ -46,6 +70,11 @@ os.environ.update(
         "ZQ_TOTAL_TIMEOUT_SECONDS": "4",
         "ZQ_CRAWL_MIN_DELAY_MS": "0",
         "ZQ_CRAWL_DEFAULT_DELAY_MS": "0",
+        # Off unless a test turns them on: most tests check the crawl itself, without a browser or
+        # link checks. A development .env must not allow real sites in tests either.
+        "ZQ_RENDER_MODE": "off",
+        "ZQ_VERIFY_ENABLED": "false",
+        "ZQ_PUBLIC_ANALYSIS_DEVELOPMENT_REAL_SITES": "false",
     }
 )
 
@@ -119,6 +148,7 @@ def _reset_site_state() -> None:
         site.state.robots_mode = "normal"
         site.state.crawl_delay = None
         site.state.sitemap_mode = "normal"
+        site.state.sitemap_reversed = False
         site.state.pages_fail = False
         site.state.home_mode = "normal"
         site.state.version = 1

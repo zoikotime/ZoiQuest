@@ -7,7 +7,9 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { formatDateTime, formatNumber, formatPercent } from "@/lib/format";
 import {
+  CRAWL_PHASE,
   GROUP_LABEL,
+  PATTERN_KIND,
   SEVERITIES,
   UNAVAILABLE_AREA,
   coverageText,
@@ -20,6 +22,7 @@ import {
   type Site,
   type StructureSummary,
 } from "@/lib/website";
+import { AnalysisOverview } from "./analysis-view";
 import { CHECKS_MISSING, CrawlFrame, crawlHref } from "./crawl-frame";
 import { useOrganization, useZq, useZqAction } from "./hooks";
 import { ActionResult, SeverityBadge, Stat, TextLink, ZqView } from "./ui";
@@ -29,8 +32,8 @@ export function CrawlView({ siteId, crawlId }: { siteId: string; crawlId: string
     <CrawlFrame
       siteId={siteId}
       crawlId={crawlId}
-      title="Analysis"
-      description="What this crawl found: health, the checks' coverage, the issues to fix first and the site's structure."
+      title="Website report"
+      description="What this crawl found: health, the checks' coverage, what the site's pages, links and text show, and what to fix first."
     >
       {({ site, crawl }) => <Analysis site={site} crawl={crawl} />}
     </CrawlFrame>
@@ -54,6 +57,7 @@ function Analysis({ site, crawl }: { site: Site; crawl: Crawl }) {
                   <FindingsCard checks={data} siteId={site.id} crawlId={crawl.id} />
                   <CoverageCard checks={data} />
                 </div>
+                <AnalysisOverview crawlId={crawl.id} />
                 <TopRecommendations siteId={site.id} crawlId={crawl.id} />
               </>
             )}
@@ -75,7 +79,11 @@ function CrawlProgress({ crawl }: { crawl: Crawl }) {
     <Card>
       <CardHeader
         title={active ? "Crawl in progress" : "Crawl"}
-        description={active ? "Updated every few seconds while the crawl runs." : crawl.message ?? undefined}
+        description={
+          active
+            ? `${crawl.phase ? `${CRAWL_PHASE[crawl.phase] ?? words(crawl.phase)}. ` : ""}Updated every few seconds while the crawl runs. The report below fills in as pages are read, and is final when the crawl ends.`
+            : (crawl.message ?? undefined)
+        }
       >
         {isAdmin && active && crawl.status !== "cancelling" && (
           <Button size="sm" onClick={() => cancel.mutate(undefined)} disabled={cancel.isPending}>
@@ -126,7 +134,9 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 }
 
 const CHECKS_STATE: Record<string, string> = {
-  crawl_not_finished: "The checks run when the crawl ends.",
+  crawl_not_finished: "The first results appear a few seconds after the crawl reads its first pages, and are final when it ends.",
+  // Said in the crawl's header, on every page of the report.
+  preliminary: "",
   pending: "The crawl has ended; its checks are waiting for a worker.",
   not_checked: "Retention removed this crawl's pages before it was checked, so it has no results.",
   failed: "The checks of this crawl failed. An admin can run them again.",
@@ -232,6 +242,7 @@ const WITHHELD: Record<string, string> = {
   no_coverage: "The crawl analysed no pages, so there is nothing to score.",
   too_little_judged: "Fewer than half of the pages the rules apply to could be judged, so a score would mislead.",
   no_rules_counted: "No rule could judge any page.",
+  preliminary: "Given when the crawl ends: a score from part of the site would mislead.",
 };
 
 function FindingsCard({ checks, siteId, crawlId }: { checks: Checks; siteId: string; crawlId: string }) {
@@ -268,7 +279,11 @@ function FindingsCard({ checks, siteId, crawlId }: { checks: Checks; siteId: str
           <p className="text-ink-muted">Not recorded for this run.</p>
         )}
         <p className="mt-3 text-[0.8125rem] text-ink-soft">
-          {checks.run?.compared.crawlId ? "Compared with the previous completed crawl of this site." : "The first checked crawl of this site: every finding is new."}
+          {checks.run?.status === "preliminary"
+            ? "Compared with the previous crawl of this site when this one ends."
+            : checks.run?.compared.crawlId
+              ? "Compared with the previous completed crawl of this site."
+              : "The first checked crawl of this site: every finding is new."}
         </p>
       </div>
     </Card>
@@ -333,6 +348,13 @@ function TopRecommendations({ siteId, crawlId }: { siteId: string; crawlId: stri
                           {r.judged > 0 && ` of ${formatNumber(r.judged)} judged`} · {GROUP_LABEL[r.group] ?? words(r.group)}
                           {r.newFindings > 0 && ` · ${formatNumber(r.newFindings)} new`}
                         </p>
+                        {r.causes?.[0] && (
+                          <p className="text-[0.8125rem] text-ink-soft">
+                            {PATTERN_KIND[r.causes[0].kind]}
+                            {r.causes[0].kind === "section" && r.causes[0].value ? `: ${r.causes[0].value}` : ""}
+                            {" "}({formatNumber(r.causes[0].pages)} of {formatNumber(r.causes[0].outOf)}): one fix may cover them.
+                          </p>
+                        )}
                       </div>
                       <span className="flex gap-1.5">
                         <SeverityBadge severity={r.severity} />

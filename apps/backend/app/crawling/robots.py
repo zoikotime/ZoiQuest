@@ -19,11 +19,45 @@ MAX_BYTES = 512_000
 _LINE = re.compile(r"^\s*([A-Za-z-]+)\s*:\s*(.*?)\s*$")
 
 
+class PathPattern:
+    """A robots.txt path pattern: "*" matches any characters, a final "$" anchors the end, and
+    otherwise the pattern matches every path that starts with it.
+
+    The pieces between the "*"s are found one after another from the left, so a match takes time
+    linear in the path's length whatever the pattern. A regular expression joining the pieces with
+    ".*" backtracks: a pattern with a few "*"s that nearly matches a long address could take minutes,
+    so one robots.txt line could stall a crawl or its checks."""
+
+    __slots__ = ("_anchored", "_pieces", "pattern")
+
+    def __init__(self, pattern: str) -> None:
+        self.pattern = pattern
+        self._anchored = pattern.endswith("$")
+        self._pieces = (pattern[:-1] if self._anchored else pattern).split("*")
+
+    def match(self, text: str) -> bool:
+        first, pieces = self._pieces[0], self._pieces
+        if not text.startswith(first):
+            return False
+        if len(pieces) == 1:
+            return text == first if self._anchored else True
+        position = len(first)
+        for piece in pieces[1:-1]:
+            found = text.find(piece, position)
+            if found < 0:
+                return False
+            position = found + len(piece)
+        last = pieces[-1]
+        if self._anchored:
+            return text.endswith(last) and len(text) - len(last) >= position
+        return text.find(last, position) >= 0
+
+
 @dataclass(frozen=True)
 class Rule:
     allow: bool
     pattern: str
-    regex: re.Pattern[str]
+    regex: PathPattern
 
     @property
     def length(self) -> int:
@@ -79,15 +113,11 @@ def _normalize(value: str) -> str:
     return unquote(value, errors="replace")
 
 
-def pattern_regex(pattern: str) -> re.Pattern[str]:
-    """A robots.txt path pattern as a regular expression, for addresses normalized by path_key():
-    "*" matches any characters, a final "$" anchors the end, and otherwise the pattern matches every
-    address that starts with it. Also used for TDMRep locations, which follow the same syntax."""
-    pattern = _normalize(pattern)
-    anchored = pattern.endswith("$")
-    body = pattern[:-1] if anchored else pattern
-    regex = ".*".join(re.escape(part) for part in body.split("*"))
-    return re.compile(regex + ("$" if anchored else ""), re.DOTALL)
+def pattern_regex(pattern: str) -> PathPattern:
+    """A robots.txt path pattern, for addresses normalized by path_key(): "*" matches any
+    characters, a final "$" anchors the end, and otherwise the pattern matches every address that
+    starts with it. Also used for TDMRep locations, which follow the same syntax."""
+    return PathPattern(_normalize(pattern))
 
 
 def path_key(path: str) -> str:

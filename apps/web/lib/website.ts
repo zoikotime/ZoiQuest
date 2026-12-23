@@ -37,6 +37,20 @@ export interface Challenge {
   metaTag: string;
 }
 
+/**
+ * Results of a running crawl so far: computed again from the pages stored, a few seconds apart, and
+ * replaced by the final results when the crawl ends. Null once the final results exist.
+ */
+export interface Live {
+  /** Goes up by one with each update. */
+  sequence: number;
+  /** The moment of the stored state the update was computed from. */
+  asOf: string;
+  pagesIncluded: number;
+  addressesKnown: number;
+  durationMs: number;
+}
+
 export interface Crawl {
   id: string;
   siteId: string;
@@ -67,6 +81,15 @@ export interface Crawl {
   cancelRequestedAt: string | null;
   pinnedAt: string | null;
   pagesRemovedAt: string | null;
+  /** crawling, or verifying external links and images after the pages; null when not running. */
+  phase?: string | null;
+  renderMode?: string | null;
+  /** What JavaScript rendering did (null when the crawl recorded none). */
+  rendering?: Record<string, unknown> | null;
+  /** What the external link and image checks found (null when none ran). */
+  verification?: Record<string, unknown> | null;
+  /** The preliminary results' latest update while the crawl runs; null when there are none. */
+  live?: Live | null;
 }
 
 export interface ScoreBrief {
@@ -106,7 +129,8 @@ export interface SiteOverview {
 
 export interface Availability {
   enabled: boolean;
-  scope: "public_sites" | "local_test_sites_only" | "none";
+  /** development_public_sites: a development setting allows real public sites on this machine only. */
+  scope: "public_sites" | "development_public_sites" | "local_test_sites_only" | "none";
   /** legal_review_pending while it is switched off, not_ready while switched on without its prerequisites. */
   reason: string | null;
   /** The prerequisites still missing when the reason is not_ready. */
@@ -174,6 +198,7 @@ export interface Checks {
     compared: { crawlId: string | null; method: string | null; changes: Record<string, number> | null };
     summary: { findings?: SeverityCounts; findingsTotal?: number; rules?: Record<string, number> } & Record<string, unknown>;
     recheckFailed: { at: string; rulesetVersion: string; message: string | null } | null;
+    live?: Live | null;
   } | null;
   rules: RuleResult[];
 }
@@ -213,7 +238,43 @@ export interface Recommendation {
   detection: string;
   limits: string;
   examples: { findingId: number; url: string | null; subject: string }[];
+  /** Recurring causes behind the rule's findings: where one fix may cover many pages. */
+  causes?: Pattern[];
 }
+
+/**
+ * A recurring cause, inferred from counts (basis: inferred): a rule failing on nearly every page
+ * (site_wide), in one section (value: its path) or with the same item on many pages (shared_value).
+ */
+export interface Pattern {
+  id: string;
+  kind: "site_wide" | "section" | "shared_value";
+  ruleId: string;
+  ruleTitle: string;
+  group: string;
+  severity: Severity;
+  value: string | null;
+  pages: number;
+  outOf: number;
+  share: number;
+  explanation: string;
+  basis: string;
+  examples: { crawlUrlId: number; url: string }[];
+}
+
+export interface PatternList {
+  crawlId: string;
+  runId: number;
+  preliminary: boolean;
+  total: number;
+  items: Pattern[];
+}
+
+export const PATTERN_KIND: Record<Pattern["kind"], string> = {
+  site_wide: "On nearly every page",
+  section: "Concentrated in one section",
+  shared_value: "The same item on many pages",
+};
 
 export interface Finding {
   id: number;
@@ -234,6 +295,8 @@ export interface FindingList extends Paged<Finding> {
   crawlId: string;
   runId: number;
   coverage: Coverage;
+  /** From the pages read so far, while the crawl runs: not compared with earlier crawls. */
+  preliminary?: boolean;
 }
 
 export interface FindingDetail extends Finding {
@@ -380,6 +443,7 @@ export interface PageFindings {
   url: string;
   groupsListedOnly: boolean;
   items: Finding[];
+  preliminary?: boolean;
 }
 
 export interface Resolution {
@@ -546,9 +610,11 @@ export const COVERAGE_REASON: Record<string, string> = {
   home_redirects_elsewhere: "the home page redirects to another site",
   robots_unreachable: "robots.txt could not be read",
   site_unreachable: "the site could not be reached",
+  site_refused: "the site refused the crawler (403) or asked it to slow down (429) too many times in a row",
   error: "an unexpected error stopped the crawl",
   tdm_reserved: "the site reserves text and data mining rights for some or all of its pages",
   tdm_unreachable: "the site's text and data mining file could not be read",
+  in_progress: "the crawl is still running",
   tdm_invalid: "the site's text and data mining file is not valid",
   opted_out: "the site's owner asked not to be analysed",
   public_analysis_off: "public analysis was switched off",
@@ -590,9 +656,8 @@ export const PURPOSE: Record<string, string> = {
 export const UNAVAILABLE_AREA: Record<string, string> = {
   core_web_vitals: "Core Web Vitals",
   rankings_and_traffic: "Rankings and traffic",
-  keyword_relevance: "Keyword relevance and topical gaps",
+  keyword_demand: "Search demand for keywords",
   backlinks: "Backlinks",
-  javascript_rendered_content: "Content that only JavaScript adds",
 };
 
 export const GROUP_LABEL: Record<string, string> = {
@@ -611,6 +676,7 @@ export const GROUP_LABEL: Record<string, string> = {
   international: "Language and hreflang",
   resources: "Page resources",
   content: "Content",
+  javascript: "JavaScript rendering",
 };
 
 /** A reason code such as coverage_incomplete, in plain words. */
@@ -645,3 +711,200 @@ export function depthText(page: Pick<StructurePage, "clickDepth" | "depthStatus"
 }
 
 export const isActive = (status: string) => ["queued", "running", "paused", "cancelling"].includes(status);
+
+// The crawl's analysis (GET /crawls/{id}/analysis): distributions, link importance, content and
+// opportunities. Figures that could not be computed are null, never 0.
+
+export interface Bucket {
+  label: string;
+  pages: number;
+}
+
+export interface Distribution {
+  count: number;
+  median: number | null;
+  p90: number | null;
+  max: number | null;
+  buckets: Bucket[];
+  basis?: string;
+  notAvailable?: number;
+}
+
+export interface PageRef {
+  pageId: number | null;
+  url: string | null;
+  title: string | null;
+}
+
+export interface LinkItem extends PageRef {
+  httpStatus: number | null;
+  /** 100 for the most linked page of the pages read. */
+  score: number | null;
+  /** Percent of all link value between the pages read. */
+  share: number;
+  inbound: number;
+  outbound: number;
+  depth: number | null;
+  depthStatus: string;
+  indexable: boolean;
+}
+
+export interface Opportunity {
+  id: string;
+  title: string;
+  priority: Severity;
+  affected: number;
+  why: string;
+  what: string;
+  how: string;
+  evidence: string;
+  items: Record<string, unknown>[];
+}
+
+export interface AnalysisData {
+  version: string;
+  certain: boolean;
+  overview: {
+    addresses: number;
+    fetched: Record<"pagesRead" | "redirects" | "httpErrors" | "unread" | "notFetched" | "excluded" | "supportingFiles" | "queued", number>;
+    status: { answered: number; classes: { class: string; addresses: number }[]; codes: { status: number; addresses: number }[] };
+    indexability: { known: number; states: { state: string; addresses: number }[] };
+    https: { site: string | null; pagesHttps: number; pagesHttp: number; pagesWithInsecureResources: number | null };
+    responseTime: Distribution;
+    htmlSize: Distribution;
+    mainTextWords: Distribution;
+    structuredData: {
+      pagesRead: number;
+      pagesWithJsonLd: number | null;
+      pagesWithInvalidJsonLd: number | null;
+      types: { type: string; pages: number }[];
+      basis: string;
+    };
+    rendering: Record<string, unknown> | null;
+    verification: Record<string, unknown> | null;
+    depth: StructureSummary["depth"];
+  };
+  links: {
+    certain: boolean;
+    pages: number;
+    linksBetweenPages: number;
+    basis: string;
+    important: LinkItem[];
+    weak: { total: number; items: LinkItem[] };
+    hubs: LinkItem[];
+    inboundDistribution: Bucket[];
+    totals: StructureSummary["links"];
+    inbound: StructureSummary["inbound"];
+    sections: StructureSummary["sections"];
+    sectionsTotal: number;
+  };
+  content: {
+    pagesWithText: number;
+    englishPages: number;
+    otherLanguagePages: number;
+    languages: { language: string; pages: number }[];
+    evaluated: boolean;
+    notEvaluatedReason: string | null;
+    fewPages: boolean;
+    basis: string;
+    topics: { term: string; pages: number; weight: number; examples: PageRef[] }[];
+    topicsWithoutPage: { term: string; pages: number; examples: PageRef[] }[];
+    topicsWithoutPageEvaluated: boolean;
+    topicsWithoutPageReason: "too_few_pages" | "titles_not_descriptive" | null;
+    titleMisses: { total: number; items: (PageRef & { mainTerms: string[] })[] };
+    relatedNotLinked: { total: number; comparedPages: number; items: { similarity: number; pages: [PageRef, PageRef]; sharedTerms: string[] }[] };
+    readability: Distribution;
+  };
+  opportunities: Opportunity[];
+}
+
+export interface Analysis {
+  crawlId: string;
+  crawlStatus: string;
+  mode: Mode;
+  /**
+   * completed, preliminary (the pages read so far, while the crawl runs), outdated (an older analysis,
+   * shown until it runs again), pending, failed, not_available or crawl_not_finished.
+   */
+  state: string;
+  version: string | null;
+  currentVersion: string;
+  analysedAt: string | null;
+  elapsedMs: number | null;
+  message: string | null;
+  coverage: Coverage;
+  data: AnalysisData | null;
+  live?: Live | null;
+}
+
+export interface AnalysedPage {
+  pageId: number;
+  url: string;
+  title: string | null;
+  httpStatus: number | null;
+  indexability: string | null;
+  depth: number | null;
+  depthStatus: string;
+  inbound: number;
+  outbound: number;
+  linkScore: number | null;
+  words: number | null;
+  readability: number | null;
+  keywords: string[];
+}
+
+export interface AnalysedPages {
+  crawlId: string;
+  state: string;
+  total: number;
+  offset: number;
+  limit: number;
+  items: AnalysedPage[];
+}
+
+/** What an analysis started from an address returns (POST /analyses). */
+export interface StartedAnalysis {
+  site: Site;
+  crawl: Crawl;
+  entered: string;
+  analysed: string;
+  redirectedFrom: string | null;
+  alreadyRunning: boolean;
+}
+
+export const ANALYSIS_STATE: Record<string, string> = {
+  pending: "The analysis runs as soon as the checks finish.",
+  crawl_not_finished: "The analysis appears as the crawl reads pages, and is final when the crawl ends.",
+  preliminary: "From the pages read so far: final when the crawl ends.",
+  failed: "The analysis could not be completed for this crawl.",
+  not_available: "This crawl's pages were removed before it was analysed, so there is no analysis.",
+  outdated: "This analysis was made by an earlier version; it is made again when the worker is idle.",
+};
+
+export const INDEXABILITY: Record<string, string> = {
+  indexable: "Indexable",
+  noindex: "Noindex",
+  canonicalised: "Canonical points elsewhere",
+  redirect: "Redirect",
+  client_error: "Client error (4xx)",
+  server_error: "Server error (5xx)",
+  blocked_by_robots: "Blocked by robots.txt",
+  not_html: "Not an HTML page",
+  unreachable: "Could not be read",
+};
+
+export const FETCHED: Record<string, string> = {
+  pagesRead: "Pages read",
+  redirects: "Redirects",
+  httpErrors: "HTTP errors",
+  unread: "Could not be read",
+  notFetched: "Not fetched (limits)",
+  excluded: "Excluded (robots, other sites)",
+  supportingFiles: "robots.txt and sitemaps",
+  queued: "Still queued",
+};
+
+export const CRAWL_PHASE: Record<string, string> = {
+  crawling: "Reading pages",
+  verifying: "Checking external links and images",
+};

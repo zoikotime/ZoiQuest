@@ -78,3 +78,34 @@ def test_a_missing_sitemap_linked_from_a_page_is_recorded_with_its_answer(client
     sitemap = rows(db, crawl["id"])["sitemap.xml"]
     assert (sitemap.status, sitemap.reason, sitemap.http_status) == ("skipped", "sitemap_file", 404)
     assert shop.state.requests.count("/sitemap.xml") == 1
+
+
+def test_a_limited_crawl_reads_the_pages_links_reach_before_sitemap_only_addresses(
+    client, setup, settings, db, shop
+):
+    # The sitemap lists its five sitemap-only addresses first. A crawl limited to three pages reads
+    # the home page and the two pages it links to, as visitors and search engines reach the site,
+    # instead of spending its pages on the sitemap's order.
+    resources_site(shop)
+    shop.state.sitemap_reversed = True
+    org, site = setup
+    crawl = crawl_and_run(client, org, site, settings, maxPages=3)
+    urls = rows(db, crawl["id"])
+    fetched = sorted(path for path, r in urls.items() if r.fetched_at is not None and r.reason is None)
+    assert fetched == ["", "res/a", "res/b"]
+    for path in RESOURCE_SITEMAP_ONLY:
+        row = urls[path.lstrip("/")]
+        assert (row.fetched_at, row.status, row.reason) == (None, "skipped", "page_limit")
+    # Link depth is how the crawler found an address. A rel="nofollow" link is a hint about the link,
+    # so it still leads there; a page whose robots meta tag says nofollow has none of its links
+    # followed, so it leads nowhere. Click depth, which leaves both out, is separate.
+    depths = {path: urls[path.lstrip("/")].link_depth for path in RESOURCE_SITEMAP_ONLY}
+    assert depths == {
+        "/res/sitemap-only": None,
+        "/res/nofollow-only": 2,
+        "/res/from-nofollow-page": None,
+        "/res/noindex-listed": None,
+        "/res/canonical-elsewhere": None,
+    }
+    assert urls["res/a"].link_depth == urls["res/b"].link_depth == 1 and urls[""].link_depth == 0
+    assert crawl["coverage"]["state"] == "partial" and crawl["coverage"]["reason"] == "page_limit"

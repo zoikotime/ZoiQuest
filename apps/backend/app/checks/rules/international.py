@@ -12,6 +12,7 @@ from app.checks.engine import Evaluation, page_finding, rule, sample
 from app.checks.languages import check_tag
 from app.checks.rules.common import (
     OLDER_EXTRACTOR,
+    RATE_LIMITED_LIMITS,
     Target,
     alternates,
     directive_for,
@@ -328,7 +329,8 @@ def _report_targets(ev: Evaluation, kind: str):
     detection="The page names an address on the site as an hreflang alternate, and that address answered "
     "with a 4xx or 5xx status.",
     fix="Point the hreflang entry at the working page for that language, or remove it.",
-    limits="Alternates that redirect are not reported here. " + ACROSS_LIMITS,
+    limits="Alternates that redirect are not reported here. " + RATE_LIMITED_LIMITS + " " + ACROSS_LIMITS,
+    revised=("9",),
 )
 def target_error(context: CrawlContext, ev: Evaluation) -> None:
     _judge_alternates(

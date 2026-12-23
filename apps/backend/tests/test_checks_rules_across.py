@@ -363,12 +363,23 @@ NEEDS_NEW_DATA = {
     "sitemap.page_missing",
     "canonical.target_blocked",
     "canonical.header_conflict",
+    # A crawl made before pages were rendered and before links and images were checked.
+    "javascript.content_after_rendering",
+    "javascript.links_after_rendering",
+    "javascript.indexing_tags_changed",
+    "javascript.metadata_changed",
+    "javascript.redirect",
+    "javascript.scripts_blocked_by_robots",
+    "links.broken_external",
+    "images.broken",
+    "images.large_file",
 }
 V3_SIGNALS = ("heading_order", "insecure_resources", "image_links", "http_link")
 
 
 def older_site() -> Site:
-    """The healthy site as a crawl made before crawl records and extractor version 3 saw it."""
+    """The healthy site as a crawl made before crawl records, extractor version 3, rendering and the
+    link and image checks saw it."""
     site = Site()
     site.records_version = None
     site.robots_copy = RobotsCopy("not_recorded")
@@ -378,6 +389,8 @@ def older_site() -> Site:
         signals["json_ld"] = {"blocks": 1, "invalid": 0, "types": ["Organization"]}
         site.pages[crawl_url_id] = dataclasses.replace(page, extractor_version="2", signals=signals)
     site.sitemaps = [SitemapRecord(ORIGIN + "/sitemap.xml", "robots", "read", 200, 2, None)]
+    site.render_mode, site.rendering, site.renders = None, None, {}
+    site.verification, site.checks = None, {}
     return site
 
 
@@ -387,7 +400,9 @@ def test_an_older_crawl_is_not_checked_by_rules_that_need_the_new_data():
         assert ev.findings == [], (ev.rule.id, ev.findings)
         if ev.rule.id in NEEDS_NEW_DATA:
             assert ev.state(True) == "not_checked", (ev.rule.id, ev.not_checked_reasons)
-            assert set(ev.not_checked_reasons) <= {"not_recorded", "older_extractor"}, ev.rule.id
+            assert set(ev.not_checked_reasons) <= {"not_recorded", "older_extractor", "links_not_checked"}, (
+                ev.rule.id
+            )
         else:  # rules on data older crawls have are unchanged
             assert ev.state(True) == "passed", (ev.rule.id, ev.not_checked_reasons, ev.not_applicable_reasons)
 

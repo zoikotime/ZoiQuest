@@ -1,6 +1,7 @@
 """Image rules, from the images stored for each page (up to 2,000 a page; the total is kept).
 
-Images are never downloaded, so whether an image loads is not checked.
+Whether an image loads, and its file size, are judged from the image checks made after the crawl
+(app.checks.rules.checked).
 """
 
 from app.checks.context import CrawlContext
@@ -41,15 +42,18 @@ def _images(context: CrawlContext, ev: Evaluation, flagged, *, kind: str, applie
     severity="low",
     site_wide=False,
     why="Alt text describes an image to people using screen readers and to search engines.",
-    detection='An <img> on the page has no alt attribute at all. An empty alt (alt="") is correct for '
-    "decorative images and is not counted.",
+    detection="An <img> with an address (src, data-src or srcset) has no alt attribute at all. An empty "
+    'alt (alt="") is correct for decorative images and is not counted. An <img> without an address is '
+    "reported by the images-without-an-address rule instead: it shows nothing until a script fills in "
+    "its address and, usually, its alt (as in page templates).",
     fix='Add alt text that describes each image, or alt="" for purely decorative ones.',
-    limits="Images hidden from assistive tools (aria-hidden or role=presentation) and tracking pixels "
-    "are counted too, because those attributes are not stored. Only the first 2,000 images of a page "
-    "are stored.",
+    limits="Images hidden from assistive tools (aria-hidden or role=presentation), images named by "
+    "aria-label, aria-labelledby or title, and tracking pixels are counted too, because those attributes "
+    "are not stored. Only the first 2,000 images of a page are stored.",
+    revised=("9",),
 )
 def alt_missing(context: CrawlContext, ev: Evaluation) -> None:
-    _images(context, ev, lambda image: image.alt is None, kind="error")
+    _images(context, ev, lambda image: image.alt is None and bool(image.src or image.srcset), kind="error")
 
 
 @rule(

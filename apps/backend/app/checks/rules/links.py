@@ -8,7 +8,14 @@ Links are compared in the crawler's normal form, so /page and /page#part are the
 
 from app.checks.context import NOT_RECORDED, PAGES_REMOVED, REDIRECT_FAILED, Address, CrawlContext
 from app.checks.engine import Evaluation, page_finding, rule, sample
-from app.checks.rules.common import directive_for, pages, skipped_or_failed
+from app.checks.rules.common import (
+    RATE_LIMITED,
+    RATE_LIMITED_LIMITS,
+    directive_for,
+    pages,
+    rate_limited,
+    skipped_or_failed,
+)
 from app.structure.graph import links_cut_off
 
 COVERAGE_INCOMPLETE = "coverage_incomplete"
@@ -92,13 +99,19 @@ def _evidence(by_id: dict[int, str], address: Address, sources) -> dict:
     detection="Pages of the site link to an address on the site that answered with a 4xx or 5xx status, "
     "or that redirects to one.",
     fix="Update the links to point at working pages, or restore the missing pages.",
-    limits="Each address is requested once, so a passing failure is reported too. " + LINKED_LIMITS,
+    limits="Each address is requested once, so a passing failure is reported too. "
+    + RATE_LIMITED_LIMITS
+    + " "
+    + LINKED_LIMITS,
+    revised=("9",),
 )
 def broken_internal(context: CrawlContext, ev: Evaluation) -> None:
     by_id = {a.id: a.url for a in context.addresses}
     for address, sources in _linked(context, ev):
         if address.http_status is None:
             skipped_or_failed(address, ev)
+        elif rate_limited(address):
+            ev.skip(RATE_LIMITED)
         elif address.http_status >= 400 or (address.status == "failed" and address.reason == "http_error"):
             ev.error(page_finding(address, _evidence(by_id, address, sources)))
         elif address.is_redirect and address.status == "failed" and address.reason in REDIRECT_FAILED:
@@ -120,7 +133,10 @@ def broken_internal(context: CrawlContext, ev: Evaluation) -> None:
     why="Each link to a redirect costs visitors and crawlers an extra request.",
     detection="Pages of the site link to an address on the site that answered with a redirect.",
     fix="Link straight to the address the redirect leads to.",
-    limits="A redirect that ends in an error is reported as a broken link instead. " + LINKED_LIMITS,
+    limits="A redirect that ends in an error is reported as a broken link instead. One whose end "
+    "answered 429 (too many requests) is reported here: it is not judged broken, and it is a redirect. "
+    + LINKED_LIMITS,
+    revised=("9",),
 )
 def to_redirect(context: CrawlContext, ev: Evaluation) -> None:
     by_id = {a.id: a.url for a in context.addresses}
@@ -129,7 +145,7 @@ def to_redirect(context: CrawlContext, ev: Evaluation) -> None:
             skipped_or_failed(address, ev)
         elif not address.is_redirect:
             ev.pass_()
-        elif address.status == "failed" and address.reason == "http_error":
+        elif address.status == "failed" and address.reason == "http_error" and not rate_limited(address):
             ev.exclude("broken")  # reported as a broken link
         else:
             ev.warning(page_finding(address, _evidence(by_id, address, sources)))

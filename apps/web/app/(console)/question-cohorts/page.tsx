@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { ScreenView } from "@/features/screens/screen-view";
-import { questionCohorts } from "@/mocks/screens";
+import { ModulePending } from "@/components/shell/module-pending";
 
 export const metadata: Metadata = { title: "Question Cohorts" };
 
 export default function Page() {
-  return <ScreenView screen={questionCohorts} />;
+  return <ModulePending href="/question-cohorts" />;
 }

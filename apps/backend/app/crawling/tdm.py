@@ -25,11 +25,10 @@ choices go further than the report, so that a reservation is not missed:
 """
 
 import json
-import re
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
-from app.crawling.robots import path_key, pattern_regex
+from app.crawling.robots import PathPattern, path_key, pattern_regex
 from app.fetching.fetcher import FetchResult
 
 PATH = "/.well-known/tdmrep.json"
@@ -61,7 +60,7 @@ def value_of(raw) -> bool | None:
 @dataclass(frozen=True)
 class TdmRule:
     location: str
-    regex: re.Pattern[str]
+    regex: PathPattern
     reserved: bool | None
     policy: str | None
 

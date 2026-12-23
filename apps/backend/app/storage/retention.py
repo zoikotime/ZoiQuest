@@ -27,7 +27,7 @@ from sqlalchemy import and_, delete, exists, func, select, union_all
 from sqlalchemy.orm import Session
 
 from app import audit
-from app.models import ContentBlob, Crawl, PageImage, PageLink, PageSnapshot
+from app.models import ContentBlob, Crawl, LinkCheck, PageImage, PageLink, PageRender, PageSnapshot
 from app.storage import accounting
 
 FINAL_STATUSES = ("completed", "failed", "cancelled")
@@ -199,6 +199,11 @@ def remove_pages(session: Session, item: PagesToRemove, now: datetime) -> Releas
             PageSnapshot.crawl_id == crawl.id, PageSnapshot.organization_id == crawl.organization_id
         )
     ).rowcount
+    # What rendering and the link and image checks recorded about those pages goes with them.
+    for model in (PageRender, LinkCheck):
+        session.execute(
+            delete(model).where(model.crawl_id == crawl.id, model.organization_id == crawl.organization_id)
+        )
     freed = accounting.release_blobs(session, crawl.organization_id, crawl.mode, candidates=candidates)
     released.content, released.bytes = len(freed), sum(size for _sha, size in freed)
     crawl.pages_removed_at = now

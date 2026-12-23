@@ -1,9 +1,10 @@
 """Process settings that must be in place before Crawl4AI is imported.
 
 Crawl4AI creates a working folder when it is imported, prints a cloud notice when a crawler
-starts, and Playwright looks for browsers in a shared folder on C:. ZoiQuest uses Crawl4AI only
-to process HTML it has already fetched, so it points both folders at D: and keeps the browser
-folder empty: any attempt to start a browser fails instead of finding one.
+starts, and Playwright looks for browsers in a shared folder on C:. Both folders are pointed at
+the local directory, and the browser folder is kept empty: Playwright never downloads or finds a
+bundled browser there. Rendering (app.collection.rendering) uses an installed browser by its
+channel instead, with the Chromium sandbox on, because it renders pages from other sites.
 """
 
 import os
@@ -19,3 +20,5 @@ def prepare_runtime(settings: Settings) -> None:
     os.environ["CRAWL4_AI_BASE_DIRECTORY"] = str(crawl4ai_dir)
     os.environ["PLAYWRIGHT_BROWSERS_PATH"] = str(browsers_dir)
     os.environ["CRAWL4AI_NO_CLOUD_NOTICE"] = "1"
+    # Crawl4AI launches Chromium without its sandbox unless asked; rendered pages are untrusted.
+    os.environ["CRAWL4AI_CHROMIUM_SANDBOX"] = "true"

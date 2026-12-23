@@ -11,14 +11,18 @@ import { formatDateTime, formatNumber, formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
   GROUP_LABEL,
+  PATTERN_KIND,
   SEVERITIES,
   pathOf,
   query,
   words,
   type FindingList,
+  type Pattern,
+  type PatternList,
   type Recommendation,
   type ResolutionList,
 } from "@/lib/website";
+import { Opportunities } from "./analysis-view";
 import { CHECKS_MISSING, CrawlFrame, crawlHref } from "./crawl-frame";
 import { useZq } from "./hooks";
 import { CursorPager, SeverityBadge, TextLink, ZqView, inputClass, useCursor } from "./ui";
@@ -62,7 +66,13 @@ export function IssuesView({ siteId, crawlId }: { siteId: string; crawlId: strin
               </button>
             ))}
           </div>
-          {view === "recommendations" && <Recommendations siteId={siteId} crawlId={crawlId} />}
+          {view === "recommendations" && (
+            <>
+              <Causes siteId={siteId} crawlId={crawlId} />
+              <Recommendations siteId={siteId} crawlId={crawlId} />
+              <Opportunities siteId={siteId} crawlId={crawlId} />
+            </>
+          )}
           {view === "findings" && <Findings siteId={siteId} crawlId={crawlId} initialSeverity={params.get("severity")} initialRule={params.get("rule")} />}
           {view === "resolved" && <Resolved siteId={siteId} crawlId={crawlId} />}
         </>
@@ -74,6 +84,71 @@ export function IssuesView({ siteId, crawlId }: { siteId: string; crawlId: strin
 const ALL = "all";
 const severityOptions = [{ value: ALL, label: "All" }, ...SEVERITIES.map((s) => ({ value: s, label: words(s) }))];
 const groupOptions = [{ value: ALL, label: "All" }, ...Object.entries(GROUP_LABEL).map(([value, label]) => ({ value, label }))];
+
+/** What a pattern is about, in a few words: the section, the shared item, or nearly every page. */
+function causeTarget(p: Pattern) {
+  if (p.kind === "section" && p.value) return `under ${p.value}`;
+  if (p.kind === "shared_value" && p.value) return /^https?:\/\//.test(p.value) ? pathOf(p.value) : `“${p.value}”`;
+  return null;
+}
+
+function CauseText({ cause }: { cause: Pattern }) {
+  const target = causeTarget(cause);
+  return (
+    <>
+      <p className="font-medium text-ink">
+        {PATTERN_KIND[cause.kind]}
+        {target && <span className="font-normal wrap-anywhere">: {target}</span>}
+        <span className="font-normal text-ink-soft"> · {formatNumber(cause.pages)} of {formatNumber(cause.outOf)} ({formatPercent(cause.share, 0)})</span>
+      </p>
+      <p className="text-ink-soft">{cause.explanation}</p>
+      <p className="text-xs text-ink-muted wrap-anywhere">
+        Inferred from the findings&apos; counts. For example: {cause.examples.map((e) => pathOf(e.url)).join(", ")}.
+      </p>
+    </>
+  );
+}
+
+/** Recurring causes across the crawl's findings: where one fix may remove many findings. */
+function Causes({ siteId, crawlId }: { siteId: string; crawlId: string }) {
+  const list = useZq<PatternList>(`/crawls/${crawlId}/checks/patterns`);
+  return (
+    <Card>
+      <CardHeader
+        title="Recurring causes"
+        description="Issues that repeat across pages: on nearly every page, in one section, or with the same image, link, heading or robots.txt rule. Fixing the shared cause may fix every page at once."
+      />
+      <div className="border-t border-line">
+        <ZqView query={list} label="the recurring causes" missing={CHECKS_MISSING}>
+          {(data) =>
+            data.items.length === 0 ? (
+              <p className="px-5 py-6 text-center text-ink-soft">No issue repeats on enough pages to point to a shared cause.</p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {data.items.slice(0, 10).map((p) => (
+                  <li key={p.id} className="px-5 py-3 text-[0.8125rem]">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <TextLink href={`${crawlHref(siteId, crawlId, "/issues")}?view=findings&rule=${encodeURIComponent(p.ruleId)}`}>{p.ruleTitle}</TextLink>
+                      <SeverityBadge severity={p.severity} />
+                    </div>
+                    <div className="mt-1">
+                      <CauseText cause={p} />
+                    </div>
+                  </li>
+                ))}
+                {data.items.length > 10 && (
+                  <li className="px-5 py-3 text-[0.8125rem] text-ink-soft">
+                    {formatNumber(data.items.length - 10)} more are shown with their recommendations below.
+                  </li>
+                )}
+              </ul>
+            )
+          }
+        </ZqView>
+      </div>
+    </Card>
+  );
+}
 
 function Recommendations({ siteId, crawlId }: { siteId: string; crawlId: string }) {
   const [severity, setSeverity] = useState(ALL);
@@ -138,6 +213,18 @@ function Recommendations({ siteId, crawlId }: { siteId: string; crawlId: string 
                         <dd className="text-ink-soft">{r.limits}</dd>
                       </div>
                     </dl>
+                    {r.causes && r.causes.length > 0 && (
+                      <div className="mt-3 rounded-md bg-sunken px-3 py-2 text-[0.8125rem]">
+                        <p className="text-xs font-medium tracking-wide text-ink-muted uppercase">Likely shared cause</p>
+                        <ul className="mt-1 space-y-2">
+                          {r.causes.map((c) => (
+                            <li key={c.id}>
+                              <CauseText cause={c} />
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                     <div className="mt-3 text-[0.8125rem]">
                       <p className="font-medium text-ink">Evidence</p>
                       <ul aria-label={`Evidence for ${r.title}`} className="mt-1 space-y-1">

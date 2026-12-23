@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { ScreenView } from "@/features/screens/screen-view";
-import { agentTraffic } from "@/mocks/screens";
+import { ModulePending } from "@/components/shell/module-pending";
 
 export const metadata: Metadata = { title: "Agent Traffic" };
 
 export default function Page() {
-  return <ScreenView screen={agentTraffic} />;
+  return <ModulePending href="/website/agent-traffic" />;
 }

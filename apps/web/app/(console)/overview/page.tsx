@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { OverviewView } from "@/features/overview/overview-view";
+import { ConsoleOverview } from "@/features/website/console-overview";
 
 export const metadata: Metadata = { title: "Overview" };
 
-export default function OverviewPage() {
-  return <OverviewView />;
+export default function Page() {
+  return <ConsoleOverview />;
 }

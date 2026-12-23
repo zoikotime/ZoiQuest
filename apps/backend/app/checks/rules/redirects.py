@@ -9,7 +9,7 @@ from collections.abc import Iterator
 
 from app.checks.context import NOT_RECORDED, TDM_RESERVED, Address, CrawlContext, normal
 from app.checks.engine import Evaluation, page_finding, rule
-from app.checks.rules.common import pages, skipped_or_failed
+from app.checks.rules.common import RATE_LIMITED, pages, rate_limited, skipped_or_failed
 
 LOOP_OR_LIMIT = ("redirect_loop", "redirect_limit")
 TEMPORARY = (302, 303, 307)
@@ -114,7 +114,11 @@ def chain(context: CrawlContext, ev: Evaluation) -> None:
     detection="The address redirected, and the address at the end answered with a 4xx or 5xx status.",
     fix="Point the redirect at a page that works.",
     limits="The final status is recorded as an HTTP error; the crawl's message gives the details. "
-    "Redirects that were not followed (outside the site, or blocked by robots.txt) are not applicable.",
+    "Redirects that were not followed (outside the site, or blocked by robots.txt) are not applicable. "
+    "A redirect whose last address answered 429 (too many requests) is not checked: the server "
+    "limited the crawl's requests, so whether it works is not known. Crawls that did not record each "
+    "step of a redirect cannot tell, and report it.",
+    revised=("9",),
 )
 def to_error(context: CrawlContext, ev: Evaluation) -> None:
     for address in redirects(context, ev):
@@ -122,6 +126,8 @@ def to_error(context: CrawlContext, ev: Evaluation) -> None:
             ev.exclude("loop_or_limit")
         elif address.status == "skipped":
             ev.exclude("not_followed")
+        elif address.status == "failed" and address.reason == "http_error" and rate_limited(address):
+            ev.skip(RATE_LIMITED)
         elif address.status == "failed" and address.reason == "http_error":
             ev.error(page_finding(address, _evidence(address, message=address.message)), home=address.is_home)
         elif address.status == "failed":

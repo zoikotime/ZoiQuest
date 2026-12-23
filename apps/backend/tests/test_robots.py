@@ -1,5 +1,9 @@
 """robots.txt parsing and matching."""
 
+import random
+import re
+import time
+
 from app.crawling import robots
 
 SAMPLE = """
@@ -45,6 +49,48 @@ def test_wildcards_and_end_anchor():
     assert rules.allows("/files/catalogue.pdfx")
     assert not rules.allows("/search?page=2&q=tea")
     assert rules.allows("/search?page=2")
+
+
+def _regex_matcher(pattern: str) -> re.Pattern[str]:
+    """How patterns were matched before: the pieces joined with ".*" into a regular expression."""
+    anchored = pattern.endswith("$")
+    body = pattern[:-1] if anchored else pattern
+    regex = ".*".join(re.escape(part) for part in body.split("*"))
+    return re.compile(regex + ("$" if anchored else ""), re.DOTALL)
+
+
+def test_patterns_match_as_the_regular_expressions_did():
+    # The same answers as the regular expressions, for patterns and addresses made of the characters
+    # that matter: wildcards, end anchors (also in the middle, where they are literal), and repeats.
+    pick = random.Random(9309)  # noqa: S311 - test inputs, not security
+    pattern_chars, path_chars = "ab/*$.", "ab/.$*"
+    for _ in range(4000):
+        pattern = "".join(pick.choice(pattern_chars) for _ in range(pick.randint(0, 7)))
+        path = "".join(pick.choice(path_chars) for _ in range(pick.randint(0, 10)))
+        expected = bool(_regex_matcher(pattern).match(path))
+        assert robots.PathPattern(pattern).match(path) is expected, (pattern, path)
+
+
+def test_many_wildcards_on_a_long_address_are_matched_quickly():
+    # A regular expression backtracks on a pattern like this one: a single address that nearly
+    # matches took over 30 seconds, so one line of a site's robots.txt or TDMRep file could stall a
+    # crawl or its checks. The matcher looks for each piece once, from left to right.
+    rules = robots.parse("User-agent: *\nDisallow: /*a*a*a*a*a$\n")
+    near_miss, blocked = "/" + "a" * 200 + "b", "/" + "a" * 200
+    started = time.perf_counter()
+    for _ in range(200):
+        assert rules.allows(near_miss)
+        assert not rules.allows(blocked)
+    assert time.perf_counter() - started < 1.0
+
+
+def test_an_end_anchor_means_the_end_of_the_address():
+    # A path ending in an encoded line break does not end with ".pdf". The regular expressions
+    # matched it, because "$" also matches before a final line break.
+    rules = robots.parse("User-agent: *\nDisallow: /*.pdf$\n")
+    assert not rules.allows("/files/a.pdf")
+    assert rules.allows("/files/a.pdf%0A")
+    assert _regex_matcher("/*.pdf$").match(robots.path_key("/files/a.pdf%0A"))
 
 
 def test_delay_sitemaps_and_comments():

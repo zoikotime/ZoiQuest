@@ -35,8 +35,10 @@ from app.models import (
     Crawl,
     CrawlSitemap,
     CrawlUrl,
+    LinkCheck,
     PageImage,
     PageLink,
+    PageRender,
     PageSnapshot,
     Site,
     SiteUrl,
@@ -73,6 +75,17 @@ def normal(url: str | None) -> str | None:
     if not url:
         return None
     return _normal(url.split("#", 1)[0])
+
+
+def refresh_target(address: "Address", page: "Page") -> str | None:
+    """Where the page's meta refresh sends visitors at once (0 seconds, to another address), or None.
+    Search engines treat such a refresh as a permanent redirect, so the page is a stub, not a page of
+    its own; one that waits first leaves the page in place for its visitors, as a temporary redirect."""
+    refresh = page.signal("meta_refresh")
+    if not refresh or refresh.get("delay") != 0:
+        return None
+    target = normal(refresh.get("url"))
+    return target if target and target != address.url else None
 
 
 @lru_cache(maxsize=65_536)  # rules ask for the same addresses many times
@@ -264,6 +277,17 @@ class CrawlContext:
     click_depths_loaded: object | None = None
     # Main text of each read page (app.checks.content_text). Loaded on first use; tests may set it.
     main_texts_loaded: dict | None = None
+    # JavaScript rendering (app.collection.rendering): the crawl's mode (None before rendering
+    # existed) and its renders by crawl_url_id; the link and image checks' summary and results.
+    render_mode: str | None = None
+    rendering: dict | None = None
+    verification: dict | None = None
+    renders_loaded: dict[int, "Render"] | None = None
+    link_checks_loaded: dict[tuple[str, str], "CheckedUrl"] | None = None
+    external_links_by_snapshot: dict[int, list[str]] | None = None
+    # Text blocks of stored copies (app.checks.content_text.BlockCache), shared by the runs over one
+    # crawl so each copy is read once: the live results while it runs, then its final results.
+    blocks_cache: object | None = None
 
     @property
     def coverage_complete(self) -> bool:
@@ -362,6 +386,31 @@ class CrawlContext:
         if data.startswith(b"\xef\xbb\xbf"):
             data = data[3:]
         return RobotsCopy("stored", data.decode("utf-8", errors="replace"))
+
+    def renders(self) -> dict[int, "Render"]:
+        """The crawl's JavaScript renders, by crawl_url_id."""
+        if self.renders_loaded is None:
+            self.renders_loaded = _load_renders(self.session, self.crawl_id, self.organization_id)
+        return self.renders_loaded
+
+    def checked(self, kind: str, url: str | None) -> "CheckedUrl | None":
+        """The link or image check of an address (kind external_link or image), if it was checked."""
+        if self.link_checks_loaded is None:
+            self.link_checks_loaded = _load_checks(self.session, self.crawl_id, self.organization_id)
+        return self.link_checks_loaded.get((kind, url or ""))
+
+    def external_links(self, page: Page) -> list[str]:
+        """Addresses of the page's links to other sites, in page order, without repeats."""
+        if self.external_links_by_snapshot is None:
+            self.external_links_by_snapshot = _load_external_links(
+                self.session, self.crawl_id, self.organization_id
+            )
+        return self.external_links_by_snapshot.get(page.snapshot_id, [])
+
+    @property
+    def verified(self) -> bool:
+        """Whether the link and image checks ran to completion for this crawl."""
+        return (self.verification or {}).get("status") == "completed"
 
     def images(self, page: Page) -> list[Image]:
         if self.images_by_snapshot is None:
@@ -463,7 +512,9 @@ def load(session: Session, crawl: Crawl) -> CrawlContext:
                 PageSnapshot.images_stored,
                 PageSnapshot.html_blob_id,
                 PageSnapshot.http_charset,
-            ).where(PageSnapshot.crawl_id == crawl.id, PageSnapshot.organization_id == crawl.organization_id)
+            )
+            .where(PageSnapshot.crawl_id == crawl.id, PageSnapshot.organization_id == crawl.organization_id)
+            .order_by(PageSnapshot.crawl_url_id)  # the same order on every run
         ).all()
     }
     sitemaps = [
@@ -509,6 +560,9 @@ def load(session: Session, crawl: Crawl) -> CrawlContext:
         session=session,
         records_version=crawl.records_version,
         robots_blob_id=crawl.robots_blob_id,
+        render_mode=crawl.render_mode,
+        rendering=crawl.rendering,
+        verification=crawl.verification,
     )
 
 
@@ -543,6 +597,87 @@ def _load_images(session: Session | None, crawl_id, organization_id) -> dict[int
     )
     for snapshot_id, src, alt, has_size, srcset in rows:
         found.setdefault(snapshot_id, []).append(Image(src, alt, has_size, srcset))
+    return found
+
+
+@dataclass
+class Render:
+    status: str  # rendered or failed
+    reason: str
+    message: str | None
+    comparison: dict | None
+    needs_javascript: bool | None
+    navigated_to: str | None
+    robots_blocked: list
+    robots_blocked_total: int
+
+
+@dataclass
+class CheckedUrl:
+    status: str  # ok, redirected, broken, not_verifiable or not_checked
+    reason: str | None
+    http_status: int | None
+    final_url: str | None
+    content_type: str | None
+    content_length: int | None
+    message: str | None
+
+
+def _load_renders(session: Session | None, crawl_id, organization_id) -> dict[int, Render]:
+    if session is None:
+        return {}
+    rows = session.scalars(
+        select(PageRender).where(
+            PageRender.crawl_id == crawl_id, PageRender.organization_id == organization_id
+        )
+    )
+    return {
+        r.crawl_url_id: Render(
+            r.status,
+            r.reason,
+            r.message,
+            r.comparison,
+            r.needs_javascript,
+            r.navigated_to,
+            r.robots_blocked or [],
+            r.robots_blocked_total,
+        )
+        for r in rows
+    }
+
+
+def _load_checks(session: Session | None, crawl_id, organization_id) -> dict[tuple[str, str], CheckedUrl]:
+    if session is None:
+        return {}
+    rows = session.scalars(
+        select(LinkCheck).where(LinkCheck.crawl_id == crawl_id, LinkCheck.organization_id == organization_id)
+    )
+    return {
+        (r.kind, r.url): CheckedUrl(
+            r.status, r.reason, r.http_status, r.final_url, r.content_type, r.content_length, r.message
+        )
+        for r in rows
+    }
+
+
+def _load_external_links(session: Session | None, crawl_id, organization_id) -> dict[int, list[str]]:
+    found: dict[int, list[str]] = {}
+    if session is None:
+        return found
+    rows = session.execute(
+        select(PageLink.snapshot_id, SiteUrl.url)
+        .join(SiteUrl, SiteUrl.id == PageLink.target_url_id)
+        .where(
+            PageLink.organization_id == organization_id,
+            PageLink.kind == "external",
+            PageLink.snapshot_id.in_(_crawl_snapshots(crawl_id, organization_id)),
+        )
+        .order_by(PageLink.snapshot_id, PageLink.position)
+    )
+    for snapshot_id, url in rows:
+        urls = found.setdefault(snapshot_id, [])
+        if url not in urls:
+            urls.append(url)
     return found
 
 

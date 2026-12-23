@@ -42,7 +42,24 @@ from app.checks.context import Address, CrawlContext
 # content.readability added.
 # 5: index.robots_blocked_linked and sitemap.entry_blocked leave out addresses blocked only by rules
 # that block the whole site, which index.robots_disallow_all reports once.
-RULESET_VERSION = "5"
+# 6: JavaScript rules from rendered pages (javascript.*), and links.broken_external, images.broken
+# and images.large_file from the link and image checks. Internal links found only after rendering
+# count as links in the link rules.
+# 7: content.readability judges running text only, not headings, dates and short list items; the
+# JavaScript rules leave a crawl made before pages were rendered not checked as not recorded.
+# 8: a page that an immediate meta refresh sends elsewhere is a redirect, not a page: the rules about
+# its title, description, language, viewport, social tags, headings, canonical and text leave it out;
+# the JavaScript comparison rules leave out a page whose render navigated elsewhere.
+# 9: an address that answered 429 (too many requests), or a redirect that ended at one, is not checked
+# by the rules that judge whether an address works (broken internal links, sitemap entries, redirect,
+# canonical and hreflang targets): the server limited the crawl, so whether it works is not known.
+# links.to_redirect reports a link to a redirect that ended at one, since the broken-link rule no
+# longer does.
+# images.alt_missing leaves an <img> without an address to images.no_src (a script fills in both).
+# content.thin and content.near_duplicate count words as word processors do: each run of characters
+# between spaces that holds a letter or digit (a web address or a hyphenated word is one word), and
+# main text is read up to its first 10,000 such words.
+RULESET_VERSION = "9"
 SEVERITY_ORDER = ("critical", "high", "medium", "low")
 EVIDENCE_MAX_CHARS = 16_000
 SAMPLE_LIMIT = 50

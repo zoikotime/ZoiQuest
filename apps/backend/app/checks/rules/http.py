@@ -6,11 +6,10 @@ leads is judged by the redirect rules.
 
 from app.checks.context import CrawlContext
 from app.checks.engine import Evaluation, page_finding, rule
-from app.checks.rules.common import answered, pages, skipped_or_failed
+from app.checks.rules.common import RATE_LIMITED, answered, pages, skipped_or_failed
 
 SLOW_MS = 3_000
 LARGE_HTML_BYTES = 2_000_000
-RATE_LIMITED = "rate_limited"
 
 
 def _evidence(address, **extra) -> dict:

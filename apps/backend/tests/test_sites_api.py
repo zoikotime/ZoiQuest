@@ -60,7 +60,7 @@ def verified_site(client, org, shop, origin, authorize=True):
 def test_health(client):
     assert client.get("/health").json()["status"] == "ok"
     ready = client.get("/health/ready")
-    assert ready.status_code == 200 and ready.json()["migration"] == "0012"
+    assert ready.status_code == 200 and ready.json()["migration"] == "0015"
 
 
 def test_request_id_in_header_and_errors(client):

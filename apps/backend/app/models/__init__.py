@@ -1,5 +1,6 @@
 """All models, imported here so Alembic sees every table."""
 
+from app.models.analysis import CrawlAnalysis
 from app.models.audit import AuditEvent
 from app.models.checks import (
     TechnicalCheckRun,
@@ -7,6 +8,7 @@ from app.models.checks import (
     TechnicalFindingResolution,
     TechnicalRuleResult,
 )
+from app.models.collection import LinkCheck, PageRender
 from app.models.content import (
     ContentBlob,
     Installation,
@@ -26,15 +28,18 @@ __all__ = [
     "AuditEvent",
     "ContentBlob",
     "Crawl",
+    "CrawlAnalysis",
     "CrawlOptOut",
     "CrawlSitemap",
     "CrawlUrl",
     "Installation",
+    "LinkCheck",
     "Membership",
     "Organization",
     "OwnershipChallenge",
     "PageImage",
     "PageLink",
+    "PageRender",
     "PageSnapshot",
     "Site",
     "SiteUrl",

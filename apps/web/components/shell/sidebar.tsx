@@ -112,7 +112,7 @@ function GateTag({ gate }: { gate: Gate }) {
 export function SidebarFooter() {
   return (
     <p className="border-t border-line px-5 py-3 text-xs text-ink-muted">
-      Pages marked G2 to G4 come later. The rest is in development, on synthetic data.
+      Pages marked G2 to G4 come later. Areas without a connected data source say so instead of showing figures.
     </p>
   );
 }

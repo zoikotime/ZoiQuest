@@ -215,6 +215,8 @@ class PageLink(Base):
     text: Mapped[str | None] = mapped_column(String(300))
     nofollow: Mapped[bool] = mapped_column(Boolean)
     rel: Mapped[list[str]] = mapped_column(ARRAY(String(20)))
+    # True: the link appears only once JavaScript has run (app.collection.rendering).
+    rendered: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
 
 class PageImage(Base):

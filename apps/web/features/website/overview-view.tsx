@@ -5,12 +5,12 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { EmptyState } from "@/components/evidence/states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { formatDateTime, formatNumber } from "@/lib/format";
-import { PURPOSE, coverageText, isActive, publicAvailabilityText, type Challenge, type Mode, type Site, type SiteOverview, type WebsiteOverview } from "@/lib/website";
+import { PURPOSE, coverageText, isActive, type Challenge, type Mode, type PublicAvailability, type Site, type SiteOverview, type WebsiteOverview } from "@/lib/website";
+import { AnalyzeForm } from "./analyze-form";
 import { crawlHref, siteHref } from "./crawl-frame";
 import { useOrganization, useZq, useZqAction } from "./hooks";
 import { challengeKey } from "./site-view";
@@ -20,48 +20,45 @@ const activeSites = (data: WebsiteOverview) => data.sites.some((s) => s.latestCr
 
 export function OverviewView() {
   const overview = useZq<WebsiteOverview>("/website/overview", activeSites);
+  const availability = useZq<PublicAvailability>("/public-analysis");
   return (
     <WebsiteFrame
       title="Website Intelligence"
-      description="Crawls of the websites the organization analyses: technical health, structure, content and what to fix first."
+      description="Enter a website to crawl it and get its technical health, structure, content and what to fix first, with the evidence for every finding."
       actions={
-        <Button asChild variant="primary">
+        <Button asChild>
           <Link href="/website/sites#add">
-            <Plus aria-hidden /> Add a website
+            <Plus aria-hidden /> Add a website you own
           </Link>
         </Button>
       }
     >
+      <Card>
+        <CardHeader
+          title="Analyze a website"
+          description="ZoiQuest reads the site's public pages, checks them against its technical rules, analyses their links and text, and builds a report as the crawl runs."
+        />
+        <div className="px-5 pb-5">
+          <ZqView query={availability} label="whether website analysis is available">
+            {(a) => <AnalyzeForm availability={a} />}
+          </ZqView>
+        </div>
+      </Card>
       <ZqView query={overview} label="the overview">
-        {(data) => (
-          <>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-              <Stat label="Owned websites" value={data.totals.owned} hint={`${formatNumber(data.totals.ownedAuthorized)} authorized for crawling`} />
-              <Stat label="Public analyses" value={data.totals.public} hint="Sites analysed without ownership" />
-              <Stat label="Crawls in progress" value={data.totals.crawlsActive} />
-              <Stat label="Critical findings" value={data.totals.critical} tone="critical" hint="Across each site's latest checked crawl" />
-              <Stat label="High findings" value={data.totals.high} tone="critical" hint="Across each site's latest checked crawl" />
-            </div>
-            {data.sites.length === 0 ? (
-              <EmptyState
-                title="No website yet"
-                reason="Add a website you own and prove ownership to crawl it, or start a public analysis of a site you do not own."
-                actions={
-                  <>
-                    <Button asChild variant="primary">
-                      <Link href="/website/sites#add">Add a website you own</Link>
-                    </Button>
-                    <Button asChild>
-                      <Link href="/website/public">Public analysis</Link>
-                    </Button>
-                  </>
-                }
-              />
-            ) : (
+        {(data) =>
+          data.sites.length === 0 ? (
+            <FirstReport />
+          ) : (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+                <Stat label="Public analyses" value={data.totals.public} hint="Sites analysed without ownership" />
+                <Stat label="Owned websites" value={data.totals.owned} hint={`${formatNumber(data.totals.ownedAuthorized)} authorized for crawling`} />
+                <Stat label="Crawls in progress" value={data.totals.crawlsActive} />
+                <Stat label="Critical findings" value={data.totals.critical} tone="critical" hint="Across each site's latest checked crawl" />
+                <Stat label="High findings" value={data.totals.high} tone="critical" hint="Across each site's latest checked crawl" />
+              </div>
               <SitesHealth sites={data.sites} />
-            )}
-            <div className="grid gap-5 xl:grid-cols-3">
-              <Card className="xl:col-span-2">
+              <Card>
                 <CardHeader title="Recent crawls" description="The organization's latest ten crawls." />
                 {data.recent.length === 0 ? (
                   <p className="border-t border-line px-5 py-6 text-ink-soft">No crawl has been started yet.</p>
@@ -82,27 +79,39 @@ export function OverviewView() {
                   </ul>
                 )}
               </Card>
-              <Card>
-                <CardHeader title="Public analysis" />
-                <div className="px-5 pb-5 text-[0.8125rem] text-ink-soft">
-                  {data.publicAnalysis.scope === "public_sites" ? (
-                    <p>Public analysis of sites the organization does not own is available, within its page and rate limits.</p>
-                  ) : (
-                    <p>
-                      {publicAvailabilityText(data.publicAnalysis) ?? "Public analysis of third-party websites is not available."}
-                      {data.publicAnalysis.scope === "local_test_sites_only" && " In this development environment only configured local test sites can be analysed."}
-                    </p>
-                  )}
-                  <p className="mt-2">
-                    <TextLink href="/website/public">Open public analysis</TextLink>
-                  </p>
-                </div>
-              </Card>
-            </div>
-          </>
-        )}
+            </>
+          )
+        }
       </ZqView>
     </WebsiteFrame>
+  );
+}
+
+const REPORT_PARTS = [
+  { title: "Technical audit", text: "Status codes, redirects, titles, descriptions, headings, canonicals, robots directives, sitemaps, broken links, images and structured data, each rule with its evidence." },
+  { title: "Pages", text: "Every page read, with its indexability, click depth, links, main-text length and the evidence behind each finding." },
+  { title: "Content intelligence", text: "The site's main topics, topics without a page of their own, titles that miss their topic, readability, and related pages that do not link to each other." },
+  { title: "Internal links", text: "Click depth from the home page, the most and least linked pages by link importance, and how link value spreads across sections." },
+  { title: "Recommendations", text: "What to fix first: which pages, the evidence, why it matters and how to fix it." },
+];
+
+/** Before any analysis: what the report will hold, instead of sample figures. */
+function FirstReport() {
+  return (
+    <Card>
+      <CardHeader
+        title="Your website intelligence report will appear here after your first analysis"
+        description="Enter a website above. The report fills in while the crawl runs; nothing is shown until it has been measured."
+      />
+      <ul className="grid gap-3 border-t border-line p-5 sm:grid-cols-2 xl:grid-cols-5">
+        {REPORT_PARTS.map((part) => (
+          <li key={part.title} className="rounded-md border border-dashed border-line-strong px-4 py-3">
+            <p className="font-medium text-ink">{part.title}</p>
+            <p className="mt-1 text-[0.8125rem] text-ink-soft">{part.text}</p>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 

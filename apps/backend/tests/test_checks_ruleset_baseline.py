@@ -25,7 +25,9 @@ BASELINE = Path(__file__).parent / "fixtures" / "ruleset_baseline_v2.json"
 WRITE = os.environ.get("ZQ_WRITE_RULESET_BASELINE") == "1"
 VOLATILE = {"crawlUrlId", "fetchedAt", "elapsedMs"}
 
-# name -> (site state, crawl limits)
+# name -> (site state, crawl limits). "partial" was recorded again when the crawl began reading the
+# pages that links reach before addresses known only from a sitemap: its three pages changed, not its
+# rules (with the earlier order, every scenario still matched the original baseline).
 SCENARIOS = {
     "normal": ({}, {}),
     "partial": ({}, {"maxPages": 3}),
@@ -52,6 +54,9 @@ CHANGED_RULES: frozenset[str] = frozenset(
         # index.robots_disallow_all, which reports the block once.
         "index.robots_blocked_linked",
         "sitemap.entry_blocked",
+        # Rule set 9: words are counted as word processors count them, so a word of several parts (a
+        # web address, a hyphenated word) counts once.
+        "content.thin",
     }
 )
 # Rules added by later rule sets. Adding them may not change any other rule's outcomes, which the
@@ -63,12 +68,33 @@ ADDED_RULES: frozenset[str] = frozenset(
         "content.thin",
         "content.near_duplicate",
         "content.readability",
+        # Rule set 6: what rendering with JavaScript shows, and the link and image checks made after
+        # the crawl. With rendering and the checks off, as here, each is not checked or not applicable.
+        "javascript.content_after_rendering",
+        "javascript.links_after_rendering",
+        "javascript.indexing_tags_changed",
+        "javascript.metadata_changed",
+        "javascript.redirect",
+        "javascript.scripts_blocked_by_robots",
+        "links.broken_external",
+        "images.broken",
+        "images.large_file",
     }
 )
 
 
 def _expected_change(rule_id: str, before: dict, got: dict) -> None:
-    if rule_id == "index.noindex":
+    if rule_id == "content.thin":
+        # The same outcomes here; a page's count can only fall, and nothing else in a finding changes.
+        assert got["outcomes"] == before["outcomes"]
+        assert got["state"] == before["state"]
+        assert len(got["findings"]) == len(before["findings"])
+        for was, now in zip(before["findings"], got["findings"], strict=True):
+            assert was[:4] == now[:4]
+            old, new = json.loads(was[4]), json.loads(now[4])
+            assert new["mainTextWords"] <= old["mainTextWords"]
+            assert {**old, "mainTextWords": None} == {**new, "mainTextWords": None}
+    elif rule_id == "index.noindex":
         assert got["outcomes"] == before["outcomes"]
         assert got["state"] == before["state"]
         lowered = sorted(

@@ -23,6 +23,11 @@ Each run is compared with the site's previous completed crawl (see app.checks.ch
 findings are marked new, persisting or changed, and the previous crawl's findings that are gone are
 stored with why. A run stores the comparison made when it ran; checking an older crawl again does
 not change the runs of the crawls after it.
+
+While a crawl runs, its run may be preliminary (app.checks.live): the same rules over the pages read
+so far, stored by store_preliminary. A preliminary run is never compared, never counts as a crawl's
+result once the crawl has ended, and never replaces a completed or failed run; the crawl's final
+run replaces it.
 """
 
 import logging
@@ -56,6 +61,8 @@ log = logging.getLogger("zoiquest.checks")
 FINISHED = ("completed", "cancelled", "failed")
 CHECKS_LOCK_NAMESPACE = 0x5A52
 FINDINGS_BATCH = 1000
+PRELIMINARY = "preliminary"
+NOT_COMPARED = Comparison(previous=None, changes={}, resolutions=[])
 
 
 class ChecksRefused(Exception):
@@ -78,7 +85,12 @@ def now() -> datetime:
 
 
 def run_checks(
-    session: Session, crawl_id: uuid.UUID, *, rules=None, store: ContentStore | None = None
+    session: Session,
+    crawl_id: uuid.UUID,
+    *,
+    rules=None,
+    store: ContentStore | None = None,
+    blocks_cache=None,
 ) -> RunResult:
     """Checks one finished crawl and stores the result, replacing the crawl's earlier run.
 
@@ -86,7 +98,8 @@ def run_checks(
     or is being checked by someone else. Any other error rolls back; a completed run of the crawl
     is then kept, with the failure noted on it, and otherwise the failure is recorded as a failed
     run. store is where the crawl's copy of robots.txt is read (the configured content store when
-    None).
+    None). blocks_cache (app.checks.content_text.BlockCache) holds pages' text already read, such as
+    by the crawl's live results; their results do not depend on it.
     """
     started = now()
     _review_first(session, crawl_id)
@@ -101,15 +114,12 @@ def run_checks(
         )
     if crawl.mode == "public" and opt_outs.opted_out(session, crawl.host):
         raise ChecksRefused("opted_out", opt_outs.MESSAGE)
-    locked = session.scalar(
-        text("SELECT pg_try_advisory_xact_lock(CAST(:namespace AS integer), hashtext(:crawl))"),
-        {"namespace": CHECKS_LOCK_NAMESPACE, "crawl": str(crawl.id)},
-    )
-    if not locked:
+    if not _lock(session, crawl.id):
         raise ChecksRefused("busy", "This crawl is being checked already.")
     try:
         context = load(session, crawl)
         context.store = store
+        context.blocks_cache = blocks_cache
         evaluations = evaluate(context, rules)
         comparison = compare(
             crawl, context, evaluations, load_previous(session, crawl, rules, store, RULESET_VERSION)
@@ -122,6 +132,42 @@ def run_checks(
         return _record_failure(session, crawl_id, started, exc)
     log.info("Checked crawl %s: %s", crawl_id, summary["rules"])
     return RunResult(run_id, crawl_id, "completed", summary)
+
+
+def _lock(session: Session, crawl_id: uuid.UUID) -> bool:
+    """The crawl's checks lock, held until the transaction ends; False when another holds it."""
+    return bool(
+        session.scalar(
+            text("SELECT pg_try_advisory_xact_lock(CAST(:namespace AS integer), hashtext(:crawl))"),
+            {"namespace": CHECKS_LOCK_NAMESPACE, "crawl": str(crawl_id)},
+        )
+    )
+
+
+def store_preliminary(
+    session: Session, crawl_id: uuid.UUID, context, evaluations: list[Evaluation], started, live: dict
+) -> int | None:
+    """Stores a running crawl's preliminary run, in place of its previous one; the caller commits.
+    Nothing is stored (None) when the crawl has ended, another run of it is being stored, a completed
+    or failed run exists, or the stored preliminary run was computed from a later state of the crawl
+    (live["asOf"]). live gains its sequence number: the stored one's plus one."""
+    if not _lock(session, crawl_id):
+        return None
+    crawl = session.get(Crawl, crawl_id, populate_existing=True)
+    if crawl is None or crawl.status in FINISHED:
+        return None
+    existing = session.scalar(select(TechnicalCheckRun).where(TechnicalCheckRun.crawl_id == crawl_id))
+    if existing is not None:
+        stored = (existing.summary or {}).get("live") or {}
+        if existing.status != PRELIMINARY or stored.get("asOf", "") >= live["asOf"]:
+            return None
+        live["sequence"] = int(stored.get("sequence", 0)) + 1
+    else:
+        live["sequence"] = 1
+    run_id, _ = _store(
+        session, crawl, context, evaluations, NOT_COMPARED, started, status=PRELIMINARY, live=live
+    )
+    return run_id
 
 
 def _review_first(session: Session, crawl_id: uuid.UUID) -> None:
@@ -145,12 +191,20 @@ def _store(
     evaluations: list[Evaluation],
     comparison: Comparison,
     started,
+    *,
+    status: str = "completed",
+    live: dict | None = None,
 ) -> tuple[int, dict]:
     summary = _summary(evaluations, context.coverage_complete)
     summary["changes"] = comparison.summary()
     summary["coverageBasis"] = context.coverage_basis
+    if live is not None:
+        summary["live"] = live
     previous = comparison.previous
-    session.execute(delete(TechnicalCheckRun).where(TechnicalCheckRun.crawl_id == crawl.id))
+    replaced = delete(TechnicalCheckRun).where(TechnicalCheckRun.crawl_id == crawl.id)
+    if status == PRELIMINARY:  # only a preliminary run gives way to another
+        replaced = replaced.where(TechnicalCheckRun.status == PRELIMINARY)
+    session.execute(replaced)
     run_id = session.scalar(
         insert(TechnicalCheckRun)
         .values(
@@ -159,7 +213,7 @@ def _store(
             site_id=crawl.site_id,
             crawl_id=crawl.id,
             ruleset_version=RULESET_VERSION,
-            status="completed",
+            status=status,
             crawl_coverage=context.coverage,
             crawl_coverage_reason=context.coverage_reason,
             summary=summary,
@@ -287,9 +341,9 @@ def _summary(evaluations: list[Evaluation], coverage_complete: bool) -> dict:
 def _record_failure(session: Session, crawl_id: uuid.UUID, started, exc: Exception) -> RunResult:
     """Records a failure without losing a result. A completed run, of any rule set, is kept as the
     crawl's result and the failure is noted on it, which also stops the worker retrying it with
-    this rule set. A failed run of the current rule set is kept as it was. Otherwise (no run, or a
-    failed run of an older rule set) a failed run is recorded, so the crawl is not retried at every
-    idle moment."""
+    this rule set. A failed run of the current rule set is kept as it was. Otherwise (no run, a
+    preliminary run, or a failed run of an older rule set) a failed run is recorded, so the crawl is
+    not retried at every idle moment."""
     existing = session.scalar(select(TechnicalCheckRun).where(TechnicalCheckRun.crawl_id == crawl_id))
     if existing is not None and existing.status == "completed":
         message = f"The checks could not be completed ({type(exc).__name__})."
@@ -309,7 +363,7 @@ def _record_failure(session: Session, crawl_id: uuid.UUID, started, exc: Excepti
         )  # fmt: skip
         session.commit()
         return RunResult(existing.id, crawl_id, "failed", {})
-    if existing is not None and existing.ruleset_version == RULESET_VERSION:
+    if existing is not None and existing.status == "failed" and existing.ruleset_version == RULESET_VERSION:
         session.rollback()
         return RunResult(existing.id, crawl_id, "failed", {})
     if existing is not None:
@@ -341,9 +395,11 @@ def _record_failure(session: Session, crawl_id: uuid.UUID, started, exc: Excepti
 def pending(session: Session, limit: int = 1) -> list[uuid.UUID]:
     """Finished crawls without a run of the current rule set, oldest first. A check that failed
     with the current rule set (a failed run, or a failure noted on the run it left in place) is not
-    retried automatically; an admin runs it again."""
+    retried automatically; an admin runs it again. A preliminary run is not a finished crawl's run:
+    such a crawl is checked."""
     current = exists().where(
         TechnicalCheckRun.crawl_id == Crawl.id,
+        TechnicalCheckRun.status != PRELIMINARY,
         (TechnicalCheckRun.ruleset_version == RULESET_VERSION)
         | (TechnicalCheckRun.recheck_failed_ruleset == RULESET_VERSION),
     )

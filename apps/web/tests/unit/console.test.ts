@@ -1,10 +1,10 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { findNavItem, findSection, MOVED_PAGES, NAV_PAGES, NAVIGATION } from "@/lib/navigation";
 import { isBeyondTarget } from "@/lib/release";
+import { PENDING } from "@/lib/modules";
 import { CAPTURE_STATUSES, CAPTURE_TO_UI } from "@/lib/status";
-import { changeScope, DEFAULT_SCOPE, scopeCatalog } from "@/mocks/scope";
-import * as screens from "@/mocks/screens";
 
 describe("navigation", () => {
   it("has exactly the approved menu, in order", () => {
@@ -42,25 +42,6 @@ describe("release gates", () => {
   });
 });
 
-describe("scope", () => {
-  it("resets everything when the organization changes", () => {
-    const custom = changeScope(DEFAULT_SCOPE, { market: "DE", surface: "gemini-app", period: "7d" });
-    expect(changeScope(custom, { organizationId: "org_sample" })).toEqual({
-      ...DEFAULT_SCOPE,
-      organizationId: "org_sample",
-      brandId: "brand_sample",
-    });
-  });
-  it("picks a valid language for a new market", () => {
-    expect(changeScope(DEFAULT_SCOPE, { market: "DE" }).locale).toBe("de-DE");
-  });
-  it("gives a reason for every option that cannot be chosen", () => {
-    const { markets, surfaces } = scopeCatalog(DEFAULT_SCOPE);
-    expect(markets.filter((m) => m.disabledReason)).toHaveLength(2);
-    for (const s of surfaces) expect(s.reason).toBeTruthy();
-  });
-});
-
 describe("status vocabulary", () => {
   it("only calls a completed capture absent", () => {
     const absent = CAPTURE_STATUSES.filter((s) => CAPTURE_TO_UI[s] === "OBSERVED_ABSENT");
@@ -68,10 +49,33 @@ describe("status vocabulary", () => {
   });
 });
 
-describe("screens", () => {
-  it.each(Object.entries(screens))("%s has complete rows", (_, screen) => {
-    for (const row of screen.table.rows) expect(row).toHaveLength(screen.table.columns.length);
-    expect(screen.kpis).toHaveLength(4);
-    expect(screen.actions.length).toBeGreaterThan(0);
+describe("areas without a data source", () => {
+  it("say so on their page instead of showing figures", () => {
+    for (const href of Object.keys(PENDING)) {
+      const page = readFileSync(`app/(console)${href}/page.tsx`, "utf8");
+      expect(page, href).toContain(`<ModulePending href="${href}" />`);
+    }
+  });
+  it("cover every page in the menu that is not built yet", () => {
+    const built = (href: string) =>
+      href === "/overview" || (href.startsWith("/website") && !href.startsWith("/website/agent-traffic"));
+    for (const { href } of NAV_PAGES) {
+      if (!built(href)) expect(PENDING[href], href).toBeDefined();
+    }
+  });
+});
+
+describe("the application's own code", () => {
+  const files = (dir: string): string[] =>
+    readdirSync(dir).flatMap((name) => {
+      const path = join(dir, name);
+      return statSync(path).isDirectory() ? files(path) : /\.(ts|tsx)$/.test(name) ? [path] : [];
+    });
+  it("holds no sample data and no test fixtures", () => {
+    const forbidden = [/@\/mocks\//, /Example Brand/i, /org_sample|brand_sample/, /simulateDelay/, /synthetic data/i];
+    for (const file of ["app", "components", "features", "lib"].flatMap(files)) {
+      const text = readFileSync(file, "utf8");
+      for (const pattern of forbidden) expect(pattern.test(text), `${file}: ${pattern}`).toBe(false);
+    }
   });
 });

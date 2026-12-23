@@ -59,6 +59,10 @@ class Settings(BaseSettings):
     crawl_max_discovered: int = 5000  # addresses recorded per crawl, including skipped ones
     crawl_max_sitemaps: int = 20
     crawl_max_consecutive_failures: int = 10
+    # A site's Retry-After (with 429 or 503) is waited for up to this long before its next request;
+    # this many 403 or 429 answers in a row stop the crawl (app.crawling.politeness).
+    crawl_retry_after_max_seconds: int = Field(default=60, ge=0, le=120)
+    crawl_max_consecutive_refusals: int = Field(default=5, ge=1, le=50)
     # Ask for pages with If-None-Match / If-Modified-Since when an earlier crawl stored them, so an
     # unchanged page is answered with 304 and its stored copy is used.
     crawl_conditional_requests: bool = True
@@ -134,6 +138,37 @@ class Settings(BaseSettings):
     # Whether customers may download the full stored copy of a public page. Off: they see what was
     # extracted from it, never the copy itself.
     public_content_downloads: bool = False
+    # Development only: real public websites can be analysed without the switch above, so the
+    # product can be built and tested locally. Refused in production, where the switch and its
+    # prerequisites still apply.
+    public_analysis_development_real_sites: bool = False
+
+    # JavaScript rendering (app.collection.rendering): Crawl4AI drives an installed browser to render
+    # pages whose content may need JavaScript. auto renders the home page, pages that look
+    # JavaScript-dependent, and every page once the home page shows that the site needs it; all
+    # renders every page; off never starts a browser. At most render_max_pages pages per crawl.
+    render_mode: Literal["auto", "all", "off"] = "auto"
+    render_browser_channel: Literal["msedge", "chrome"] = "msedge"
+    render_max_pages: int = Field(default=30, ge=0, le=1000)
+    render_timeout_seconds: float = Field(default=25.0, ge=5, le=90)
+    # Requests one rendered page may make (scripts and data), and their combined size.
+    render_max_subrequests: int = Field(default=120, ge=0, le=1000)
+    render_max_bytes: int = Field(default=25_000_000, ge=1_000_000, le=200_000_000)
+
+    # Link and image checks after a crawl (app.collection.verification), run with Crawlee: external
+    # links and images are requested once each, at most verify_max_requests per crawl, each host
+    # no more often than verify_host_delay_ms (or its robots.txt Crawl-delay, if longer).
+    verify_enabled: bool = True
+    verify_max_requests: int = Field(default=300, ge=0, le=5000)
+    verify_concurrency: int = Field(default=6, ge=1, le=32)
+    verify_host_delay_ms: int = Field(default=1000, ge=500, le=30_000)
+    verify_timeout_seconds: float = Field(default=10.0, ge=2, le=30)
+
+    # Live results while a crawl runs (app.checks.live): the checks and the analysis of the pages
+    # read so far, updated at most every live_analysis_min_interval_seconds, and less often when an
+    # update takes long.
+    live_analysis_enabled: bool = True
+    live_analysis_min_interval_seconds: float = Field(default=2.0, ge=0.5, le=300)
 
     # Host names of local test websites and their ports on 127.0.0.1. Outside production only.
     local_test_sites: dict[str, int] = Field(default_factory=dict)
@@ -176,6 +211,8 @@ class Settings(BaseSettings):
     def _production_guards(self) -> "Settings":
         if self.environment == "production" and self.local_test_sites:
             raise ValueError("Local test sites cannot be used in production")
+        if self.environment == "production" and self.public_analysis_development_real_sites:
+            raise ValueError("public_analysis_development_real_sites is for development only")
         if self.environment == "production":
             for name in ("crawler_info_url", "crawler_contact"):
                 value = getattr(self, name)
@@ -184,7 +221,7 @@ class Settings(BaseSettings):
         if self.environment == "production" and self.crawl_min_delay_ms < 500:
             raise ValueError("In production, crawls wait at least 500 ms between requests")
         longest_cycle = (
-            self.crawl_max_delay_ms / 1000
+            max(self.crawl_max_delay_ms / 1000, self.crawl_retry_after_max_seconds)
             + self.total_timeout_seconds
             + self.crawl_processing_allowance_seconds
         )

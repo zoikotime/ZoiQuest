@@ -9,6 +9,8 @@ that need its answer or its content.
 from app.checks.context import NOT_RECORDED, CrawlContext
 from app.checks.engine import Evaluation, page_finding, resource_finding, rule, sample
 from app.checks.rules.common import (
+    RATE_LIMITED,
+    RATE_LIMITED_LIMITS,
     blocked_for,
     directive_for,
     only_whole_site_blocks,
@@ -68,7 +70,11 @@ def entry_invalid(context: CrawlContext, ev: Evaluation) -> None:
     "sitemap is out of date.",
     detection="An address listed in a sitemap answered with a 4xx or 5xx status.",
     fix="Remove the address from the sitemap, or make the page work again.",
-    limits="Each address is requested once. A listed address that redirects has its own rule. " + LISTED,
+    limits="Each address is requested once. A listed address that redirects has its own rule. "
+    + RATE_LIMITED_LIMITS
+    + " "
+    + LISTED,
+    revised=("9",),
 )
 def entry_error(context: CrawlContext, ev: Evaluation) -> None:
     for address in sitemap_entries(context, ev):
@@ -76,6 +82,8 @@ def entry_error(context: CrawlContext, ev: Evaluation) -> None:
             skipped_or_failed(address, ev)
         elif address.is_redirect:
             ev.exclude("redirect")
+        elif address.http_status == 429:
+            ev.skip(RATE_LIMITED)
         elif address.http_status >= 400:
             ev.error(page_finding(address, {"httpStatus": address.http_status, "message": address.message}))
         else:

@@ -35,6 +35,7 @@ KEPT_HEADERS = (
     "link",
     "tdm-reservation",  # TDMRep: whether text and data mining rights are reserved (app.crawling.tdm)
     "tdm-policy",
+    "retry-after",  # with a 429 or 503: how long to wait before the next request (app.crawling.politeness)
 )
 SIGN_IN_STATUSES = {401, 407}
 HTML_TYPES = ("text/html", "application/xhtml+xml")
@@ -102,15 +103,21 @@ class SafeFetcher:
         url: str,
         scope: ScopeCheck,
         *,
-        accept: tuple[str, ...] = HTML_TYPES,
+        accept: tuple[str, ...] | None = HTML_TYPES,
         max_redirects: int | None = None,
         max_bytes: int | None = None,
         timeout_seconds: float | None = None,
         client: httpx.Client | None = None,
         conditional: dict[str, str] | None = None,
+        read_body: bool = True,
+        keep_headers: tuple[str, ...] = (),
     ) -> FetchResult:
         """Fetches one address. Pass a client from open_client() to reuse connections in a crawl.
-        `conditional` holds If-None-Match and If-Modified-Since for `url` itself."""
+        `conditional` holds If-None-Match and If-Modified-Since for `url` itself.
+
+        accept: the media types taken; None takes any (a browser's scripts and data). read_body:
+        False stops after the status and headers, for checking that a link or image works.
+        keep_headers: response headers to keep besides the usual ones (CORS headers for a browser)."""
         if client is None:
             with self.open_client() as own:
                 return self.fetch(
@@ -122,6 +129,8 @@ class SafeFetcher:
                     timeout_seconds=timeout_seconds,
                     client=own,
                     conditional=conditional,
+                    read_body=read_body,
+                    keep_headers=keep_headers,
                 )
         conditional = {k: v for k, v in (conditional or {}).items() if k in CONDITIONAL_HEADERS}
         s = self._settings
@@ -169,6 +178,8 @@ class SafeFetcher:
                     result,
                     hop,
                     conditional if first_hop else {},
+                    read_body,
+                    keep_headers,
                 )
             except httpx.TimeoutException:
                 return self._finish(result, started, "timeout", "The site took too long to respond.")
@@ -194,17 +205,23 @@ class SafeFetcher:
         client: httpx.Client,
         target: Target,
         ip: str,
-        accept: tuple[str, ...],
+        accept: tuple[str, ...] | None,
         byte_limit: int,
         deadline: float,
         result: FetchResult,
         hop: Hop,
         conditional: dict[str, str],
+        read_body: bool = True,
+        keep_headers: tuple[str, ...] = (),
     ) -> str | tuple[str, str]:
         headers = {
             "Host": target.netloc,
             "User-Agent": self._settings.user_agent,
-            "Accept": "text/html,application/xhtml+xml;q=0.9,text/plain;q=0.5,*/*;q=0.1",
+            "Accept": (
+                "text/html,application/xhtml+xml;q=0.9,text/plain;q=0.5,*/*;q=0.1"
+                if accept is not None
+                else "*/*"
+            ),
             "Accept-Encoding": "gzip, deflate, br",
             **conditional,
         }
@@ -224,7 +241,9 @@ class SafeFetcher:
         try:
             hop.status = response.status_code
             result.status_code = response.status_code
-            result.headers = {k: response.headers[k] for k in KEPT_HEADERS if k in response.headers}
+            result.headers = {
+                k: response.headers[k] for k in (*KEPT_HEADERS, *keep_headers) if k in response.headers
+            }
             if "x-robots-tag" in response.headers:
                 # One line per header: a crawler name at the start of a line applies to that line only.
                 result.headers["x-robots-tag"] = "\n".join(response.headers.get_list("x-robots-tag"))
@@ -255,11 +274,13 @@ class SafeFetcher:
                 )
             if response.status_code >= 400:
                 return ("http_error", f"The site answered with status {response.status_code}.")
-            if media_type not in accept:
+            if accept is not None and media_type not in accept:
                 return (
                     "wrong_content_type",
                     f"The response is {media_type or 'of no stated type'}, not a page.",
                 )
+            if not read_body:
+                return ("ok", "Answered; the body was not read.")
             declared = response.headers.get("content-length", "")
             if declared.isdigit() and int(declared) > byte_limit:
                 return ("too_large", "The response is larger than the size limit.")

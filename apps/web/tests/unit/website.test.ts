@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { acceptsChange, apiPath } from "@/lib/api-proxy";
 import { findNavItem, findSection } from "@/lib/navigation";
-import { coverageText, depthText, isActive, pathOf, publicAvailabilityText, query, siteStatusText, words } from "@/lib/website";
+import {
+  ANALYSIS_STATE,
+  PATTERN_KIND,
+  coverageText,
+  depthText,
+  isActive,
+  pathOf,
+  publicAvailabilityText,
+  query,
+  siteStatusText,
+  words,
+} from "@/lib/website";
 
 describe("the API proxy", () => {
   it("forwards only plain paths under v1", () => {
@@ -71,6 +82,13 @@ describe("Website Intelligence words", () => {
     expect(coverageText({ state: "partial", reason: "page_limit", basis: "recorded" })).toBe("Partial: the page limit was reached");
     expect(coverageText({ state: "partial", reason: "some_new_reason", basis: "recorded" })).toBe("Partial: some new reason");
     expect(coverageText({ state: "none", reason: "site_unreachable", basis: "recorded" })).toBe("None: the site could not be reached");
+    // Results shown while the crawl runs cover the pages read so far.
+    expect(coverageText({ state: "partial", reason: "in_progress", basis: "recorded" })).toBe("Partial: the crawl is still running");
+  });
+
+  it("names every kind of recurring cause, and says preliminary analyses are not final", () => {
+    expect(Object.keys(PATTERN_KIND).sort()).toEqual(["section", "shared_value", "site_wide"]);
+    expect(ANALYSIS_STATE.preliminary).toMatch(/final when the crawl ends/);
   });
 
   it("shows click depth honestly: an upper bound says so, and unknown is never 0", () => {

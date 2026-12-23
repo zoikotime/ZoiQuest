@@ -80,6 +80,30 @@ def coverage_json(crawl: Crawl) -> dict:
     return view
 
 
+class LiveOut(Schema):
+    """The latest live update of a running crawl's results (app.checks.live): its number (it rises
+    with each update), the database time of the crawl state it was computed from, the pages read by
+    then out of the addresses known, and how long it took. The final results replace it."""
+
+    sequence: int
+    as_of: datetime
+    pages_included: int
+    addresses_known: int
+    duration_ms: int
+
+    @classmethod
+    def of(cls, live: dict | None) -> "LiveOut | None":
+        if not live:
+            return None
+        return cls(
+            sequence=live["sequence"],
+            as_of=datetime.fromisoformat(live["asOf"]),
+            pages_included=live["pagesIncluded"],
+            addresses_known=live["addressesKnown"],
+            duration_ms=live["durationMs"],
+        )
+
+
 class CrawlOut(Schema):
     id: uuid.UUID
     site_id: uuid.UUID
@@ -106,6 +130,15 @@ class CrawlOut(Schema):
     # Set when retention removed this crawl's stored pages; only the summary and the address
     # list remain, and progress.pagesStored is then 0.
     pages_removed_at: datetime | None
+    # While running: crawling (pages) or verifying (links and images afterwards).
+    phase: str | None = None
+    # JavaScript rendering (auto, all or off; None before rendering existed) and its summary;
+    # the link and image checks' summary. None: not done.
+    render_mode: str | None = None
+    rendering: dict | None = None
+    verification: dict | None = None
+    # The latest live update of its results while it runs (single crawl reads only); null otherwise.
+    live: LiveOut | None = None
 
     @classmethod
     def of(cls, crawl: Crawl, progress: dict) -> "CrawlOut":
@@ -137,6 +170,10 @@ class CrawlOut(Schema):
             cancel_requested_at=crawl.cancel_requested_at,
             pinned_at=crawl.pinned_at,
             pages_removed_at=crawl.pages_removed_at,
+            phase=crawl.phase,
+            render_mode=crawl.render_mode,
+            rendering=crawl.rendering,
+            verification=crawl.verification,
         )
 
 

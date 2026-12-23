@@ -4,14 +4,17 @@ import uuid
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.sites import _access
 from app.auth.identity import OrgAccess
+from app.checks.runs import PRELIMINARY
 from app.core.config import Settings, get_settings
 from app.crawling import service
-from app.crawling.schemas import CrawlOut, CrawlSitemapOut, CrawlUrlOut, CrawlUrlPage, StartCrawl
+from app.crawling.schemas import CrawlOut, CrawlSitemapOut, CrawlUrlOut, CrawlUrlPage, LiveOut, StartCrawl
 from app.db.session import get_session
+from app.models import TechnicalCheckRun
 from app.sites.service import get_site
 
 router = APIRouter(prefix="/v1/orgs/{org_id}", tags=["crawls"])
@@ -43,8 +46,18 @@ def list_for_site(
 def get_one(
     crawl_id: uuid.UUID, access: OrgAccess = Depends(_access), session: Session = Depends(get_session)
 ) -> CrawlOut:
+    """The crawl, with live: the latest update of its preliminary results while it runs."""
     crawl = service.get_crawl(session, access, crawl_id)
-    return CrawlOut.of(crawl, service.progress(session, crawl))
+    out = CrawlOut.of(crawl, service.progress(session, crawl))
+    summary = session.scalar(
+        select(TechnicalCheckRun.summary).where(
+            TechnicalCheckRun.crawl_id == crawl.id,
+            TechnicalCheckRun.organization_id == access.organization.id,
+            TechnicalCheckRun.status == PRELIMINARY,
+        )
+    )
+    out.live = LiveOut.of((summary or {}).get("live"))
+    return out
 
 
 @router.post("/crawls/{crawl_id}/resume", response_model=CrawlOut)

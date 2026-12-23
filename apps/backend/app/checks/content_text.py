@@ -10,6 +10,11 @@ template text, and text that only scripts add is not seen.
 Each page keeps a summary, not its words: counts for the readability formula, and a sketch of its
 five-word sequences for near-duplicate comparison (the SKETCH_SIZE smallest of their hashes). Word
 hashes come from BLAKE2b, so sketches are the same in every process.
+
+Readability is counted on running text only: blocks of at least PROSE_MIN_WORDS words that end at
+least one sentence, each block ending a sentence. Headings, dates, labels and short list items are
+not sentences; joined with the paragraphs around them they would read as a few very long ones, and
+a page that is mostly lists would score as very hard to read.
 """
 
 import hashlib
@@ -47,10 +52,16 @@ BLOCK_TAGS = {
     "thead", "tbody", "tfoot", "tr", "figure", "details", "address", "hr", "br",
 }  # fmt: skip
 WORD = re.compile(r"[^\W_]+(?:['’][^\W_]+)*", re.UNICODE)
+# Words as word processors count them: each run of characters between spaces that holds a letter or
+# digit, so a web address, a hyphenated word or a dotted name is one word where WORD finds each of
+# its parts. Only the count uses it: similarity and readability use WORD.
+COUNTED_WORD = re.compile(r"\S*[^\W_]\S*", re.UNICODE)
 TEMPLATE_SHARE = 0.5
 TEMPLATE_MIN_PAGES = 3
 # Main text beyond this many words is not read: it bounds the work and memory of a check.
 MAX_WORDS = 10_000
+PROSE_MIN_WORDS = 8  # a block shorter than this is a heading, label or list item, not running text
+READABILITY_MIN_WORDS = 100  # running text a page needs before its readability is judged
 SHINGLE_WORDS = 5
 SKETCH_SIZE = 1_024
 
@@ -70,12 +81,16 @@ class Sketch:
 
 @dataclass(frozen=True)
 class MainText:
-    words: int  # words read, up to MAX_WORDS
+    words: int  # words read (counted as COUNTED_WORD counts them), up to MAX_WORDS
     sentences: int  # in the text read
     blocks: int
     syllables: int  # estimated English syllables of the words read
     sketch: Sketch
     truncated: bool = False  # the main text went on beyond MAX_WORDS
+    # The running text among the words read (see the module's description), for readability.
+    prose_words: int = 0
+    prose_sentences: int = 0
+    prose_syllables: int = 0
 
 
 def _drop(element) -> None:
@@ -129,12 +144,49 @@ def _key(block: str) -> str:
     return hashlib.sha1(block.casefold().encode("utf-8"), usedforsecurity=False).hexdigest()
 
 
+class BlockCache:
+    """The text blocks of stored copies and their keys, by the copy's sha256 and charset, shared by
+    the runs over one crawl: its live results while it runs (app.checks.live), then its final checks
+    and analysis. A copy's blocks depend only on its bytes and charset, so an entry is exact. At most
+    max_chars of text is kept (about 1.5 bytes of memory a character, keys included). When it is
+    full, it keeps what it holds and new copies are read each time: every run reads the crawl's pages
+    in the same order, so evicting the oldest would make every read a miss. One thread uses it at a
+    time."""
+
+    def __init__(self, max_chars: int = 20_000_000) -> None:
+        self.max_chars = max_chars
+        self.chars = 0
+        self.hits = 0
+        self.misses = 0
+        self._entries: dict[tuple[str, str | None], tuple[list[str], list[str], int]] = {}
+
+    def get(self, key: tuple[str, str | None]) -> tuple[list[str], list[str]] | None:
+        entry = self._entries.get(key)
+        if entry is None:
+            self.misses += 1
+            return None
+        self.hits += 1
+        return entry[0], entry[1]
+
+    def put(self, key: tuple[str, str | None], blocks: list[str], keys: list[str]) -> None:
+        size = sum(map(len, blocks))
+        if key in self._entries or self.chars + size > self.max_chars:
+            return  # full: what it holds stays
+        self._entries[key] = (blocks, keys, size)
+        self.chars += size
+
+    def __len__(self) -> int:
+        return len(self._entries)
+
+
 SENTENCE_END = re.compile(r"[.!?]+(?:\s|$)")
 
 
-def load_texts(context: CrawlContext) -> dict[int, MainText | str]:
+def load_texts(context: CrawlContext, keep=None) -> dict[int, MainText | str]:
     """Main text by address id, or the reason it is not available: html_not_stored or
-    content_unavailable. Only pages the crawl read with a 200 answer are loaded."""
+    content_unavailable. Only pages the crawl read with a 200 answer are loaded. keep, if given, is
+    called with each page's address id and main text (template text removed), as the analysis of the
+    crawl reads it (app.analysis)."""
     store = context.store
     if store is None:
         try:
@@ -154,7 +206,9 @@ def load_texts(context: CrawlContext) -> dict[int, MainText | str]:
             )
         ):
             blobs[blob_id] = sha
+    cache: BlockCache | None = context.blocks_cache  # type: ignore[assignment]
     per_page: dict[int, list[str] | str] = {}
+    keys: dict[int, list[str]] = {}  # each block's key, made once
     for address_id, page in context.pages.items():
         if page.http_status != 200:
             continue
@@ -162,6 +216,10 @@ def load_texts(context: CrawlContext) -> dict[int, MainText | str]:
             per_page[address_id] = "html_not_stored"
             continue
         sha = blobs.get(page.html_blob_id)
+        cached = cache.get((sha, page.http_charset)) if cache is not None and sha is not None else None
+        if cached is not None:
+            per_page[address_id], keys[address_id] = cached
+            continue
         if sha is None or store is None:
             per_page[address_id] = "content_unavailable"
             continue
@@ -170,14 +228,14 @@ def load_texts(context: CrawlContext) -> dict[int, MainText | str]:
         except (StorageError, OSError):
             per_page[address_id] = "content_unavailable"
             continue
-        per_page[address_id] = _blocks(decode_html(data, page.http_charset).text)
-    # Template text: blocks repeated across many of the read pages. Each block's key is made once.
-    keys: dict[int, list[str]] = {}
+        blocks = _blocks(decode_html(data, page.http_charset).text)
+        per_page[address_id], keys[address_id] = blocks, [_key(b) for b in blocks]
+        if cache is not None:
+            cache.put((sha, page.http_charset), blocks, keys[address_id])
+    # Template text: blocks repeated across many of the read pages.
     counts: Counter[str] = Counter()
-    for address_id, blocks in per_page.items():
-        if isinstance(blocks, list):
-            keys[address_id] = [_key(b) for b in blocks]
-            counts.update(set(keys[address_id]))
+    for block_keys in keys.values():
+        counts.update(set(block_keys))
     read = len(keys)
     limit = max(TEMPLATE_MIN_PAGES, read * TEMPLATE_SHARE)
     texts: dict[int, MainText | str] = {}
@@ -191,7 +249,10 @@ def load_texts(context: CrawlContext) -> dict[int, MainText | str]:
             for block, key in zip(blocks, keys[address_id], strict=True)
             if counts[key] < limit or read < TEMPLATE_MIN_PAGES
         ]
-        texts[address_id] = summarize(" ".join(main), len(main), word_ids)
+        joined = " ".join(main)
+        if keep is not None:
+            keep(address_id, joined)
+        texts[address_id] = summarize(joined, len(main), word_ids, running=main)
     return texts
 
 
@@ -204,30 +265,62 @@ class _WordIds(dict):
         return value
 
 
-def summarize(text: str, blocks: int, ids: _WordIds | None = None) -> MainText:
+def summarize(
+    text: str, blocks: int, ids: _WordIds | None = None, *, running: Sequence[str] | None = None
+) -> MainText:
     """The counts and sketch of a page's main text, read up to MAX_WORDS words. Sentences are
-    counted in the same text as the words."""
-    found = WORD.findall(text)
-    truncated = len(found) > MAX_WORDS
+    counted in the same text as the words. running: the main text's blocks, of which the running text
+    is counted for readability; without them the whole text is one block."""
+    # The limit is in words as they are counted (COUNTED_WORD): the text is cut where the last word
+    # read ends, and its parts (WORD) are read up to there.
+    counted, end, truncated = 0, len(text), False
+    for match in COUNTED_WORD.finditer(text):
+        if counted == MAX_WORDS:
+            truncated = True
+            break
+        counted += 1
+        end = match.end()
     if truncated:
-        del found[MAX_WORDS:]
-        # Where the last word read ends. Words are found in order, and nothing between two words can
-        # start one, so each word is the next occurrence of its text (quicker than a match per word).
-        end = 0
-        for word in found:
-            end = text.index(word, end) + len(word)
         text = text[:end]
-    words = list(map(str.casefold, found))
+    words = list(map(str.casefold, WORD.findall(text)))
     sentences = max(len(SENTENCE_END.findall(text)), 1 if words else 0)
     total = sum(syllables(word) * n for word, n in Counter(words).items())
-    return MainText(len(words), sentences, blocks, total, sketch(words, ids), truncated)
+    prose = running_text([text] if running is None else running)
+    return MainText(counted, sentences, blocks, total, sketch(words, ids), truncated, *prose)
+
+
+def running_text(blocks: Iterable[str]) -> tuple[int, int, int]:
+    """Words, sentences and syllables of the running text among the blocks, read up to MAX_WORDS
+    of its parts (WORD, as readability counts them; the main text's limit is in counted words, a
+    little later for text with web addresses). A block is running text when it has at least
+    PROSE_MIN_WORDS words and ends a sentence;
+    each block ends a sentence, so a trailing part without an end mark counts as one."""
+    words = sentences = total = 0
+    for block in blocks:
+        if words >= MAX_WORDS:
+            break
+        found = WORD.findall(block)
+        ends = list(SENTENCE_END.finditer(block))
+        if len(found) < PROSE_MIN_WORDS or not ends:
+            continue
+        if words + len(found) > MAX_WORDS:  # the block is read up to the limit
+            found = found[: MAX_WORDS - words]
+            cut = 0
+            for word in found:
+                cut = block.index(word, cut) + len(word)
+            ends = [end for end in ends if end.start() < cut]
+            block = block[:cut]
+        words += len(found)
+        sentences += len(ends) + (1 if WORD.search(block, ends[-1].end() if ends else 0) else 0)
+        total += sum(syllables(word.casefold()) * n for word, n in Counter(found).items())
+    return words, sentences, total
 
 
 def main_text(words: Sequence[str], sentences: int, blocks: int) -> MainText:
-    """A main text from words already split, as tests build them."""
+    """A main text from words already split, as tests build them: all of it running text."""
     words = [w.casefold() for w in words]
     total = sum(syllables(word) * n for word, n in Counter(words).items())
-    return MainText(len(words), sentences, blocks, total, sketch(words))
+    return MainText(len(words), sentences, blocks, total, sketch(words), False, len(words), sentences, total)
 
 
 def sketch(words: Sequence[str], ids: _WordIds | None = None) -> Sketch:
@@ -271,11 +364,12 @@ def syllables(word: str) -> int:
 
 
 def flesch_reading_ease(text: MainText) -> float | None:
-    """Flesch reading ease (0-100, higher is easier) of English text; None without words."""
-    if not text.words or not text.sentences:
+    """Flesch reading ease (0-100, higher is easier) of a page's English running text; None without
+    any."""
+    if not text.prose_words or not text.prose_sentences:
         return None
-    words = text.words
-    return round(206.835 - 1.015 * (words / text.sentences) - 84.6 * (text.syllables / words), 1)
+    words = text.prose_words
+    return round(206.835 - 1.015 * (words / text.prose_sentences) - 84.6 * (text.prose_syllables / words), 1)
 
 
 def similarity(

@@ -8,11 +8,15 @@ from fastapi import APIRouter, Depends
 from pydantic import Field
 from sqlalchemy.orm import Session
 
+from app.api.deps import get_fetcher
 from app.api.sites import _access
 from app.auth.identity import OrgAccess
 from app.core.config import Settings, get_settings
+from app.crawling import service as crawl_service
+from app.crawling.schemas import CrawlOut
 from app.db.session import get_session
-from app.sites import public
+from app.fetching.fetcher import SafeFetcher
+from app.sites import analyze, public
 from app.sites.schemas import Schema, SiteOut
 
 router = APIRouter(prefix="/v1/orgs/{org_id}", tags=["public analysis"])
@@ -23,6 +27,26 @@ class RegisterPublicSite(Schema):
     purpose: Literal[public.PURPOSES]  # type: ignore[valid-type]
     # The admin confirms that the analysis serves this lawful purpose and reads public pages only.
     confirm_lawful_purpose: bool = False
+
+
+class StartAnalysis(Schema):
+    url: str = Field(min_length=1, max_length=2048, description="A host name or address, such as example.com")
+    purpose: Literal[public.PURPOSES] = "market_research"  # type: ignore[valid-type]
+    confirm_lawful_purpose: bool = False
+    max_pages: int | None = Field(default=None, ge=1, le=1000)
+
+
+class AnalysisOut(Schema):
+    """entered: the site as typed; analysed: the site crawled, which differs when the home page
+    redirects (redirected_from is then the entered site). already_running: a crawl of the site was
+    already queued or running, and is returned instead of a new one."""
+
+    site: SiteOut
+    crawl: CrawlOut
+    entered: str
+    analysed: str
+    redirected_from: str | None
+    already_running: bool
 
 
 class QuotasOut(Schema):
@@ -116,3 +140,33 @@ def register_public_site(
         session, access, body.url, body.purpose, body.confirm_lawful_purpose, settings
     )
     return SiteOut.of(site)
+
+
+@router.post("/analyses", response_model=AnalysisOut, status_code=202)
+def start_analysis(
+    body: StartAnalysis,
+    access: OrgAccess = Depends(_access),
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+    fetcher: SafeFetcher = Depends(get_fetcher),
+) -> AnalysisOut:
+    """Resolves the address (robots.txt, then where the home page leads), adds the public site or
+    reuses it, and starts a crawl, or returns the one already running."""
+    result = analyze.analyze(
+        session,
+        access,
+        body.url,
+        body.purpose,
+        body.confirm_lawful_purpose,
+        body.max_pages,
+        settings,
+        fetcher,
+    )
+    return AnalysisOut(
+        site=SiteOut.of(result.site),
+        crawl=CrawlOut.of(result.crawl, crawl_service.progress(session, result.crawl)),
+        entered=result.entered,
+        analysed=result.analysed,
+        redirected_from=result.redirected_from,
+        already_running=result.already_running,
+    )

@@ -3,7 +3,8 @@ import { expect, test } from "@playwright/test";
 
 // This run has no ZoiQuest API and no development identity. The Website pages must say that no
 // data is connected, without requesting anything, and never show figures of their own.
-const PAGES = ["/website", "/website/sites", "/website/public", "/website/sites/s1", "/website/sites/s1/crawls/c1/issues"];
+const REPORT = ["", "/audit", "/pages", "/content", "/structure", "/issues", "/history"].map((tab) => `/website/sites/s1/crawls/c1${tab}`);
+const PAGES = ["/website", "/website/sites", "/website/public", "/website/sites/s1", "/website/sites/s1/compare", ...REPORT];
 
 for (const path of PAGES) {
   test(`${path} says website data is not connected, and shows no figures`, async ({ page }) => {

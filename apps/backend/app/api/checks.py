@@ -14,7 +14,7 @@ from app.api.sites import _access
 from app.auth.identity import OrgAccess
 from app.checks import reading
 from app.checks.engine import RULES, RULESET_VERSION
-from app.checks.runs import ChecksRefused, run_checks
+from app.checks.runs import PRELIMINARY, ChecksRefused, run_checks
 from app.checks.schemas import (
     ChangeItemOut,
     ChangesOut,
@@ -83,7 +83,7 @@ def checks(
     crawl = crawls.get_crawl(session, access, crawl_id)
     run = reading.run_of(session, access, crawl)
     results = []
-    if run is not None and run.status == "completed":
+    if run is not None and run.status in ("completed", PRELIMINARY):
         results = [
             RuleResultOut.of(r)
             for r in reading.rule_results(session, run, access)
@@ -123,6 +123,7 @@ def findings(
     return FindingListOut(
         crawl_id=crawl.id,
         run_id=run.id,
+        preliminary=run.status == PRELIMINARY,
         coverage=CoverageOut(
             state=run.crawl_coverage,
             reason=run.crawl_coverage_reason,
@@ -160,9 +161,10 @@ def resolutions(
     session: Session = Depends(get_session),
 ) -> ResolutionListOut:
     """Findings of the crawl compared when this crawl was checked that this crawl did not report,
-    and why. Empty when nothing was compared (see the run's compared method)."""
+    and why. Empty when nothing was compared (see the run's compared method). Not available while
+    the results are preliminary: nothing is compared before the crawl ends."""
     crawl = crawls.get_crawl(session, access, crawl_id)
-    run = reading.completed_run(session, access, crawl)
+    run = reading.completed_run(session, access, crawl, final_only=True)
     rows, total, next_after = reading.list_resolutions(
         session, access, run, state, severity, reading.rule_ids(group, rule), _cursor(cursor), limit
     )
@@ -186,7 +188,7 @@ def resolution(
     session: Session = Depends(get_session),
 ) -> ResolutionDetailOut:
     crawl = crawls.get_crawl(session, access, crawl_id)
-    run = reading.completed_run(session, access, crawl)
+    run = reading.completed_run(session, access, crawl, final_only=True)
     return ResolutionDetailOut.detail(reading.get_resolution(session, access, run, resolution_id))
 
 
@@ -204,6 +206,7 @@ def page_findings(
     return PageFindingsOut(
         crawl_id=crawl.id,
         run_id=run.id,
+        preliminary=run.status == PRELIMINARY,
         page_id=snapshot.id,
         crawl_url_id=snapshot.crawl_url_id,
         url=url,

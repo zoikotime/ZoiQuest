@@ -53,6 +53,105 @@ def hard_text(words: int) -> str:
     return " ".join(vocabulary[i % len(vocabulary)] for i in range(words)) + "."
 
 
+# The "analysis" tea shop: path -> (title, first heading, main text, links, extra head). Green tea
+# and oolong are both teas; teaware and gift sets are both mostly about porcelain and do not link
+# to each other; porcelain is a strong term of the story, teaware and gift pages, and no title or
+# first heading names it; the kiln page's heading and text
+# are about the kiln, its title is not; oolong, story, gifts, kiln and storage have one internal
+# link each;
+# private is noindex, print names green tea as its canonical, old redirects to green tea and
+# missing is a 404.
+_GREEN = (
+    "Green tea leaves are steamed soon after picking, so green tea keeps a fresh grassy taste. Steep "
+    "green tea in water below boiling, at a gentle temperature, for two or three minutes. A glass cup "
+    "shows the pale green colour of the infusion. Good green tea can be steeped again, and each "
+    "green infusion tastes a little different. "
+)
+_OOLONG = (
+    "Oolong tea leaves are rolled and partly oxidised, so oolong sits between green and black tea. "
+    "Steep oolong in water just below boiling, at a steady temperature, for three or four minutes. A "
+    "small clay pot suits oolong, because the rolled leaves open slowly. Fine oolong can be "
+    "steeped many times, and every oolong infusion changes. "
+)
+_BLACK = (
+    "Black tea leaves are fully oxidised, which gives black tea its dark colour and strong flavour. "
+    "Brew black tea with freshly boiled water and let it stand for four or five minutes. Many people "
+    "add milk to black tea, and a sturdy mug is fine for it. Breakfast blends are usually black tea "
+    "from Assam or Ceylon. "
+)
+_BREWING = (
+    "Brewing tea well needs fresh water, the right heat and the right time. Brewing with water that "
+    "is too hot makes delicate tea bitter, so let the kettle rest before brewing. Measure the leaves, "
+    "warm the pot, and time each brewing with care. A brewing timer helps, because leaves left too "
+    "long spoil any brewing. "
+)
+_STORY = (
+    "Leafline began in a small pottery, where the founders made porcelain teapots by hand. Every "
+    "porcelain teapot is thrown on a wheel, dried slowly and fired twice in a kiln. The clay for the "
+    "porcelain comes from a quarry near the workshop, and the glaze is mixed in the same room. The "
+    "workshop still makes each teapot and porcelain cup that the shop sells. "
+)
+_TEAWARE = (
+    "Our teaware is porcelain: thin porcelain cups, porcelain pots with fine strainers, and porcelain "
+    "jugs for serving. Porcelain keeps the heat steady and does not hold the flavour of earlier teas. "
+    "Each porcelain piece is glazed inside and out, so it is easy to wash. "
+)
+_GIFTS = (
+    "Gift sets pair a sampler of loose tea with porcelain cups. The larger box adds a porcelain pot, "
+    "and every porcelain piece is wrapped in paper inside a wooden gift box. Gift sets can carry a "
+    "printed card with your own message. "
+)
+_KILN = (
+    "The kiln stands behind the workshop and is fired every second week. A firing in the kiln lasts "
+    "two days: the kiln heats slowly, holds its heat overnight and then cools with the door shut. "
+    "Opening the kiln too early cracks the glaze, so the potters wait for the kiln to cool. "
+)
+_STORAGE = (
+    "Store tea in an airtight tin, away from light, heat and strong smells. Storage in a cool "
+    "cupboard keeps delicate leaves fresh for months. Good storage matters most for delicate teas, "
+    "and a tin with a tight lid is the simplest storage. "
+)
+_JSON_LD = (
+    "<script type='application/ld+json'>"
+    '{"@context": "https://schema.org", "@type": "Organization", "name": "Leafline"}</script>'
+)
+ANALYSIS_PAGES = {
+    "/": ("Leafline tea", "Leafline tea",
+          "Leafline sells loose leaf tea from small gardens, with guides to brewing and to each kind of tea.",
+          [("/an/green", "Green tea"), ("/an/oolong", "Oolong"), ("/an/black", "Black tea"),
+           ("/an/brewing", "Brewing"), ("/an/story", "Our story"), ("/an/teaware", "Teaware"),
+           ("/an/gifts", "Gifts"), ("/an/kiln", "Visit us"), ("/an/private", "Notes"),
+           ("/an/print", "Print"), ("/an/old", "Old address"), ("/an/missing", "Gone")], _JSON_LD),
+    "/an/green": ("Green tea", "Green tea", _GREEN * 4, [("/", "Home"), ("/an/brewing", "Brewing")], ""),
+    "/an/oolong": ("Oolong tea", "Oolong tea", _OOLONG * 4, [("/", "Home")], ""),
+    "/an/black": ("Black tea", "Black tea", _BLACK * 4, [("/", "Home"), ("/an/brewing", "Brewing")], ""),
+    "/an/brewing": ("Brewing guide", "Brewing guide", _BREWING * 4,
+                    [("/", "Home"), ("/an/green", "Green tea"), ("/an/black", "Black tea"),
+                     ("/an/storage", "Storage")], ""),
+    "/an/story": ("Our story", "Our story", _STORY * 4, [("/", "Home"), ("/an/teaware", "Teaware")], ""),
+    "/an/teaware": ("Teaware", "Teaware", _TEAWARE * 4, [("/", "Home")], ""),
+    "/an/gifts": ("Gift sets", "Gift sets", _GIFTS * 4, [("/", "Home")], ""),
+    "/an/kiln": ("Visit us", "The kiln", _KILN * 4, [("/", "Home")], ""),
+    "/an/storage": ("Tea storage", "Tea storage", _STORAGE * 3, [("/", "Home")], ""),
+    "/an/private": ("Private notes", "Private notes", "Notes for the team about orders and deliveries.",
+                    [("/", "Home")], "<meta name='robots' content='noindex'>"),
+    "/an/print": ("Green tea, printable", "Green tea, printable", "Printable notes on green tea.",
+                  [("/", "Home")], "<link rel='canonical' href='/an/green'>"),
+    "/an/old": None,
+    "/an/missing": None,
+}  # fmt: skip
+
+# The "render" home page's script: it adds a heading, 240 words and six links, and tries to reach a
+# loopback port and the cloud metadata address, which the renderer must refuse.
+RENDER_SCRIPT = """
+const app = document.getElementById("app");
+const words = "tea leaves brewing water ".repeat(60);
+const links = [1, 2, 3, 4, 5, 6].map((n) => `<a href="/js/page-${n}">Page ${n}</a>`).join(" ");
+app.innerHTML = `<h2>Built by the script</h2><p>${words}</p><p>${links}</p>`;
+fetch("http://127.0.0.1:5434/").catch(() => {});
+fetch("http://169.254.169.254/latest/meta-data/").catch(() => {});
+"""
+
 # Pages of the "resources" site that its sitemap lists and no followed link reaches.
 RESOURCE_SITEMAP_ONLY = (
     "/res/sitemap-only",
@@ -73,16 +172,31 @@ class SiteState:
     other_origin: str = ""
     # Crawl behaviour.
     origin: str = "http://shop.zoiquest.test:18765"
-    robots_mode: str = "normal"  # normal, missing, forbidden, error, slow, redirect_out, search_engines
+    # normal, missing, forbidden, error, slow, redirect_out, search_engines, or no_zoiquestbot (which
+    # disallows the whole site to ZoiQuestBot only).
+    robots_mode: str = "normal"
     crawl_delay: float | None = None
     sitemap_mode: str = "normal"  # normal, missing, xxe, records, resources
+    # Lists the "resources" sitemap in reverse, its sitemap-only pages first.
+    sitemap_reversed: bool = False
     pages_fail: bool = False  # every ordinary page answers 503
+    # Ordinary pages answer this status instead (such as 403 or 429), the first refuse_times times
+    # (None: every time), with refuse_headers (such as Retry-After), once refuse_after pages have
+    # been answered normally. refused counts those answers.
+    refuse_status: int | None = None
+    refuse_times: int | None = None
+    refuse_headers: dict[str, str] = field(default_factory=dict)
+    refuse_after: int = 0
+    refused: int = 0
     # What "/" serves: "normal"; "small", a page with one link to a page without links;
     # "corrections", a page linking to the extraction test pages; "signals", to the page-signal pages;
     # "redirect_other", a redirect to the other test site; "redirect_variant", to the www form;
     # "storage", to pages for stored-content cases; "conditional", to pages with validators;
     # "conditional_unexpected", to a page that answers 304 to every request; "resources", to a small
-    # site that links to its own sitemap and robots.txt and has pages listed only in its sitemap.
+    # site that links to its own sitemap and robots.txt and has pages listed only in its sitemap;
+    # "analysis", to a small tea shop whose pages have known topics, links and indexability;
+    # "render", a page whose content and links a script adds (and whose script also tries to reach
+    # private addresses); "verify", a page with links to the other test site and images, some missing.
     home_mode: str = "normal"
     # "records": pages for crawl records (redirect chains, Link headers, version 3 page details).
     # Version of the conditional test pages: raising it changes their content and validators.
@@ -484,6 +598,49 @@ class LocalSite:
                     return False
                 return True
 
+            def _analysis_route(self, path: str) -> bool:
+                """A small tea shop for the analysis: pages whose topics, links and indexability are
+                known (see ANALYSIS_PAGES)."""
+                if path not in ANALYSIS_PAGES or (path == "/" and state.home_mode != "analysis"):
+                    return False
+                if path == "/an/old":
+                    self._redirect("/an/green", 301)
+                elif path == "/an/missing":
+                    self._send(404, b"<html><body>Not found</body></html>")
+                else:
+                    title, h1, text, links, head = ANALYSIS_PAGES[path]
+                    anchors = "".join(f"<a href='{href}'>{label}</a> " for href, label in links)
+                    self._page(title, f"<nav><a href='/'>Leafline home</a></nav><h1>{h1}</h1><p>{text}</p>"
+                               f"<p>{anchors}</p>", head)  # fmt: skip
+                return True
+
+            def _collection_route(self, path: str) -> bool:  # noqa: C901 - one branch per test address
+                """Pages for rendering with JavaScript and for the link and image checks."""
+                if path == "/" and state.home_mode == "render":
+                    self._page(
+                        "Shell", "<h1>Shell</h1><div id='app'></div><script src='/js/app.js'></script>"
+                    )
+                elif path == "/js/app.js":
+                    self._send(200, RENDER_SCRIPT.encode(), "application/javascript")
+                elif path.startswith("/js/page-"):
+                    self._page(path, "<h1>Rendered link target</h1><a href='/'>Home</a>")
+                elif path == "/" and state.home_mode == "verify":
+                    o = state.other_origin
+                    self._page(
+                        "Links and images",
+                        f"<h1>Links and images</h1><a href='{o}/'>Other site</a> "
+                        f"<a href='{o}/no-such-page'>Gone</a>"
+                        "<img src='/image.png' alt='Small'><img src='/missing.png' alt='Missing'>"
+                        "<img src='/large.png' alt='Large'>",
+                    )
+                elif path == "/missing.png":
+                    self._send(404, b"Not found", "text/plain")
+                elif path == "/large.png":
+                    self._send(200, b"\x89PNG\r\n" + b"0" * 320_000, "image/png")
+                else:
+                    return False
+                return True
+
             def _structure_route(self, path: str) -> bool:
                 """A small site for click depth: a chain five links deep, a redirect on the way to
                 a page, and a page linked both with and without rel="nofollow"."""
@@ -576,6 +733,8 @@ class LocalSite:
                 o = state.origin
                 if path == "/sitemap.xml" and state.sitemap_mode == "resources":
                     locs = ["/", "/res/a", "/res/b", *RESOURCE_SITEMAP_ONLY]
+                    if state.sitemap_reversed:
+                        locs.reverse()
                     urls = "".join(f"<url><loc>{o}{u}</loc></url>" for u in locs)
                     xml = f'<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
                     self._send(200, xml.encode(), "application/xml")
@@ -637,6 +796,9 @@ class LocalSite:
                         self._send(200, b"User-agent: *\nDisallow:\n", "text/plain")
                     elif mode == "redirect_out":
                         self._redirect(state.other_origin + "/robots.txt", 301)
+                    elif mode == "no_zoiquestbot":
+                        text = "User-agent: *\nAllow: /\n\nUser-agent: ZoiQuestBot\nDisallow: /\n"
+                        self._send(200, text.encode(), "text/plain; charset=utf-8")
                     else:
                         delay = f"Crawl-delay: {state.crawl_delay}\n" if state.crawl_delay is not None else ""
                         text = (
@@ -650,6 +812,17 @@ class LocalSite:
                 if state.pages_fail and not path.startswith(("/sitemap", "/.well-known")):
                     self._send(503, b"<html><body>Unavailable</body></html>")
                     return True
+                if state.refuse_status is not None and not path.startswith(("/sitemap", "/.well-known")):
+                    if state.refuse_after > 0:
+                        state.refuse_after -= 1  # answered normally, below
+                    elif state.refuse_times is None or state.refused < state.refuse_times:
+                        state.refused += 1
+                        self._send(
+                            state.refuse_status,
+                            b"<html><body>Refused</body></html>",
+                            headers=state.refuse_headers,
+                        )
+                        return True
                 if path == "/sitemap.xml":
                     if state.sitemap_mode == "missing":
                         self._send(404, b"Not found")
@@ -750,6 +923,8 @@ class LocalSite:
                     or self._resources_route(path)
                     or self._structure_route(path)
                     or self._content_route(path)
+                    or self._analysis_route(path)
+                    or self._collection_route(path)
                     or self._tdm_route(path)
                     or self._crawl_route(path)
                 ):

@@ -1,11 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { PENDING } from "../../lib/modules";
 import { MOVED_PAGES, NAV_PAGES } from "../../lib/navigation";
-import { isBeyondTarget } from "../../lib/release";
 
-const ROUTES = [...NAV_PAGES.map(({ href, gate }) => [href, gate] as const), ["/observations/obs_201", "G1"] as const, ["/ai-search/answers/ans_us_chatgpt_20261210_01", "G1"] as const];
+// This run has no ZoiQuest API. Pages whose data source is not connected must say so and show no
+// figures; nothing anywhere may be labelled or presented as sample data.
+const ROUTES = [...NAV_PAGES.map(({ href }) => [href, href] as const), ["/observations/obs_201", "/observations"] as const, ["/ai-search/answers/a1", "/ai-search/answers"] as const];
 
-for (const [path, gate] of ROUTES) {
+for (const [path, module] of ROUTES) {
   test(`${path} is usable and accessible`, async ({ page, request }) => {
     const problems: string[] = [];
     page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
@@ -13,16 +15,12 @@ for (const [path, gate] of ROUTES) {
 
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Synthetic data" })).toBeVisible();
+    await expect(page.getByText(/synthetic|sample data|example brand/i)).toHaveCount(0);
     await expect(page.locator("main [role=status]")).toHaveCount(0);
-
-    if (isBeyondTarget(gate)) {
-      await expect(page.getByText("Not yet available.", { exact: true })).toBeVisible();
-    }
-    if (path !== "/overview") {
-      const note = page.getByText("Actions are turned off. Nothing on this page is live.");
-      const actions = note.locator("xpath=preceding-sibling::div").getByRole("button");
-      for (const action of await actions.all()) await expect(action).toBeDisabled();
+    if (PENDING[module]) {
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(PENDING[module].title);
+      await expect(page.getByRole("heading", { name: "No data yet" })).toBeVisible();
+      await expect(page.locator("main .tabular-nums")).toHaveCount(0);
     }
 
     // The menu's own links are covered by the list of routes.
@@ -41,6 +39,16 @@ for (const [path, gate] of ROUTES) {
     expect(problems).toEqual([]);
   });
 }
+
+test("the overview shows what has been measured, and no figures without data", async ({ page }) => {
+  await page.goto("/overview");
+  await expect(page.getByRole("link", { name: "Analyze a website" })).toHaveAttribute("href", "/website");
+  await expect(page.getByRole("alert").first()).toContainText("Website data is not connected");
+  for (const href of ["/ai-search", "/search", "/backlinks", "/competitors", "/content-optimization", "/website/agent-traffic"]) {
+    await expect(page.locator(`main a[href="${href}"]`).first()).toBeVisible();
+  }
+  await expect(page.locator("main .tabular-nums")).toHaveCount(0);
+});
 
 test("old addresses still work", async ({ page }) => {
   for (const [from, to] of MOVED_PAGES) {

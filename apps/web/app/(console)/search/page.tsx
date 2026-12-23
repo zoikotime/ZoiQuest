@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { WorkspaceView } from "@/features/workspace/workspace-view";
+import { ModulePending } from "@/components/shell/module-pending";
 
 export const metadata: Metadata = { title: "Search Intelligence" };
 
 export default function Page() {
-  return <WorkspaceView id="search" />;
+  return <ModulePending href="/search" />;
 }

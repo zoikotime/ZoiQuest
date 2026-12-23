@@ -1,6 +1,7 @@
-"""A checked crawl's health score and recommendations, worked out from its stored rule results.
-Organization members can read them; every query is limited to the organization. Both lists are
-bounded by the number of rules, so they are returned whole."""
+"""A checked crawl's health score, recommendations and recurring causes, worked out from its stored
+rule results and findings. Organization members can read them; every query is limited to the
+organization. The lists are bounded (by the number of rules, and at most 100 causes), so they are
+returned whole. While a crawl runs they read its preliminary results, and say so."""
 
 import uuid
 from typing import Literal
@@ -10,7 +11,8 @@ from sqlalchemy.orm import Session
 
 from app.api.sites import _access
 from app.auth.identity import OrgAccess
-from app.checks import insights, reading
+from app.checks import insights, patterns, reading
+from app.checks.runs import PRELIMINARY
 from app.crawling import service as crawls
 from app.db.session import get_session
 from app.sites.schemas import Schema
@@ -40,7 +42,8 @@ class UnavailableOut(Schema):
 
 class ScoreOut(Schema):
     """state is provisional (the method's weights are not approved yet) or withheld, with the reason:
-    no_coverage, too_little_judged or no_rules_counted. value is null when withheld."""
+    preliminary (the crawl is still running), no_coverage, too_little_judged or no_rules_counted.
+    value is null when withheld."""
 
     crawl_id: uuid.UUID
     run_id: int
@@ -64,6 +67,40 @@ class ExampleOut(Schema):
     subject: str
 
 
+class PatternPageOut(Schema):
+    crawl_url_id: int
+    url: str
+
+
+class PatternOut(Schema):
+    """A recurring cause behind one rule's findings (app.checks.patterns), inferred from counts:
+    site_wide (value null), section (value: the section's path) or shared_value (value: the shared
+    address, heading or robots.txt rule). pages of out_of: for site_wide, of the pages the rule
+    judged; for section, of the section's read pages; for shared_value, of the rule's pages."""
+
+    id: str
+    kind: str
+    rule_id: str
+    rule_title: str
+    group: str
+    severity: str
+    value: str | None
+    pages: int
+    out_of: int
+    share: float
+    explanation: str
+    basis: str  # inferred: worked out from the findings, not observed directly
+    examples: list[PatternPageOut]
+
+
+class PatternListOut(Schema):
+    crawl_id: uuid.UUID
+    run_id: int
+    preliminary: bool
+    total: int
+    items: list[PatternOut]
+
+
 class RecommendationOut(Schema):
     priority: int
     rule_id: str
@@ -84,11 +121,14 @@ class RecommendationOut(Schema):
     detection: str
     limits: str
     examples: list[ExampleOut]
+    # Recurring causes behind its findings (see PatternOut): where one fix may cover many pages.
+    causes: list[PatternOut] = []
 
 
 class RecommendationListOut(Schema):
     crawl_id: uuid.UUID
     run_id: int
+    preliminary: bool = False
     total: int
     items: list[RecommendationOut]
 
@@ -117,10 +157,32 @@ def list_recommendations(
 ) -> RecommendationListOut:
     crawl = crawls.get_crawl(session, access, crawl_id)
     run = reading.completed_run(session, access, crawl)
-    items = insights.recommendations(session, run, reading.rule_results(session, run, access))
+    results = reading.rule_results(session, run, access)
+    causes: dict[str, list[dict]] = {}
+    for cause in patterns.patterns(session, run, results):
+        causes.setdefault(cause["rule_id"], []).append(cause)
     items = [
-        i
-        for i in items
+        {**i, "causes": causes.get(i["rule_id"], [])}
+        for i in insights.recommendations(session, run, results)
         if (group is None or i["group"] == group) and (severity is None or i["severity"] == severity)
     ]
-    return RecommendationListOut(crawl_id=crawl.id, run_id=run.id, total=len(items), items=items)
+    return RecommendationListOut(
+        crawl_id=crawl.id, run_id=run.id, preliminary=run.status == PRELIMINARY, total=len(items), items=items
+    )
+
+
+@router.get("/crawls/{crawl_id}/checks/patterns", response_model=PatternListOut)
+def list_patterns(
+    crawl_id: uuid.UUID,
+    access: OrgAccess = Depends(_access),
+    session: Session = Depends(get_session),
+) -> PatternListOut:
+    """Recurring causes across the crawl's findings, most severe first: rules failing on nearly
+    every page, in one section, or with the same address, heading or robots.txt rule on many pages.
+    Inferred from counts (basis: inferred); each names its pages and the fact it rests on."""
+    crawl = crawls.get_crawl(session, access, crawl_id)
+    run = reading.completed_run(session, access, crawl)
+    items = patterns.patterns(session, run, reading.rule_results(session, run, access))
+    return PatternListOut(
+        crawl_id=crawl.id, run_id=run.id, preliminary=run.status == PRELIMINARY, total=len(items), items=items
+    )

@@ -3,6 +3,7 @@
 import { Card, CardHeader } from "@/components/ui/card";
 import { formatNumber } from "@/lib/format";
 import type { StructureSummary } from "@/lib/website";
+import { LinkImportance } from "./analysis-view";
 import { CHECKS_MISSING, CrawlFrame, crawlHref } from "./crawl-frame";
 import { useZq } from "./hooks";
 import { Stat, TextLink, ZqView } from "./ui";
@@ -12,10 +13,15 @@ export function StructureView({ siteId, crawlId }: { siteId: string; crawlId: st
     <CrawlFrame
       siteId={siteId}
       crawlId={crawlId}
-      title="Structure"
-      description="How pages are linked: click depth from the home page over links crawlers follow, sections, and internal linking."
+      title="Internal links"
+      description="How pages are linked: click depth from the home page over links crawlers follow, link importance, sections, and weakly linked pages."
     >
-      {() => <Structure siteId={siteId} crawlId={crawlId} />}
+      {() => (
+        <>
+          <Structure siteId={siteId} crawlId={crawlId} />
+          <LinkImportance siteId={siteId} crawlId={crawlId} />
+        </>
+      )}
     </CrawlFrame>
   );
 }

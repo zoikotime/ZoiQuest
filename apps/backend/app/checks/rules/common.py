@@ -19,6 +19,7 @@ from app.checks.context import (
     CrawlContext,
     Page,
     normal,
+    refresh_target,
 )
 from app.checks.engine import Evaluation, Finding, sample, short
 from app.crawling import robots
@@ -30,6 +31,14 @@ DIRECTIVE_AGENTS = (("robots", "all crawlers"), ("googlebot", "Googlebot"), ("bi
 
 # The crawlers whose robots.txt rules are judged: each gets its own group, else the "*" group.
 SEARCH_ENGINES = (("googlebot", "Googlebot"), ("bingbot", "Bingbot"), ("*", "Other crawlers (*)"))
+META_REFRESH_REDIRECT = "meta_refresh_redirect"
+# 429 (too many requests): the server limited the crawl's requests, so whether the address works is
+# not known. Rules that judge whether an address works leave it not checked, for this reason.
+RATE_LIMITED = "rate_limited"
+RATE_LIMITED_LIMITS = (
+    "An address that answered 429 (too many requests) is not checked: the server limited the "
+    "crawl's requests, so whether the address works is not known."
+)
 ROBOTS_COPY_MISSING = {
     "not_recorded": NOT_RECORDED,
     "not_stored": "robots_copy_not_stored",
@@ -43,6 +52,7 @@ def pages(
     *,
     skip_javascript_likely: bool = False,
     exclude_noindex: bool = False,
+    exclude_redirecting: bool = False,
     applies: Callable[[Address], str | None] | None = None,
 ) -> Iterator[tuple[Address, Page]]:
     """Each page that was read, with its stored facts. Every other address is counted as not
@@ -51,6 +61,8 @@ def pages(
     skip_javascript_likely: a page whose content likely needs JavaScript is not checked, because a
     script may change what the rule looks at.
     exclude_noindex: a page that asks not to be indexed (for all crawlers) does not apply.
+    exclude_redirecting: a page that a meta refresh sends elsewhere at once does not apply: search
+    engines treat it as a redirect (reported by redirect.meta_refresh), not as a page people read.
     applies: gives a reason when the rule cannot apply to an address whatever its content (for
     example, a rule about https pages and an http address), so the address is not applicable even
     when it was not read.
@@ -68,6 +80,8 @@ def pages(
         page = classified.page
         if exclude_noindex and "noindex" in page.directives():
             ev.exclude("noindex")
+        elif exclude_redirecting and refresh_target(address, page):
+            ev.exclude(META_REFRESH_REDIRECT)
         elif skip_javascript_likely and page.javascript == "likely":
             ev.skip(JAVASCRIPT_LIKELY)
         else:
@@ -120,10 +134,11 @@ def duplicates(
     or more pages; each page in a group counts as an error, each unique one as passed.
 
     Eligible: HTML pages that answered 200, without noindex, whose canonical names the page itself
-    or is absent. A page whose content likely needs JavaScript is not checked.
+    or is absent, and that no meta refresh sends elsewhere at once. A page whose content likely needs
+    JavaScript is not checked.
     """
     groups: dict[str, list[tuple[Address, Page]]] = {}
-    for address, page in pages(context, ev):
+    for address, page in pages(context, ev, exclude_redirecting=True):
         text = value(page)
         if page.http_status != 200:
             ev.exclude("not_200")
@@ -266,6 +281,15 @@ class Target:
     page: Page | None = None
 
 
+def rate_limited(address: Address) -> bool:
+    """The address, or the end of its redirect, answered 429 (too many requests). Where a redirect
+    ended is known from the steps the crawl recorded."""
+    if address.http_status == 429:
+        return True
+    chain = address.redirect_chain or []
+    return address.is_redirect and bool(chain) and chain[-1].get("status") == 429
+
+
 def target(context: CrawlContext, url: str | None) -> Target:
     key = normal(url)
     if key is None:
@@ -277,6 +301,8 @@ def target(context: CrawlContext, url: str | None) -> Target:
         return Target("unknown", key, "target_not_crawled")
     if address.is_redirect:
         return Target("redirect", key, address=address)
+    if rate_limited(address):
+        return Target("unknown", key, RATE_LIMITED, address=address)
     if address.http_status is not None and address.http_status >= 400:
         return Target("error", key, address=address)
     classified = context.classify(address)

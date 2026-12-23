@@ -1,9 +1,12 @@
 """The crawl worker. Run from apps/backend:  .venv\\Scripts\\python -m app.worker  [--once]
 
 It runs one crawl at a time, to keep memory use low. If it is stopped, the crawl's lease
-expires and the next worker resumes the crawl from its stored queue. When a crawl finishes, it
-runs the technical checks on it (app.checks). When idle, it checks one finished crawl that has no
-current check run, and runs the storage clean-up (app.storage.cleanup) every
+expires and the next worker resumes the crawl from its stored queue. While a crawl runs, a thread
+keeps its live results (app.checks.live): the checks and analysis of the pages read so far. When a
+crawl finishes, it stops that thread, runs the technical checks on the crawl (app.checks), then
+analyses it (app.analysis), reusing the pages' text the live results read. When idle, it checks
+one finished crawl that has no current check run, or analyses one with no current analysis, and runs
+the storage clean-up (app.storage.cleanup) every
 storage_cleanup_interval_hours.
 """
 
@@ -16,6 +19,9 @@ import uuid
 
 from sqlalchemy import update
 
+from app.analysis.service import analyse_crawl, analyse_pending
+from app.checks.content_text import BlockCache
+from app.checks.live import LiveAnalysis
 from app.checks.runs import FINISHED, ChecksRefused, run_checks, run_pending
 from app.core.config import get_settings
 from app.core.runtime import prepare_runtime
@@ -41,13 +47,41 @@ def run_once(runner: CrawlRunner) -> bool:
     if crawl_id is None:
         return False
     log.info("Running crawl %s", crawl_id)
-    status = runner.run(crawl_id)
+    live = start_live(runner, crawl_id)
+    try:
+        status = runner.run(crawl_id)
+    finally:
+        cache = stop_live(runner, live)
     log.info("Crawl %s ended: %s", crawl_id, status)
     if purge_opted_out(runner, crawl_id):
         return True
     if status in FINISHED:
-        check(runner, crawl_id)
+        check(runner, crawl_id, cache)
+        analyse(runner, crawl_id, cache)
     return True
+
+
+def start_live(runner: CrawlRunner, crawl_id) -> LiveAnalysis | None:
+    """Starts the crawl's live results, which the crawler wakes after each page it stores."""
+    if not runner.settings.live_analysis_enabled:
+        return None
+    live = LiveAnalysis(
+        runner.sessions,
+        crawl_id,
+        store=runner.store,
+        min_interval=runner.settings.live_analysis_min_interval_seconds,
+    )
+    runner.on_page_stored = live.page_stored
+    return live.start()
+
+
+def stop_live(runner: CrawlRunner, live: LiveAnalysis | None) -> BlockCache | None:
+    """Stops the crawl's live results before its final checks; returns the pages' text they read."""
+    runner.on_page_stored = None
+    if live is None:
+        return None
+    live.stop()
+    return live.cache
 
 
 def purge_opted_out(runner: CrawlRunner, crawl_id) -> bool:
@@ -64,15 +98,33 @@ def purge_opted_out(runner: CrawlRunner, crawl_id) -> bool:
     return False
 
 
-def check(runner: CrawlRunner, crawl_id) -> None:
+def check(runner: CrawlRunner, crawl_id, cache: BlockCache | None = None) -> None:
     """The technical checks of a finished crawl. A failure is logged and recorded; crawls go on."""
     with runner.sessions() as session:
         try:
-            run_checks(session, crawl_id, store=runner.store)
+            run_checks(session, crawl_id, store=runner.store, blocks_cache=cache)
         except ChecksRefused as refused:
             log.info("Checks of crawl %s not run: %s", crawl_id, refused.message)
         except Exception:
             log.exception("Checks of crawl %s failed", crawl_id)
+
+
+def analyse(runner: CrawlRunner, crawl_id, cache: BlockCache | None = None) -> None:
+    """The analysis of a finished crawl (app.analysis). A failure is logged and recorded."""
+    with runner.sessions() as session:
+        try:
+            analyse_crawl(session, crawl_id, store=runner.store, blocks_cache=cache)
+        except Exception:
+            log.exception("Analysis of crawl %s failed", crawl_id)
+
+
+def analyse_idle(runner: CrawlRunner) -> bool:
+    """Analyses one finished crawl with no current analysis. Returns True if one was analysed."""
+    try:
+        return bool(analyse_pending(runner.sessions, limit=1, store=runner.store))
+    except Exception:
+        log.exception("Pending analyses failed; they are tried again when the worker is next idle")
+        return False
 
 
 def check_pending(runner: CrawlRunner) -> bool:
@@ -127,7 +179,7 @@ def main() -> None:
             worked = run_once(runner)
             if args.once:
                 break
-            if not worked and not check_pending(runner):
+            if not worked and not check_pending(runner) and not analyse_idle(runner):
                 clean_up(runner)
                 time.sleep(args.poll_seconds)
     except KeyboardInterrupt:

@@ -13,9 +13,20 @@ import pytest
 
 import app.checks.rules  # noqa: F401 - registers the rules
 from app.checks.content_text import MainText, main_text
-from app.checks.context import CrawlContext, FollowedSources, Image, LinkSources, RobotsCopy, SitemapRecord
+from app.checks.context import (
+    CheckedUrl,
+    CrawlContext,
+    FollowedSources,
+    Image,
+    LinkSources,
+    Render,
+    RobotsCopy,
+    SitemapRecord,
+)
 from app.checks.engine import RULES, evaluate
 from app.checks.languages import ISO_639_1, ISO_3166_1, check_tag
+from app.collection.rendering import needs_javascript
+from app.collection.verification import EXTERNAL_LINK, IMAGE
 from app.crawling.runner import ROBOTS_BLOCKED
 from app.crawling.sitemaps import MAX_LOCS
 from app.processing.html import DECODING_PROBLEM, process_page
@@ -28,6 +39,7 @@ HOME_DESCRIPTION = "Loose-leaf green tea, picked by hand in the hills and shippe
 DE_TITLE = "Grüner Tee aus den Bergen"
 DE_DESCRIPTION = "Grüner Tee aus den Bergen, von Hand gepflückt und innerhalb einer Woche versandt."
 LOGO = ORIGIN + "/logo.png"
+PARTNER = "https://tea-growers.example/"  # the home page's link to another site
 
 
 def hreflang(*pairs) -> list[dict]:
@@ -99,6 +111,18 @@ class Site(Crawl):
         self.redirect("/old", 301, ORIGIN + "/", source="redirect")
         self.set_address("/old", redirect_chain=[{"url": ORIGIN + "/old", "status": 301},
                                                  {"url": ORIGIN + "/", "status": 200}])  # fmt: skip
+        # Rendering and the checks made after the crawl. The home page was rendered, as every crawl
+        # that renders renders it, and held what its HTML holds; nothing else showed a sign of
+        # needing JavaScript. The home page's link to another site and the logo both answered.
+        self.render_mode: str | None = "auto"
+        self.rendering: dict | None = {"engine": "crawl4ai", "siteNeedsJavaScript": False, "pagesRendered": 1}
+        self.renders: dict[int, Render] = {home.id: render()}
+        self.verification: dict | None = {"status": "completed", "engine": "crawlee", "targets": 2}
+        self.external_links: dict[int, list[str]] = {home.id: [PARTNER]}  # by snapshot, here the address id
+        self.checks: dict[tuple[str, str], CheckedUrl] = {
+            (EXTERNAL_LINK, PARTNER): answered(),
+            (IMAGE, LOGO): answered(content_type="image/png", content_length=24_000),
+        }
 
     def link(self, target_url, *sources):
         """Stored internal links to target_url from the pages of the given addresses."""
@@ -215,7 +239,65 @@ class Site(Crawl):
                 graph.nofollow.setdefault(source, set()).add(url)
         context.link_graph_loaded = graph
         context.main_texts_loaded = dict(self.texts)
+        context.render_mode, context.rendering = self.render_mode, self.rendering
+        context.renders_loaded = dict(self.renders)
+        context.verification = self.verification
+        context.link_checks_loaded = dict(self.checks)
+        context.external_links_by_snapshot = self.external_links
         return context
+
+
+def render(
+    *,
+    html_words: int = 200,
+    words: int | None = None,
+    links_only: int = 0,
+    changed: dict | None = None,
+    navigated_to: str | None = None,
+    blocked: tuple[str, ...] = (),
+    status: str = "rendered",
+) -> Render:
+    """The home page as rendered in a browser: by default it holds what its HTML holds. words is the
+    rendered page's main-text word count; links_only, the internal links only the rendered page has."""
+    if status != "rendered":
+        return Render(status, "home_page", "The page did not finish loading.", None, None, None, [], 0)
+    html = {"words": html_words, "internalLinks": 1, "externalLinks": 1, "title": HOME_TITLE,
+            "description": HOME_DESCRIPTION, "canonical": ORIGIN + "/", "robots": None, "h1": HOME_TITLE,
+            "headings": 2}  # fmt: skip
+    after = {**html, "words": html_words if words is None else words, "internalLinks": 1 + links_only}
+    comparison = {
+        "raw": html,
+        "rendered": after,
+        "renderedOnlyLinks": links_only,
+        "renderedOnlyLinkSample": [f"{ORIGIN}/shop/{n}" for n in range(1, links_only + 1)],
+        "renderedOnlyTextSample": ["Seasonal teas, listed by a script."]
+        if after["words"] > html_words
+        else [],
+        "changed": changed or {},
+    }
+    return Render(
+        status,
+        "home_page",
+        None,
+        comparison,
+        needs_javascript(comparison),
+        navigated_to,
+        list(blocked),
+        len(blocked),
+    )
+
+
+def answered(status="ok", http=200, reason=None, **facts) -> CheckedUrl:
+    """How an external link or an image answered the check made after the crawl."""
+    return CheckedUrl(
+        status,
+        reason,
+        http,
+        facts.get("final_url"),
+        facts.get("content_type"),
+        facts.get("content_length"),
+        None,
+    )
 
 
 def text_of(text: str) -> MainText:
@@ -653,6 +735,51 @@ REPORTED |= {
 }
 
 
+# Helpers for the rules on rendering and on the checks made after the crawl.
+
+
+def _render(path="/", **changes):
+    """The page's render, changed (see render)."""
+    return lambda site: site.renders.update({site.find(path).id: render(**changes)})
+
+
+def _answered(kind, url, *args, **facts):
+    """How an external link or an image answered its check (see answered)."""
+    return lambda site: site.checks.update({(kind, url): answered(*args, **facts)})
+
+
+TEA = ORIGIN + "/tea.png"  # the German page's only image, in the cases about images that answer badly
+
+REPORTED |= {
+    # Rendering adds 250 words of main text to the 200 of the home page's HTML.
+    "javascript.content_after_rendering": (_render(words=450), "error"),
+    "javascript.links_after_rendering": (_render(links_only=3), "error"),
+    "javascript.indexing_tags_changed": (
+        _render(changed={"robots": {"html": None, "rendered": "noindex"}}),
+        "error",
+    ),
+    "javascript.metadata_changed": (
+        _render(changed={"title": {"html": "Loading…", "rendered": HOME_TITLE}}),
+        "warning",
+    ),
+    "javascript.redirect": (_render(navigated_to=DE), "warning"),
+    # A script under /private/, which robots.txt disallows for every crawler, Googlebot included.
+    "javascript.scripts_blocked_by_robots": (_render(blocked=(ORIGIN + "/private/app.js",)), "error"),
+    "links.broken_external": (_answered(EXTERNAL_LINK, PARTNER, "broken", 404, "http_404"), "error"),
+    "images.broken": (
+        _both(_images(Image(TEA, "Tea", True, False)), _answered(IMAGE, TEA, "broken", 404, "http_404")),
+        "error",
+    ),
+    "images.large_file": (
+        _both(
+            _images(Image(TEA, "Tea", True, False)),
+            _answered(IMAGE, TEA, content_type="image/png", content_length=450_000),
+        ),
+        "warning",
+    ),
+}
+
+
 @pytest.mark.parametrize("rule_id", sorted(REPORTED))
 def test_each_rule_reports_its_problem(rule_id):
     change, kind = REPORTED[rule_id]
@@ -966,6 +1093,30 @@ NOT_CHECKED |= {
 }
 
 
+NOT_CHECKED |= {
+    "javascript.content_after_rendering": (_render(status="failed"), "render_failed"),
+    # The home page showed that the site needs JavaScript, and the other pages were not rendered.
+    "javascript.links_after_rendering": (
+        _context(rendering={"engine": "crawl4ai", "siteNeedsJavaScript": True, "pagesRendered": 1}),
+        "not_rendered",
+    ),
+    "javascript.indexing_tags_changed": (_context(render_mode="off", renders={}), "rendering_off"),
+    # A crawl made before pages were rendered.
+    "javascript.metadata_changed": (_context(render_mode=None, rendering=None, renders={}), "not_recorded"),
+    # The German page's HTML shows a script may change it, and it was not rendered.
+    "javascript.redirect": (_page(signals={"javascript": {"dependence": "possible"}}), "not_rendered"),
+    "javascript.scripts_blocked_by_robots": (
+        _both(_render(blocked=(ORIGIN + "/private/app.js",)), _context(robots_copy=RobotsCopy("not_stored"))),
+        "robots_copy_missing",
+    ),
+    "links.broken_external": (_context(verification=None), "links_not_checked"),
+    # The logo's check timed out: neither broken nor known to work.
+    "images.broken": (_answered(IMAGE, LOGO, "not_verifiable", None, "timeout"), "not_all_verified"),
+    # The logo's server did not state its size.
+    "images.large_file": (_answered(IMAGE, LOGO, content_type="image/png"), "image_sizes_unknown"),
+}
+
+
 @pytest.mark.parametrize("rule_id", sorted(NOT_CHECKED))
 def test_rules_say_what_they_could_not_check(rule_id):
     change, reason = NOT_CHECKED[rule_id]
@@ -975,6 +1126,76 @@ def test_rules_say_what_they_could_not_check(rule_id):
     assert ev.not_checked_reasons[reason] >= 1, dict(ev.not_checked_reasons)
     assert quiet(ev), ev.findings
     assert ev.state(True) in ("not_checked", "incomplete")
+
+
+def _to_busy(status):
+    """A redirect from /to-busy to /busy, where /busy answered with this status (each step recorded)."""
+    chain = [{"url": ORIGIN + "/to-busy", "status": 301}, {"url": ORIGIN + "/busy", "status": status}]
+    return {"final_url": ORIGIN + "/busy", "redirects": 1, "redirect_chain": chain}
+
+
+# An address that answered 429 (too many requests), or a redirect that ended at one: the server
+# limited the crawl's requests, so whether the address works is not known. Each rule that judges
+# whether an address works leaves it not checked (http.rate_limited reports the 429 itself), and
+# the same address answering 404 is still reported.
+RATE_LIMITED_CASES = [
+    ("links.broken_internal", lambda s: _linked_from_home("/busy", "failed", "http_error", s)),
+    (
+        "links.broken_internal",
+        lambda s: _linked_from_home("/to-busy", "failed", "http_error", 301, **_to_busy(s)),
+    ),
+    ("sitemap.entry_error", lambda s: _listed("/busy", "failed", "http_error", s)),
+    ("redirect.to_error", lambda s: _add("/to-busy", "failed", "http_error", 301, **_to_busy(s))),
+    (
+        "canonical.target_error",
+        lambda s: _both(_add("/busy", "failed", "http_error", s), _canonical(ORIGIN + "/busy")),
+    ),
+    (
+        "hreflang.target_error",
+        lambda s: _both(
+            _add("/busy", "failed", "http_error", s),
+            _page("/", signals={"hreflang": [*HREFLANG, *hreflang(("fr", ORIGIN + "/busy"))]}),
+        ),
+    ),
+]  # fmt: skip
+
+
+@pytest.mark.parametrize(("rule_id", "case"), RATE_LIMITED_CASES)
+def test_an_address_the_server_rate_limited_is_not_judged_broken(rule_id, case):
+    site = Site()
+    case(429)(site)
+    ev = run(rule_id, site)
+    assert ev.not_checked_reasons["rate_limited"] == 1, dict(ev.not_checked_reasons)
+    assert quiet(ev), ev.findings
+    gone = Site()
+    case(404)(gone)
+    assert run(rule_id, gone).errors == 1
+
+
+def test_a_link_to_a_redirect_whose_end_was_rate_limited_is_still_a_link_to_a_redirect():
+    # The broken-link rule does not judge a redirect whose end answered 429, so the link is reported as
+    # one to a redirect, which it certainly is. One that ends in a 404 is left to the broken-link rule.
+    busy = Site()
+    _linked_from_home("/to-busy", "failed", "http_error", 301, **_to_busy(429))(busy)
+    assert run("links.to_redirect", busy).warnings == 1
+    gone = Site()
+    _linked_from_home("/to-busy", "failed", "http_error", 301, **_to_busy(404))(gone)
+    ev = run("links.to_redirect", gone)
+    assert ev.not_applicable_reasons["broken"] == 1 and quiet(ev)
+
+
+def test_an_image_without_an_address_is_reported_once_not_also_for_its_alt():
+    # A template <img :src="item.image" :alt="item.name"> has neither attribute until a script runs:
+    # it is an image without an address, and its alt is not judged as well.
+    site = Site()
+    _images(Image(None, None, True, False), Image(LOGO, "Logo", True, False))(site)
+    assert quiet(run("images.alt_missing", site))
+    assert run("images.no_src", site).errors == 1
+    # An image with an address and no alt is still reported, whether its address is src or srcset.
+    for image in (Image(LOGO, None, True, False), Image(None, None, True, True)):
+        site = Site()
+        _images(image)(site)
+        assert run("images.alt_missing", site).errors == 1, image
 
 
 @pytest.mark.parametrize("rule_id", ["canonical.insecure", "images.insecure"])
@@ -1216,6 +1437,46 @@ FALSE_ALARMS |= {
 }
 
 
+FALSE_ALARMS |= {
+    # A script adds 150 words to a 400-word page: more words, but not half as many again.
+    "javascript.content_after_rendering": _render(html_words=400, words=550),
+    # Two links only a script adds, such as a cookie notice's, are too few to report.
+    "javascript.links_after_rendering": _render(links_only=2),
+    # A title a script changes is the metadata rule's, not this one's.
+    "javascript.indexing_tags_changed": _render(
+        changed={"title": {"html": "Loading…", "rendered": HOME_TITLE}}
+    ),
+    # A canonical a script changes is the indexing rule's, not this one's.
+    "javascript.metadata_changed": _render(
+        changed={"canonical": {"html": ORIGIN + "/", "rendered": ORIGIN + "/en/"}}
+    ),
+    # A page a meta refresh sends elsewhere is reported by the meta refresh rule.
+    "javascript.redirect": _both(
+        _render(navigated_to=DE),
+        _page("/", signals={"meta_refresh": {"raw": "0; url=/de/", "delay": 0, "url": DE}}),
+    ),
+    # A script that robots.txt disallows for ZoiQuest's crawler but allows for Googlebot.
+    "javascript.scripts_blocked_by_robots": _both(
+        _robots("User-agent: Googlebot\nAllow: /\n\nUser-agent: *\nDisallow: /private/\n"),
+        _render(blocked=(ORIGIN + "/private/app.js",)),
+    ),
+    # A 403 often only turns automated requests away: the link is not called broken.
+    "links.broken_external": _answered(EXTERNAL_LINK, PARTNER, "not_verifiable", 403, "http_403"),
+    # An image that redirects to where it now lives is not broken.
+    "images.broken": _answered(
+        IMAGE,
+        LOGO,
+        "redirected",
+        301,
+        final_url=ORIGIN + "/img/logo.png",
+        content_type="image/png",
+        content_length=24_000,
+    ),  # fmt: skip
+    # An image just under 300 KB.
+    "images.large_file": _answered(IMAGE, LOGO, content_type="image/png", content_length=299_999),
+}
+
+
 @pytest.mark.parametrize("rule_id", sorted(FALSE_ALARMS))
 def test_rules_stay_quiet_when_nothing_is_wrong(rule_id):
     site = Site()
@@ -1240,6 +1501,68 @@ def test_meta_refresh_without_a_target_is_not_a_redirect():
     site = Site()
     site.set_page("/de/", signals={"meta_refresh": {"raw": "60", "delay": 60, "url": None}})
     assert quiet(run("redirect.meta_refresh", site))
+
+
+# Rules about what a visitor reads on the page itself.
+PAGE_CONTENT_RULES = (
+    "meta.title_missing", "meta.title_empty", "meta.title_length", "meta.description_missing",
+    "meta.description_empty", "meta.description_length", "meta.lang_missing", "meta.viewport_missing",
+    "meta.social_missing", "headings.h1_missing", "headings.h1_empty", "headings.h1_multiple",
+    "headings.skipped_level", "canonical.missing", "content.thin", "content.readability",
+)  # fmt: skip
+MOVED = "https://policies.example/privacy"
+
+
+def _refresh(delay):
+    return {"meta_refresh": {"raw": f"{delay}; URL={MOVED}", "delay": delay, "url": MOVED}}
+
+
+@pytest.mark.parametrize("rule_id", PAGE_CONTENT_RULES)
+def test_a_page_an_immediate_meta_refresh_sends_elsewhere_is_a_redirect_not_a_page(rule_id):
+    # Search engines treat an immediate meta refresh as a permanent redirect: the page is a stub,
+    # and what it lacks (a title, a heading, text) is not a problem of a page people read.
+    site = Site()
+    REPORTED[rule_id][0](site)
+    reported = {f.url for f in run(rule_id, site).findings}
+    assert reported
+    for url in reported:
+        site.set_page(url, signals=_refresh(0))
+    ev = run(rule_id, site)
+    assert quiet(ev), ev.findings
+    assert ev.not_applicable_reasons["meta_refresh_redirect"] == len(reported)
+    assert run("redirect.meta_refresh", site).findings  # the redirect is reported by its own rule
+
+
+@pytest.mark.parametrize("rule_id", ["meta.title_empty", "headings.h1_missing", "content.thin"])
+def test_a_page_whose_meta_refresh_waits_is_still_judged_as_a_page(rule_id):
+    site = Site()
+    REPORTED[rule_id][0](site)
+    [finding] = run(rule_id, site).findings
+    site.set_page(finding.url, signals=_refresh(5))  # people read it for 5 seconds first
+    assert [f.url for f in run(rule_id, site).findings] == [finding.url]
+
+
+@pytest.mark.parametrize(
+    "rule_id",
+    [
+        "javascript.content_after_rendering",
+        "javascript.links_after_rendering",
+        "javascript.indexing_tags_changed",
+        "javascript.metadata_changed",
+    ],
+)
+def test_a_render_that_left_the_page_is_not_compared_with_it(rule_id):
+    # The browser was sent elsewhere while rendering (the navigation is refused, so what it shows is
+    # its own error page): what it holds is not the page's content.
+    site = Site()
+    REPORTED[rule_id][0](site)
+    [finding] = run(rule_id, site).findings
+    address = site.find(finding.url)
+    site.renders[address.id] = dataclasses.replace(site.renders[address.id], navigated_to=MOVED)
+    ev = run(rule_id, site)
+    assert quiet(ev), ev.findings
+    assert ev.not_applicable_reasons["navigates_away"] == 1
+    assert run("javascript.redirect", site).findings  # the navigation is reported by its own rule
 
 
 def test_a_default_sitemap_that_does_not_exist_is_not_a_problem_but_a_listed_one_is():

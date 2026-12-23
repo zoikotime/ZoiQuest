@@ -25,7 +25,7 @@ from app.auth.identity import OrgAccess
 from app.checks import changes
 from app.checks.context import load
 from app.checks.engine import RULES, RULESET_VERSION, SEVERITY_ORDER, evaluate
-from app.checks.runs import FINISHED
+from app.checks.runs import FINISHED, PRELIMINARY
 from app.core.errors import ApiError
 from app.crawling.schemas import coverage_view
 from app.models import (
@@ -65,7 +65,10 @@ def run_of(session: Session, access: OrgAccess, crawl: Crawl) -> TechnicalCheckR
 def checks_state(crawl: Crawl, run: TechnicalCheckRun | None) -> str:
     """crawl_not_finished, pending (finished, not checked yet), not_checked (its pages were removed
     before it was checked), failed, outdated (checked with an older rule set; it is checked again
-    when a worker is idle) or completed."""
+    when a worker is idle), preliminary (the pages a running crawl has read so far, until its final
+    run) or completed."""
+    if run is not None and run.status == PRELIMINARY:
+        return PRELIMINARY
     if run is None:
         if crawl.status not in FINISHED:
             return "crawl_not_finished"
@@ -75,15 +78,21 @@ def checks_state(crawl: Crawl, run: TechnicalCheckRun | None) -> str:
     return "completed" if run.ruleset_version == RULESET_VERSION else "outdated"
 
 
-def completed_run(session: Session, access: OrgAccess, crawl: Crawl) -> TechnicalCheckRun:
+def completed_run(
+    session: Session, access: OrgAccess, crawl: Crawl, *, final_only: bool = False
+) -> TechnicalCheckRun:
+    """The crawl's run to read: a completed one, or, unless final_only, the preliminary run of a
+    running crawl (its findings so far; never compared with another crawl)."""
     run = run_of(session, access, crawl)
     state = checks_state(crawl, run)
-    if run is None or run.status != "completed":
+    readable = ("completed",) if final_only else ("completed", PRELIMINARY)
+    if run is None or run.status not in readable:
         raise ApiError(409, "checks_not_available", _UNAVAILABLE[state])
     return run
 
 
 _UNAVAILABLE = {
+    PRELIMINARY: "The crawl is still running: its results so far are preliminary and are not compared.",
     "crawl_not_finished": "The crawl has not finished; it is checked when it does.",
     "pending": "The crawl has not been checked yet.",
     "not_checked": "Retention removed this crawl's pages before it was checked.",
@@ -300,7 +309,7 @@ def change_crawls(
         )
         if target is None:
             raise ApiError(409, "no_comparison_available", "No crawl of this site has completed checks.")
-    target_run = completed_run(session, access, target)
+    target_run = completed_run(session, access, target, final_only=True)
     if requested_base is not None:
         base, chosen = requested_base, "requested"
     else:
@@ -339,7 +348,7 @@ def change_crawls(
         )
     if _started(base) >= _started(target):
         raise ApiError(422, "crawls_not_comparable", "The base crawl must have started before the target.")
-    base_run = completed_run(session, access, base)
+    base_run = completed_run(session, access, base, final_only=True)
     return base, base_run, target, target_run, chosen
 
 

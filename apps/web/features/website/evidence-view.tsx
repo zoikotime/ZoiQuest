@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
 import { formatDateTime } from "@/lib/format";
 import { GROUP_LABEL, words, type Checks, type FindingDetail, type ResolutionDetail } from "@/lib/website";
-import { CHECKS_MISSING, CrawlFrame, crawlHref } from "./crawl-frame";
+import { CHECKS_MISSING, CrawlFrame, FINDING_MISSING, crawlHref } from "./crawl-frame";
 import { useZq } from "./hooks";
 import { EvidenceList, SeverityBadge, ZqView } from "./ui";
 
@@ -37,7 +37,7 @@ function FindingDetailView({ siteId, crawlId, id }: { siteId: string; crawlId: s
   const finding = useZq<FindingDetail>(`/crawls/${crawlId}/checks/findings/${encodeURIComponent(id)}`);
   const checks = useZq<Checks>(`/crawls/${crawlId}/checks`);
   return (
-    <ZqView query={finding} label="the finding" missing={CHECKS_MISSING}>
+    <ZqView query={finding} label="the finding" missing={FINDING_MISSING}>
       {(f) => (
         <div className="grid gap-5 xl:grid-cols-3">
           <Card className="xl:col-span-2">

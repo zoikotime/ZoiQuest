@@ -8,6 +8,7 @@ known about it.
 from app.checks.context import CrawlContext, normal
 from app.checks.engine import Evaluation, page_finding, rule, sample
 from app.checks.rules.common import (
+    RATE_LIMITED_LIMITS,
     blocked_for,
     directive_for,
     https_only,
@@ -50,7 +51,9 @@ def _header_canonicals(page) -> list[str] | None:
     "likely needs JavaScript is not checked. A warning only.",
 )
 def missing(context: CrawlContext, ev: Evaluation) -> None:
-    for address, page in pages(context, ev, skip_javascript_likely=True, exclude_noindex=True):
+    for address, page in pages(
+        context, ev, skip_javascript_likely=True, exclude_noindex=True, exclude_redirecting=True
+    ):
         if _canonicals(page) or _header_canonicals(page):
             ev.pass_()
         else:
@@ -246,7 +249,8 @@ def _not_judged(found, ev: Evaluation, *judged: str) -> bool:
     detection="The page's canonical names another address on the site, and that address answered with a "
     "4xx or 5xx status.",
     fix="Point the canonical at a page that works, usually the page itself.",
-    limits=TARGET_LIMITS,
+    limits=RATE_LIMITED_LIMITS + " " + TARGET_LIMITS,
+    revised=("9",),
 )
 def target_error(context: CrawlContext, ev: Evaluation) -> None:
     for address, _page, found in _targets(context, ev):

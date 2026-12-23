@@ -6,9 +6,13 @@ which checks each address and redirect step against the site and robots.txt befo
 Requests are spaced by the crawl's delay, or by robots.txt's Crawl-delay when that is longer.
 
 The crawl stops at its page, depth, discovery and time limits, when cancelled, when its
-permission lapses, or after repeated failures. A worker holds the crawl through a lease it
-renews before every page and before every wait; if the worker stops, another one resumes from
-the stored queue. The time limit counts time spent crawling, not time spent waiting for a worker.
+permission lapses, after repeated failures, or when the site refuses it (403) or asks it to slow
+down (429) several times in a row. A 429 or 503 doubles the delay, and its Retry-After is waited for
+before the next request, up to a maximum (app.crawling.politeness).
+
+A worker holds the crawl through a lease it renews before every page and before every wait; if the
+worker stops, another one resumes from the stored queue. The time limit counts time spent crawling,
+not time spent waiting for a worker.
 
 When the crawl ends it records its coverage (see app.crawling.definitions): a crawl stopped by a
 limit, or with pages that could not be read, is never recorded as complete.
@@ -37,15 +41,17 @@ from typing import NoReturn
 from urllib.parse import urljoin
 
 import httpx
-from sqlalchemy import String, any_, cast, exists, func, literal, or_, select, update
+from sqlalchemy import String, any_, cast, delete, exists, func, literal, or_, select, update
 from sqlalchemy.dialects.postgresql import ARRAY, insert
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app import audit
+from app.collection import rendering as js
+from app.collection import verification
 from app.core import memory
 from app.core.config import Settings
-from app.crawling import definitions, robots, sitemaps, tdm
+from app.crawling import definitions, politeness, robots, sitemaps, tdm
 from app.crawling.review import Resource, supporting_resources
 from app.crawling.robots import RobotsRules
 from app.fetching.fetcher import REDIRECT_STATUSES, FetchResult, SafeFetcher, ScopeCheck
@@ -56,8 +62,10 @@ from app.models import (
     Crawl,
     CrawlSitemap,
     CrawlUrl,
+    LinkCheck,
     PageImage,
     PageLink,
+    PageRender,
     PageSnapshot,
     Site,
     SiteUrl,
@@ -91,6 +99,7 @@ SITEMAP_UPDATE_BATCH = 5_000
 REDIRECT_CHAIN_MAX = 50  # far above the redirect limit; a guard only
 ROBOTS_TYPES = ("text/plain", "text/html", "application/octet-stream", "")
 SLOW_DOWN = {429, 503}
+SITE_REFUSED = "site_refused"  # the crawl's end reason after repeated 403 and 429 answers
 UNREACHABLE = {"timeout", "network_error"}
 # Fetch outcomes that are recorded as skipped rather than failed.
 SKIP_OUTCOMES = {"wrong_content_type": "not_html"}
@@ -150,6 +159,9 @@ class CrawlRunner:
         self.sleep = sleep
         self.clock = clock
         self._store = store
+        # Called after each page is committed, such as to wake the crawl's live results
+        # (app.checks.live). It must return at once and not raise.
+        self.on_page_stored: Callable[[], None] | None = None
 
     @property
     def store(self) -> ContentStore:
@@ -165,7 +177,14 @@ class CrawlRunner:
             site = session.get(Site, crawl.site_id)
             job = _Job(self, session, client, crawl, site)
             try:
-                job.execute()
+                try:
+                    job.execute()
+                except CrawlStopped as stop:
+                    if stop.status != "completed":
+                        raise
+                    job.close_renderer()
+                    job.verify()
+                    raise
             except LeaseLost:
                 session.rollback()
                 log.info("Crawl %s was taken over by another worker", crawl_id)
@@ -180,6 +199,8 @@ class CrawlRunner:
                 crawl = session.get(Crawl, crawl_id)
                 job.crawl = crawl
                 job.finish("failed", "error", "The crawl stopped because of an unexpected error.")
+            finally:
+                job.close_renderer()
             return job.crawl.status
 
 
@@ -195,6 +216,7 @@ class _Job:
         self.delay = crawl.delay_ms / 1000
         self.next_request_at = 0.0
         self.consecutive_failures = 0
+        self.refusals = politeness.RefusalCount(self.s.crawl_max_consecutive_refusals)
         self.last_beat = runner.clock()
         self.disk_warned = False
         self.memory_warned = False
@@ -202,6 +224,13 @@ class _Job:
         self.resources: dict[str, Resource] = {}
         self.tdm: tdm.TdmRules = tdm.not_applicable()
         self.public = crawl.mode == "public"
+        # JavaScript rendering (app.collection.rendering): one browser for the crawl, started on the
+        # first render. A crawl begun before rendering existed (render_mode None) never renders.
+        self.renderer: js.Renderer | None = None
+        summary = crawl.rendering or {}
+        self.site_needs_js = bool(summary.get("siteNeedsJavaScript"))
+        self.rendered = int(summary.get("pagesRendered", 0))
+        self.last_snapshot_id: int | None = None
 
     # Main sequence
 
@@ -218,7 +247,9 @@ class _Job:
             self.crawl.started_at = now()
             # Set on the first start only: a crawl begun before these were recorded stays None.
             self.crawl.records_version = definitions.RECORDS_VERSION
+            self.crawl.render_mode = self.s.render_mode
         self.crawl.status = "running"
+        self.crawl.phase = "crawling"
         # Pages that were being fetched when a previous worker stopped go back in the queue.
         self.session.execute(
             update(CrawlUrl)
@@ -257,7 +288,7 @@ class _Job:
             row = self.session.scalar(
                 select(CrawlUrl)
                 .where(CrawlUrl.crawl_id == self.crawl.id, CrawlUrl.status == "queued")
-                .order_by(CrawlUrl.depth, CrawlUrl.id)
+                .order_by(*QUEUE_ORDER)
                 .limit(1)
                 .with_for_update(skip_locked=True)
             )
@@ -268,6 +299,8 @@ class _Job:
             self._fetch_page(row)
             self._update_counters()
             self.session.commit()
+            if self.r.on_page_stored is not None:
+                self.r.on_page_stored()
 
     def _queue_has_work(self) -> bool:
         return self.session.scalar(
@@ -759,6 +792,10 @@ class _Job:
 
         if result.status_code in SLOW_DOWN:
             self.delay = min(max(self.delay * 2, 1.0), self.s.crawl_max_delay_ms / 1000)
+            # The longer delay applies from the very next request; a Retry-After may ask for more.
+            self.next_request_at = max(self.next_request_at, self.r.clock() + self.delay)
+            self._honour_retry_after(result)
+        refused = self.refusals.answer(result.status_code)
         if result.outcome in UNREACHABLE or (result.status_code or 0) >= 500:
             self.consecutive_failures += 1
         else:
@@ -810,6 +847,22 @@ class _Job:
                 "site_unreachable",
                 f"Stopped after {self.consecutive_failures} failed requests in a row.",
             )
+        if refused:
+            self.session.commit()
+            raise CrawlStopped(
+                "failed",
+                SITE_REFUSED,
+                f"Stopped after {self.refusals.count} answers in a row that refused the crawler (403) or "
+                "asked it to slow down (429). The pages read before them are analysed.",
+            )
+
+    def _honour_retry_after(self, result: FetchResult) -> None:
+        """A 429 or 503 with Retry-After: the next request waits as long as it asks, up to the
+        maximum. Requests are one at a time, so this is the site's next request."""
+        wait = politeness.retry_after_seconds(result.headers.get("retry-after"))
+        if wait:
+            wait = min(wait, float(self.s.crawl_retry_after_max_seconds))
+            self.next_request_at = max(self.next_request_at, self.r.clock() + wait)
 
     def _process(self, row: CrawlUrl, result: FetchResult) -> None:
         page_row = row
@@ -839,6 +892,10 @@ class _Job:
             page_row.status, page_row.reason = "skipped", definitions.TDM_RESERVED
             page_row.message = TDM_RESERVED_MESSAGE
             return
+        # Rendered before anything is stored, so no lock is held while the browser works.
+        render = (
+            self._render(page_row, result, page) if page is not None and page.extraction != "failed" else None
+        )
         # The original bytes are stored even when the HTML could not be read, so the page can be
         # processed again by a later extractor.
         if not self._store(page_row, result, page):
@@ -859,6 +916,7 @@ class _Job:
         )
         if page.extraction == "partial" or page.notes:
             page_row.message = "; ".join(page.problems + page.notes)[:300]
+        rendered_links = self._record_render(render)
         # robots meta and X-Robots-Tag directives for all crawlers or for ZoiQuestBot by name.
         if "nofollow" in robots_directives(page, result.headers.get("x-robots-tag")):
             page_row.message = "The page asks crawlers not to follow its links (nofollow)."
@@ -872,12 +930,248 @@ class _Job:
                 parent=page_row.id,
                 link_depth=child_link_depth,
             )
+        for url in rendered_links:
+            self.enqueue(
+                url,
+                depth=page_row.depth + 1,
+                source="rendered_link",
+                parent=page_row.id,
+                link_depth=child_link_depth,
+            )
+        if child_link_depth is not None and rendered_links:
+            self._shorten_link_depths(rendered_links, child_link_depth)
         for link in page.site_variant_links:
             self.record_site_variant(
                 link.url, depth=page_row.depth + 1, parent=page_row.id, link_depth=child_link_depth
             )
         if child_link_depth is not None:
             self._shorten_link_depths([link.url for link in page.internal_links], child_link_depth)
+
+    # JavaScript rendering
+
+    def _render(self, row: CrawlUrl, result: FetchResult, page: ProcessedPage) -> "_Render | None":
+        """Renders the page with JavaScript when it may need it (app.collection.rendering), and
+        compares the rendered page with the downloaded HTML. Nothing is recorded yet."""
+        mode = self.crawl.render_mode or "off"
+        if mode == "off" or self.rendered >= self.s.render_max_pages:
+            return None
+        reason = js.first_render_reason(page, row.source == "seed", mode, self.site_needs_js)
+        if reason is None:
+            return None
+        if self.renderer is None:
+            self.renderer = js.Renderer(self.s, self.r.fetcher)
+        elif self.renderer.failed is not None:
+            return None
+        self.rendered += 1
+        outcome = self.renderer.render(
+            result.final_url,
+            result.body or b"",
+            result.content_type or "text/html",
+            result.charset,
+            self.rules.allows,
+            self.site.origin,
+        )
+        record = PageRender(
+            crawl_id=self.crawl.id,
+            organization_id=self.crawl.organization_id,
+            mode=self.crawl.mode,
+            crawl_url_id=row.id,
+            url=row.url,
+            reason=reason,
+            status="failed",
+            message=(outcome.message or "")[:300] or None,
+            navigated_to=outcome.navigated_to,
+            requests={
+                "made": outcome.requests_made,
+                "fromCache": outcome.from_cache,
+                "bytes": outcome.bytes_loaded,
+                "refused": outcome.blocked,
+            },
+            robots_blocked=outcome.robots_blocked,
+            robots_blocked_total=outcome.robots_blocked_total,
+            elapsed_ms=outcome.elapsed_ms,
+        )
+        render = _Render(record)
+        if outcome.status != "rendered" or not outcome.html:
+            return render
+        try:
+            rendered = process_page(
+                result.final_url,
+                outcome.html.encode("utf-8"),
+                "utf-8",
+                markdown_max_bytes=self.s.markdown_max_html_bytes,
+            )
+        except Exception as exc:  # the downloaded page is still analysed
+            log.warning("Rendered page %s could not be processed: %s", row.url, type(exc).__name__)
+            rendered = None
+        if rendered is None or rendered.extraction == "failed":
+            record.message = "The page was rendered, but the rendered HTML could not be read."
+            return render
+        comparison = js.compare(page, rendered)
+        render.links = comparison.pop("_renderedOnlyLinks")
+        render.page = rendered
+        record.status, record.comparison = "rendered", comparison
+        record.needs_javascript = js.needs_javascript(comparison)
+        if reason == "home_page" and record.needs_javascript:
+            self.site_needs_js = True
+        return render
+
+    def _record_render(self, render: "_Render | None") -> list[str]:
+        """Records a render of the page just stored; returns the links found only after rendering."""
+        if render is None:
+            return []
+        self.session.add(render.record)
+        if render.page is not None and render.links and self.last_snapshot_id is not None:
+            only = set(render.links)
+            links, seen = [], set()
+            for link in render.page.internal_links:
+                if link.url in only and link.url not in seen:
+                    seen.add(link.url)
+                    links.append(link)
+            links = links[:RENDERED_LINKS_STORED]
+            url_ids = self._site_url_ids(link.url for link in links)
+            base = self.s.crawl_max_links_stored_per_page
+            self.session.execute(
+                insert(PageLink),
+                [
+                    {
+                        "snapshot_id": self.last_snapshot_id,
+                        "organization_id": self.crawl.organization_id,
+                        "position": base + n,
+                        "target_url_id": url_ids[_clean(link.url)],
+                        "kind": "internal",
+                        "element": link.element[:10],
+                        "text": _clean(link.text)[:300] or None,
+                        "nofollow": link.nofollow,
+                        "rel": link.rel,
+                        "rendered": True,
+                    }
+                    for n, link in enumerate(links)
+                ],
+            )
+        record = render.record
+        summary = dict(self.crawl.rendering or {})
+        summary.update(
+            engine="crawl4ai",
+            mode=self.crawl.render_mode,
+            limit=self.s.render_max_pages,
+            browser=self.renderer.browser_version if self.renderer else None,
+            pagesRendered=self.rendered,
+            siteNeedsJavaScript=self.site_needs_js,
+        )
+        summary["failed"] = summary.get("failed", 0) + (record.status == "failed")
+        summary["needingJavaScript"] = summary.get("needingJavaScript", 0) + bool(record.needs_javascript)
+        summary["renderedOnlyLinks"] = summary.get("renderedOnlyLinks", 0) + len(render.links)
+        summary["requestsMade"] = summary.get("requestsMade", 0) + record.requests.get("made", 0)
+        summary["robotsBlocked"] = summary.get("robotsBlocked", 0) + record.robots_blocked_total
+        if self.renderer is not None and self.renderer.failed:
+            summary["browserProblem"] = self.renderer.failed
+        self.crawl.rendering = summary
+        return render.links
+
+    def close_renderer(self) -> None:
+        if self.renderer is not None:
+            renderer, self.renderer = self.renderer, None
+            try:
+                renderer.close()
+            except Exception as exc:
+                log.warning(
+                    "The renderer of crawl %s did not close cleanly: %s", self.crawl.id, type(exc).__name__
+                )
+
+    # Link and image checks, once the pages are crawled
+
+    def verify(self) -> None:
+        """Checks external links and images (app.collection.verification). A failure of the checks
+        never fails the crawl: they are recorded as failed, and the pages stand."""
+        if not self.s.verify_enabled or self.s.verify_max_requests <= 0:
+            return
+        targets = self._verify_targets()
+        self.crawl.phase = "verifying"
+        self.crawl.verification = {"status": "running", "engine": "crawlee", "targets": len(targets)}
+        self.session.commit()
+        if not targets:
+            self.crawl.verification = {"status": "completed", "engine": "crawlee", "targets": 0}
+            self.session.commit()
+            return
+        verifier = verification.Verifier(
+            self.s, self.r.fetcher, self.site.origin, self.rules, self.delay, keep_alive=self._heartbeat
+        )
+        try:
+            run = verifier.run(targets)
+        except (CrawlStopped, CrawlPaused, LeaseLost):
+            raise
+        except Exception as exc:
+            log.exception("Link and image checks of crawl %s failed", self.crawl.id)
+            self.session.rollback()
+            self.crawl.verification = {
+                "status": "failed",
+                "engine": "crawlee",
+                "targets": len(targets),
+                "problem": type(exc).__name__,
+            }
+            self.session.commit()
+            return
+        rows = [
+            {
+                "crawl_id": self.crawl.id,
+                "organization_id": self.crawl.organization_id,
+                "mode": self.crawl.mode,
+                "kind": c.kind,
+                "url": c.url,
+                "url_hash": hashlib.sha256(c.url.encode("utf-8")).hexdigest(),
+                "host": c.host[:253],
+                "pages": c.pages,
+                "status": c.status,
+                "reason": (c.reason or "")[:40] or None,
+                "message": (c.message or "")[:300] or None,
+                "http_status": c.http_status,
+                "final_url": c.final_url,
+                "redirects": c.redirects,
+                "content_type": (c.content_type or "")[:100] or None,
+                "content_length": c.content_length,
+                "elapsed_ms": c.elapsed_ms,
+                "attempts": c.attempts,
+            }
+            for c in run.checks
+        ]
+        # A check run again after an interruption replaces what the first attempt stored.
+        self.session.execute(delete(LinkCheck).where(LinkCheck.crawl_id == self.crawl.id))
+        if rows:
+            self.session.execute(insert(LinkCheck), rows)
+        self.crawl.verification = {"status": "completed", **run.summary}
+        self.session.commit()
+
+    def _verify_targets(self) -> list[verification.VerifyTarget]:
+        """The external links and images to check, the most used first, within the budget."""
+        budget, org = self.s.verify_max_requests, self.crawl.organization_id
+        pages = func.count(func.distinct(PageSnapshot.id))
+
+        def used(model, column, *conditions):
+            return self.session.execute(
+                select(SiteUrl.url, pages)
+                .select_from(model)
+                .join(
+                    PageSnapshot,
+                    (PageSnapshot.id == model.snapshot_id)
+                    & (PageSnapshot.organization_id == model.organization_id),
+                )
+                .join(SiteUrl, (SiteUrl.id == column) & (SiteUrl.organization_id == model.organization_id))
+                .where(
+                    PageSnapshot.crawl_id == self.crawl.id, PageSnapshot.organization_id == org, *conditions
+                )
+                .group_by(SiteUrl.url)
+                .order_by(pages.desc(), SiteUrl.url)
+                .limit(budget)
+            ).all()
+
+        links = used(PageLink, PageLink.target_url_id, PageLink.kind == "external")
+        images = used(PageImage, PageImage.src_url_id)
+        image_share = min(len(images), max(budget * 2 // 5, budget - len(links)))
+        link_share = min(len(links), budget - image_share)
+        return [
+            verification.VerifyTarget(url, verification.EXTERNAL_LINK, n) for url, n in links[:link_share]
+        ] + [verification.VerifyTarget(url, verification.IMAGE, n) for url, n in images[:image_share]]
 
     # Conditional requests
 
@@ -1057,6 +1351,7 @@ class _Job:
         )
         self.session.add(snapshot)
         self.session.flush()
+        self.last_snapshot_id = snapshot.id
         if links:
             self.session.execute(
                 insert(PageLink),
@@ -1218,6 +1513,7 @@ class _Job:
         )
         self._update_counters()
         crawl.status, crawl.pause_reason, crawl.paused_at = "paused", reason, now()
+        crawl.phase = None
         crawl.message = message[:500]
         crawl.lease_owner = None
         crawl.lease_expires_at = None
@@ -1257,6 +1553,7 @@ class _Job:
         )
         self.crawl.coverage_version = definitions.COVERAGE_VERSION
         self.crawl.status = status
+        self.crawl.phase = None
         self.crawl.end_reason = reason
         self.crawl.message = message[:500]
         self.crawl.finished_at = now()
@@ -1282,6 +1579,22 @@ class _Job:
             },
         )
         self.session.commit()
+
+
+RENDERED_LINKS_STORED = 500  # per page: the links that appear only after rendering
+
+# The next address to fetch: pages that links reach first, breadth first by the fewest links from
+# the home page, then addresses known only from a sitemap (link_depth is null; nulls sort last). A
+# limited crawl then reads the site as visitors and search engines reach it, instead of spending its
+# pages on a long sitemap; sitemap-only addresses are fetched once the linked pages are done.
+QUEUE_ORDER = (CrawlUrl.link_depth.asc().nulls_last(), CrawlUrl.depth, CrawlUrl.id)
+
+
+@dataclasses.dataclass
+class _Render:
+    record: PageRender
+    page: ProcessedPage | None = None
+    links: list[str] = dataclasses.field(default_factory=list)
 
 
 def pause_message(reason: str, mode: str, store: ContentStore) -> str:

@@ -35274,13 +35274,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_canonical"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -35292,13 +35322,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_canonical"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -35322,13 +35382,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_canonical"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -35340,13 +35430,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_canonical"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -35370,13 +35490,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_canonical"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -35388,13 +35538,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_canonical"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -35418,13 +35598,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_header_canonical"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -35436,13 +35646,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_header_canonical"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -35466,7 +35706,31 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
        "not_applicable",
        "page_not_https"
       ],
@@ -35478,7 +35742,19 @@
       ],
       [
        "page",
+       "{origin}/nofollow-page",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
        "{origin}/private/in-sitemap",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
+       "{origin}/private/stock-list",
        "not_applicable",
        "page_not_https"
       ],
@@ -35490,7 +35766,31 @@
       ],
       [
        "page",
+       "{origin}/products/genmaicha",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
        "{origin}/products/sencha",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_applicable",
        "page_not_https"
       ]
@@ -35514,13 +35814,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_canonical"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -35532,13 +35862,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_canonical"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -35556,7 +35916,7 @@
       ],
       [
        "page",
-       "{origin}/hidden-landing",
+       "{origin}/products",
        "warning",
        "low",
        "{\"canonicals\": 0}"
@@ -35577,13 +35937,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "reported",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -35595,13 +35985,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "reported",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -35625,13 +36045,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_canonical"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -35643,13 +36093,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_canonical"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -35673,13 +36153,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_canonical"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -35691,13 +36201,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_canonical"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -35721,13 +36261,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_canonical"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -35739,13 +36309,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_canonical"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -35769,13 +36369,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_canonical"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -35787,13 +36417,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_canonical"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -35817,13 +36477,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_canonical"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -35835,7 +36525,19 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_canonical"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
@@ -35844,9 +36546,373 @@
        "{origin}/products/sencha",
        "not_checked",
        "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_checked",
+       "not_crawled"
       ]
      ],
      "state": "not_checked"
+    },
+    "content.near_duplicate": {
+     "findings": [],
+     "outcomes": [
+      [
+       "page",
+       "{origin}/",
+       "not_applicable",
+       "too_little_text"
+      ],
+      [
+       "page",
+       "{origin}/about",
+       "not_applicable",
+       "too_little_text"
+      ],
+      [
+       "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/hidden-landing",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/private/in-sitemap",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/products",
+       "not_applicable",
+       "too_little_text"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_checked",
+       "not_crawled"
+      ]
+     ],
+     "state": "not_checked"
+    },
+    "content.readability": {
+     "findings": [],
+     "outcomes": [
+      [
+       "page",
+       "{origin}/",
+       "not_applicable",
+       "too_little_text"
+      ],
+      [
+       "page",
+       "{origin}/about",
+       "not_applicable",
+       "too_little_text"
+      ],
+      [
+       "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/hidden-landing",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/private/in-sitemap",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/products",
+       "not_checked",
+       "language_unknown"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_checked",
+       "not_crawled"
+      ]
+     ],
+     "state": "not_checked"
+    },
+    "content.thin": {
+     "findings": [
+      [
+       "page",
+       "{origin}/",
+       "warning",
+       "low",
+       "{\"limit\": 150, \"mainTextWords\": 24}"
+      ],
+      [
+       "page",
+       "{origin}/about",
+       "warning",
+       "low",
+       "{\"limit\": 150, \"mainTextWords\": 30}"
+      ],
+      [
+       "page",
+       "{origin}/products",
+       "warning",
+       "low",
+       "{\"limit\": 150, \"mainTextWords\": 28}"
+      ]
+     ],
+     "outcomes": [
+      [
+       "page",
+       "{origin}/",
+       "reported",
+       null
+      ],
+      [
+       "page",
+       "{origin}/about",
+       "reported",
+       null
+      ],
+      [
+       "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/hidden-landing",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/private/in-sitemap",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/products",
+       "reported",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_checked",
+       "not_crawled"
+      ]
+     ],
+     "state": "issues"
     },
     "headings.h1_empty": {
      "findings": [],
@@ -35865,13 +36931,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -35883,13 +36979,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -35913,13 +37039,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -35931,7 +37087,19 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
@@ -35940,12 +37108,38 @@
        "{origin}/products/sencha",
        "not_checked",
        "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_checked",
+       "not_crawled"
       ]
      ],
      "state": "incomplete"
     },
     "headings.h1_multiple": {
-     "findings": [],
+     "findings": [
+      [
+       "page",
+       "{origin}/products",
+       "warning",
+       "low",
+       "{\"h1\": {\"items\": [\"Our teas\", \"Green teas\"], \"total\": 2}}"
+      ]
+     ],
      "outcomes": [
       [
        "page",
@@ -35961,13 +37155,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -35979,7 +37203,19 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "reported",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
@@ -35988,9 +37224,27 @@
        "{origin}/products/sencha",
        "not_checked",
        "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_checked",
+       "not_crawled"
       ]
      ],
-     "state": "incomplete"
+     "state": "issues"
     },
     "headings.skipped_level": {
      "findings": [
@@ -36017,13 +37271,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -36035,13 +37319,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -36065,13 +37379,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_hreflang"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -36083,13 +37427,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_hreflang"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -36113,13 +37487,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_hreflang"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -36131,13 +37535,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_hreflang"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -36161,13 +37595,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_hreflang"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -36179,13 +37643,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_hreflang"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -36209,13 +37703,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_hreflang"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -36227,13 +37751,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_hreflang"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -36257,13 +37811,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_hreflang"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -36275,13 +37859,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_hreflang"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -36305,13 +37919,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_hreflang"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -36323,13 +37967,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_hreflang"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -36353,13 +38027,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_hreflang"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -36371,13 +38075,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_hreflang"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -36401,13 +38135,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_hreflang"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -36419,13 +38183,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_hreflang"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -36449,13 +38243,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_hreflang"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -36467,13 +38291,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_hreflang"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -36497,13 +38351,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_hreflang"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -36515,13 +38399,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_hreflang"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -36545,13 +38459,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_hreflang"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -36563,13 +38507,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_hreflang"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -36593,13 +38567,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -36611,13 +38615,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -36641,13 +38675,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -36659,13 +38723,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -36689,13 +38783,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -36707,13 +38831,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -36737,13 +38891,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -36755,13 +38939,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -36785,13 +38999,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -36803,13 +39047,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -36833,13 +39107,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -36851,13 +39155,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -36881,13 +39215,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -36899,13 +39263,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -36937,13 +39331,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_images"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -36955,7 +39379,19 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
@@ -36964,9 +39400,135 @@
        "{origin}/products/sencha",
        "not_checked",
        "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_checked",
+       "not_crawled"
       ]
      ],
      "state": "issues"
+    },
+    "images.broken": {
+     "findings": [],
+     "outcomes": [
+      [
+       "page",
+       "{origin}/",
+       "not_checked",
+       "links_not_checked"
+      ],
+      [
+       "page",
+       "{origin}/about",
+       "not_applicable",
+       "no_images"
+      ],
+      [
+       "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/hidden-landing",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/private/in-sitemap",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/products",
+       "not_checked",
+       "links_not_checked"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_checked",
+       "not_crawled"
+      ]
+     ],
+     "state": "not_checked"
     },
     "images.insecure": {
      "findings": [],
@@ -36985,7 +39547,31 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
        "not_applicable",
        "page_not_https"
       ],
@@ -36997,7 +39583,19 @@
       ],
       [
        "page",
+       "{origin}/nofollow-page",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
        "{origin}/private/in-sitemap",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
+       "{origin}/private/stock-list",
        "not_applicable",
        "page_not_https"
       ],
@@ -37009,12 +39607,144 @@
       ],
       [
        "page",
+       "{origin}/products/genmaicha",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
        "{origin}/products/sencha",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_applicable",
        "page_not_https"
       ]
      ],
      "state": "not_applicable"
+    },
+    "images.large_file": {
+     "findings": [],
+     "outcomes": [
+      [
+       "page",
+       "{origin}/",
+       "not_checked",
+       "links_not_checked"
+      ],
+      [
+       "page",
+       "{origin}/about",
+       "not_applicable",
+       "no_images"
+      ],
+      [
+       "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/hidden-landing",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/private/in-sitemap",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/products",
+       "not_checked",
+       "links_not_checked"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_checked",
+       "not_crawled"
+      ]
+     ],
+     "state": "not_checked"
     },
     "images.linked_no_name": {
      "findings": [],
@@ -37033,13 +39763,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_image_links"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -37051,13 +39811,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_image_links"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -37072,6 +39862,13 @@
        "warning",
        "low",
        "{\"images\": {\"items\": [\"{origin}/images/logo.png\"], \"total\": 1}, \"imagesChecked\": 2, \"imagesOnPage\": 2}"
+      ],
+      [
+       "page",
+       "{origin}/products",
+       "warning",
+       "low",
+       "{\"images\": {\"items\": [\"{origin}/images/sencha.jpg\"], \"total\": 1}, \"imagesChecked\": 1, \"imagesOnPage\": 1}"
       ]
      ],
      "outcomes": [
@@ -37089,13 +39886,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_images"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -37107,13 +39934,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "reported",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -37137,13 +39994,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_images"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -37155,13 +40042,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -37185,13 +40102,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -37203,13 +40150,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -37233,13 +40210,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -37251,13 +40258,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -37281,13 +40318,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -37299,13 +40366,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -37313,50 +40410,7 @@
      "state": "incomplete"
     },
     "index.robots_blocked_linked": {
-     "findings": [
-      [
-       "page",
-       "{origin}/about",
-       "warning",
-       "low",
-       "{\"blocked\": [{\"crawler\": \"Googlebot\", \"group\": \"*\", \"rule\": \"Disallow: /\"}, {\"crawler\": \"Bingbot\", \"group\": \"*\", \"rule\": \"Disallow: /\"}, {\"crawler\": \"Other crawlers (*)\", \"group\": \"*\", \"rule\": \"Disallow: /\"}], \"foundThrough\": \"sitemap\"}"
-      ],
-      [
-       "page",
-       "{origin}/hidden-landing",
-       "warning",
-       "low",
-       "{\"blocked\": [{\"crawler\": \"Googlebot\", \"group\": \"*\", \"rule\": \"Disallow: /\"}, {\"crawler\": \"Bingbot\", \"group\": \"*\", \"rule\": \"Disallow: /\"}, {\"crawler\": \"Other crawlers (*)\", \"group\": \"*\", \"rule\": \"Disallow: /\"}], \"foundThrough\": \"sitemap\"}"
-      ],
-      [
-       "page",
-       "{origin}/missing-page",
-       "warning",
-       "low",
-       "{\"blocked\": [{\"crawler\": \"Googlebot\", \"group\": \"*\", \"rule\": \"Disallow: /\"}, {\"crawler\": \"Bingbot\", \"group\": \"*\", \"rule\": \"Disallow: /\"}, {\"crawler\": \"Other crawlers (*)\", \"group\": \"*\", \"rule\": \"Disallow: /\"}], \"foundThrough\": \"link\"}"
-      ],
-      [
-       "page",
-       "{origin}/private/in-sitemap",
-       "warning",
-       "low",
-       "{\"blocked\": [{\"crawler\": \"Googlebot\", \"group\": \"*\", \"rule\": \"Disallow: /\"}, {\"crawler\": \"Bingbot\", \"group\": \"*\", \"rule\": \"Disallow: /\"}, {\"crawler\": \"Other crawlers (*)\", \"group\": \"*\", \"rule\": \"Disallow: /\"}], \"foundThrough\": \"sitemap\"}"
-      ],
-      [
-       "page",
-       "{origin}/products",
-       "warning",
-       "low",
-       "{\"blocked\": [{\"crawler\": \"Googlebot\", \"group\": \"*\", \"rule\": \"Disallow: /\"}, {\"crawler\": \"Bingbot\", \"group\": \"*\", \"rule\": \"Disallow: /\"}, {\"crawler\": \"Other crawlers (*)\", \"group\": \"*\", \"rule\": \"Disallow: /\"}], \"foundThrough\": \"link\"}"
-      ],
-      [
-       "page",
-       "{origin}/products/sencha",
-       "warning",
-       "low",
-       "{\"blocked\": [{\"crawler\": \"Googlebot\", \"group\": \"*\", \"rule\": \"Disallow: /\"}, {\"crawler\": \"Bingbot\", \"group\": \"*\", \"rule\": \"Disallow: /\"}, {\"crawler\": \"Other crawlers (*)\", \"group\": \"*\", \"rule\": \"Disallow: /\"}], \"foundThrough\": \"sitemap\"}"
-      ]
-     ],
+     "findings": [],
      "outcomes": [
       [
        "page",
@@ -37367,41 +40421,101 @@
       [
        "page",
        "{origin}/about",
-       "reported",
-       null
+       "not_applicable",
+       "whole_site_blocked"
+      ],
+      [
+       "page",
+       "{origin}/archive/1",
+       "not_applicable",
+       "whole_site_blocked"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_applicable",
+       "whole_site_blocked"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_applicable",
+       "whole_site_blocked"
       ],
       [
        "page",
        "{origin}/hidden-landing",
-       "reported",
-       null
+       "not_applicable",
+       "whole_site_blocked"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_applicable",
+       "whole_site_blocked"
       ],
       [
        "page",
        "{origin}/missing-page",
-       "reported",
-       null
+       "not_applicable",
+       "whole_site_blocked"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
+       "not_applicable",
+       "whole_site_blocked"
       ],
       [
        "page",
        "{origin}/private/in-sitemap",
-       "reported",
-       null
+       "not_applicable",
+       "whole_site_blocked"
+      ],
+      [
+       "page",
+       "{origin}/private/stock-list",
+       "not_applicable",
+       "whole_site_blocked"
       ],
       [
        "page",
        "{origin}/products",
-       "reported",
-       null
+       "not_applicable",
+       "whole_site_blocked"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
+       "not_applicable",
+       "whole_site_blocked"
       ],
       [
        "page",
        "{origin}/products/sencha",
-       "reported",
-       null
+       "not_applicable",
+       "whole_site_blocked"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_applicable",
+       "whole_site_blocked"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_applicable",
+       "whole_site_blocked"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_applicable",
+       "whole_site_blocked"
       ]
      ],
-     "state": "issues"
+     "state": "not_applicable"
     },
     "index.robots_disallow_all": {
      "findings": [
@@ -37479,6 +40593,762 @@
      ],
      "state": "issues"
     },
+    "javascript.content_after_rendering": {
+     "findings": [],
+     "outcomes": [
+      [
+       "page",
+       "{origin}/",
+       "not_checked",
+       "rendering_off"
+      ],
+      [
+       "page",
+       "{origin}/about",
+       "not_checked",
+       "rendering_off"
+      ],
+      [
+       "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/hidden-landing",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/private/in-sitemap",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/products",
+       "not_checked",
+       "rendering_off"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_checked",
+       "not_crawled"
+      ]
+     ],
+     "state": "not_checked"
+    },
+    "javascript.indexing_tags_changed": {
+     "findings": [],
+     "outcomes": [
+      [
+       "page",
+       "{origin}/",
+       "not_checked",
+       "rendering_off"
+      ],
+      [
+       "page",
+       "{origin}/about",
+       "not_checked",
+       "rendering_off"
+      ],
+      [
+       "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/hidden-landing",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/private/in-sitemap",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/products",
+       "not_checked",
+       "rendering_off"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_checked",
+       "not_crawled"
+      ]
+     ],
+     "state": "not_checked"
+    },
+    "javascript.links_after_rendering": {
+     "findings": [],
+     "outcomes": [
+      [
+       "page",
+       "{origin}/",
+       "not_checked",
+       "rendering_off"
+      ],
+      [
+       "page",
+       "{origin}/about",
+       "not_checked",
+       "rendering_off"
+      ],
+      [
+       "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/hidden-landing",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/private/in-sitemap",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/products",
+       "not_checked",
+       "rendering_off"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_checked",
+       "not_crawled"
+      ]
+     ],
+     "state": "not_checked"
+    },
+    "javascript.metadata_changed": {
+     "findings": [],
+     "outcomes": [
+      [
+       "page",
+       "{origin}/",
+       "not_checked",
+       "rendering_off"
+      ],
+      [
+       "page",
+       "{origin}/about",
+       "not_checked",
+       "rendering_off"
+      ],
+      [
+       "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/hidden-landing",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/private/in-sitemap",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/products",
+       "not_checked",
+       "rendering_off"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_checked",
+       "not_crawled"
+      ]
+     ],
+     "state": "not_checked"
+    },
+    "javascript.redirect": {
+     "findings": [],
+     "outcomes": [
+      [
+       "page",
+       "{origin}/",
+       "not_checked",
+       "rendering_off"
+      ],
+      [
+       "page",
+       "{origin}/about",
+       "not_checked",
+       "rendering_off"
+      ],
+      [
+       "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/hidden-landing",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/private/in-sitemap",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/products",
+       "not_checked",
+       "rendering_off"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_checked",
+       "not_crawled"
+      ]
+     ],
+     "state": "not_checked"
+    },
+    "javascript.scripts_blocked_by_robots": {
+     "findings": [],
+     "outcomes": [
+      [
+       "page",
+       "{origin}/",
+       "not_checked",
+       "rendering_off"
+      ],
+      [
+       "page",
+       "{origin}/about",
+       "not_checked",
+       "rendering_off"
+      ],
+      [
+       "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/hidden-landing",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/private/in-sitemap",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/products",
+       "not_checked",
+       "rendering_off"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_checked",
+       "not_crawled"
+      ]
+     ],
+     "state": "not_checked"
+    },
+    "links.broken_external": {
+     "findings": [],
+     "outcomes": [
+      [
+       "page",
+       "{origin}/",
+       "not_checked",
+       "links_not_checked"
+      ],
+      [
+       "page",
+       "{origin}/about",
+       "not_applicable",
+       "no_external_links"
+      ],
+      [
+       "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/hidden-landing",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/private/in-sitemap",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/products",
+       "not_applicable",
+       "no_external_links"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_checked",
+       "not_crawled"
+      ]
+     ],
+     "state": "not_checked"
+    },
     "links.broken_internal": {
      "findings": [],
      "outcomes": [
@@ -37496,13 +41366,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
        "not_applicable",
        "not_linked"
       ],
       [
        "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -37514,18 +41414,264 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
-       "not_applicable",
-       "not_linked"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_checked",
+       "not_crawled"
       ]
      ],
      "state": "incomplete"
+    },
+    "links.deep_page": {
+     "findings": [],
+     "outcomes": [
+      [
+       "page",
+       "{origin}/",
+       "not_applicable",
+       "home_page"
+      ],
+      [
+       "page",
+       "{origin}/about",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/hidden-landing",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/private/in-sitemap",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/products",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_checked",
+       "not_crawled"
+      ]
+     ],
+     "state": "incomplete"
+    },
+    "links.nofollow_internal": {
+     "findings": [],
+     "outcomes": [
+      [
+       "page",
+       "{origin}/",
+       "not_checked",
+       "coverage_incomplete"
+      ],
+      [
+       "page",
+       "{origin}/about",
+       "not_checked",
+       "coverage_incomplete"
+      ],
+      [
+       "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/hidden-landing",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/private/in-sitemap",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/products",
+       "not_checked",
+       "coverage_incomplete"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_checked",
+       "not_crawled"
+      ]
+     ],
+     "state": "not_checked"
     },
     "links.site_variant": {
      "findings": [],
@@ -37544,13 +41690,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -37562,7 +41738,19 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
@@ -37571,9 +41759,135 @@
        "{origin}/products/sencha",
        "not_checked",
        "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_checked",
+       "not_crawled"
       ]
      ],
      "state": "incomplete"
+    },
+    "links.sitemap_only": {
+     "findings": [],
+     "outcomes": [
+      [
+       "page",
+       "{origin}/",
+       "not_applicable",
+       "home_page"
+      ],
+      [
+       "page",
+       "{origin}/about",
+       "not_checked",
+       "coverage_incomplete"
+      ],
+      [
+       "page",
+       "{origin}/archive/1",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/hidden-landing",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/missing-page",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/private/in-sitemap",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
+       "{origin}/private/stock-list",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/products",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_applicable",
+       "not_in_sitemap"
+      ]
+     ],
+     "state": "not_checked"
     },
     "links.to_redirect": {
      "findings": [],
@@ -37592,13 +41906,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
        "not_applicable",
        "not_linked"
       ],
       [
        "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -37610,15 +41954,45 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
-       "not_applicable",
-       "not_linked"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_checked",
+       "not_crawled"
       ]
      ],
      "state": "incomplete"
@@ -37640,13 +42014,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_description"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -37658,13 +42062,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_description"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -37688,13 +42122,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_description"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -37706,13 +42170,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_description"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -37736,13 +42230,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_description"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -37754,13 +42278,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_description"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -37771,7 +42325,7 @@
      "findings": [
       [
        "page",
-       "{origin}/hidden-landing",
+       "{origin}/products",
        "warning",
        "low",
        "{\"descriptionTags\": 0}"
@@ -37792,13 +42346,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "reported",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -37810,13 +42394,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "reported",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -37840,13 +42454,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_description"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -37858,13 +42502,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_description"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -37888,13 +42562,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -37906,13 +42610,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -37936,13 +42670,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -37954,7 +42718,19 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_lang"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
@@ -37963,12 +42739,38 @@
        "{origin}/products/sencha",
        "not_checked",
        "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_checked",
+       "not_crawled"
       ]
      ],
      "state": "incomplete"
     },
     "meta.lang_missing": {
-     "findings": [],
+     "findings": [
+      [
+       "page",
+       "{origin}/products",
+       "warning",
+       "low",
+       "{\"lang\": null}"
+      ]
+     ],
      "outcomes": [
       [
        "page",
@@ -37984,13 +42786,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -38002,7 +42834,19 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "reported",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
@@ -38011,9 +42855,27 @@
        "{origin}/products/sencha",
        "not_checked",
        "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_checked",
+       "not_crawled"
       ]
      ],
-     "state": "incomplete"
+     "state": "issues"
     },
     "meta.social_missing": {
      "findings": [
@@ -38033,7 +42895,7 @@
       ],
       [
        "page",
-       "{origin}/hidden-landing",
+       "{origin}/products",
        "warning",
        "low",
        "{\"missing\": [\"og:title\", \"og:image\"]}"
@@ -38054,13 +42916,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "reported",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -38072,13 +42964,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "reported",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -38102,13 +43024,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -38120,13 +43072,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -38150,13 +43132,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -38168,7 +43180,19 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
@@ -38177,12 +43201,38 @@
        "{origin}/products/sencha",
        "not_checked",
        "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_checked",
+       "not_crawled"
       ]
      ],
      "state": "incomplete"
     },
     "meta.title_length": {
-     "findings": [],
+     "findings": [
+      [
+       "page",
+       "{origin}/products",
+       "warning",
+       "low",
+       "{\"characters\": 4, \"range\": [10, 60], \"title\": \"Teas\"}"
+      ]
+     ],
      "outcomes": [
       [
        "page",
@@ -38198,13 +43248,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -38216,7 +43296,19 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "reported",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
@@ -38225,9 +43317,27 @@
        "{origin}/products/sencha",
        "not_checked",
        "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_checked",
+       "not_crawled"
       ]
      ],
-     "state": "incomplete"
+     "state": "issues"
     },
     "meta.title_missing": {
      "findings": [],
@@ -38246,13 +43356,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -38264,13 +43404,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -38294,13 +43464,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -38312,13 +43512,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -38342,13 +43572,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_viewport"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -38360,13 +43620,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_viewport"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -38384,7 +43674,7 @@
       ],
       [
        "page",
-       "{origin}/hidden-landing",
+       "{origin}/products",
        "error",
        "medium",
        "{\"viewport\": null}"
@@ -38405,13 +43695,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "reported",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -38423,13 +43743,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "reported",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -38453,13 +43803,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -38471,13 +43851,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -38501,13 +43911,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -38519,13 +43959,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -38549,13 +44019,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "not_a_redirect"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -38567,13 +44067,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "not_a_redirect"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -38597,13 +44127,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "not_a_redirect"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -38615,13 +44175,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "not_a_redirect"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -38645,13 +44235,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "not_a_redirect"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -38663,13 +44283,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "not_a_redirect"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -38693,13 +44343,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "not_a_redirect"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -38711,13 +44391,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "not_a_redirect"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -38741,13 +44451,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -38759,13 +44499,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "passed",
+       null
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -38789,13 +44559,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "not_a_redirect"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -38807,13 +44607,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "not_a_redirect"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -38837,13 +44667,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "not_a_redirect"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -38855,13 +44715,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "not_a_redirect"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -38885,13 +44775,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "not_a_redirect"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -38903,13 +44823,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "not_a_redirect"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -38933,7 +44883,31 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
        "not_applicable",
        "page_not_https"
       ],
@@ -38945,7 +44919,19 @@
       ],
       [
        "page",
+       "{origin}/nofollow-page",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
        "{origin}/private/in-sitemap",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
+       "{origin}/private/stock-list",
        "not_applicable",
        "page_not_https"
       ],
@@ -38957,7 +44943,31 @@
       ],
       [
        "page",
+       "{origin}/products/genmaicha",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
        "{origin}/products/sencha",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_applicable",
+       "page_not_https"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_applicable",
        "page_not_https"
       ]
@@ -38981,13 +44991,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_structured_data"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -38999,13 +45039,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_structured_data"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -39029,13 +45099,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_structured_data"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -39047,13 +45147,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_structured_data"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -39077,13 +45207,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_structured_data"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -39095,13 +45255,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_structured_data"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -39125,13 +45315,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_structured_data"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -39143,13 +45363,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_structured_data"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -39173,13 +45423,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "not_applicable",
-       "no_structured_data"
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -39191,13 +45471,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "no_structured_data"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]
@@ -39205,61 +45515,49 @@
      "state": "not_checked"
     },
     "sitemap.entry_blocked": {
-     "findings": [
-      [
-       "page",
-       "{origin}/",
-       "error",
-       "high",
-       "{\"blocked\": [{\"crawler\": \"Googlebot\", \"group\": \"*\", \"rule\": \"Disallow: /\"}, {\"crawler\": \"Bingbot\", \"group\": \"*\", \"rule\": \"Disallow: /\"}, {\"crawler\": \"Other crawlers (*)\", \"group\": \"*\", \"rule\": \"Disallow: /\"}]}"
-      ],
-      [
-       "page",
-       "{origin}/about",
-       "error",
-       "high",
-       "{\"blocked\": [{\"crawler\": \"Googlebot\", \"group\": \"*\", \"rule\": \"Disallow: /\"}, {\"crawler\": \"Bingbot\", \"group\": \"*\", \"rule\": \"Disallow: /\"}, {\"crawler\": \"Other crawlers (*)\", \"group\": \"*\", \"rule\": \"Disallow: /\"}]}"
-      ],
-      [
-       "page",
-       "{origin}/hidden-landing",
-       "error",
-       "high",
-       "{\"blocked\": [{\"crawler\": \"Googlebot\", \"group\": \"*\", \"rule\": \"Disallow: /\"}, {\"crawler\": \"Bingbot\", \"group\": \"*\", \"rule\": \"Disallow: /\"}, {\"crawler\": \"Other crawlers (*)\", \"group\": \"*\", \"rule\": \"Disallow: /\"}]}"
-      ],
-      [
-       "page",
-       "{origin}/private/in-sitemap",
-       "error",
-       "high",
-       "{\"blocked\": [{\"crawler\": \"Googlebot\", \"group\": \"*\", \"rule\": \"Disallow: /\"}, {\"crawler\": \"Bingbot\", \"group\": \"*\", \"rule\": \"Disallow: /\"}, {\"crawler\": \"Other crawlers (*)\", \"group\": \"*\", \"rule\": \"Disallow: /\"}]}"
-      ],
-      [
-       "page",
-       "{origin}/products/sencha",
-       "error",
-       "high",
-       "{\"blocked\": [{\"crawler\": \"Googlebot\", \"group\": \"*\", \"rule\": \"Disallow: /\"}, {\"crawler\": \"Bingbot\", \"group\": \"*\", \"rule\": \"Disallow: /\"}, {\"crawler\": \"Other crawlers (*)\", \"group\": \"*\", \"rule\": \"Disallow: /\"}]}"
-      ]
-     ],
+     "findings": [],
      "outcomes": [
       [
        "page",
        "{origin}/",
-       "reported",
-       null
+       "not_applicable",
+       "whole_site_blocked"
       ],
       [
        "page",
        "{origin}/about",
-       "reported",
-       null
+       "not_applicable",
+       "whole_site_blocked"
+      ],
+      [
+       "page",
+       "{origin}/archive/1",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_applicable",
+       "not_in_sitemap"
       ],
       [
        "page",
        "{origin}/hidden-landing",
-       "reported",
-       null
+       "not_applicable",
+       "whole_site_blocked"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_applicable",
+       "not_in_sitemap"
       ],
       [
        "page",
@@ -39269,9 +45567,21 @@
       ],
       [
        "page",
+       "{origin}/nofollow-page",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
        "{origin}/private/in-sitemap",
-       "reported",
-       null
+       "not_applicable",
+       "whole_site_blocked"
+      ],
+      [
+       "page",
+       "{origin}/private/stock-list",
+       "not_applicable",
+       "not_in_sitemap"
       ],
       [
        "page",
@@ -39281,12 +45591,36 @@
       ],
       [
        "page",
+       "{origin}/products/genmaicha",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
        "{origin}/products/sencha",
-       "reported",
-       null
+       "not_applicable",
+       "whole_site_blocked"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_applicable",
+       "not_in_sitemap"
       ]
      ],
-     "state": "issues"
+     "state": "not_applicable"
     },
     "sitemap.entry_error": {
      "findings": [],
@@ -39305,13 +45639,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_applicable",
+       "not_in_sitemap"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_applicable",
        "not_in_sitemap"
       ],
@@ -39323,7 +45687,19 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_applicable",
        "not_in_sitemap"
       ],
@@ -39332,6 +45708,24 @@
        "{origin}/products/sencha",
        "not_checked",
        "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_applicable",
+       "not_in_sitemap"
       ]
      ],
      "state": "incomplete"
@@ -39403,13 +45797,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_applicable",
+       "not_in_sitemap"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_applicable",
        "not_in_sitemap"
       ],
@@ -39421,7 +45845,19 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_applicable",
        "not_in_sitemap"
       ],
@@ -39430,6 +45866,24 @@
        "{origin}/products/sencha",
        "not_checked",
        "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_applicable",
+       "not_in_sitemap"
       ]
      ],
      "state": "incomplete"
@@ -39451,13 +45905,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_applicable",
+       "not_in_sitemap"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_applicable",
        "not_in_sitemap"
       ],
@@ -39469,7 +45953,19 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_applicable",
        "not_in_sitemap"
       ],
@@ -39478,6 +45974,24 @@
        "{origin}/products/sencha",
        "not_checked",
        "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_applicable",
+       "not_in_sitemap"
       ]
      ],
      "state": "incomplete"
@@ -39499,13 +46013,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
-       "passed",
-       null
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_applicable",
+       "not_in_sitemap"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_applicable",
        "not_in_sitemap"
       ],
@@ -39517,7 +46061,19 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_applicable",
        "not_in_sitemap"
       ],
@@ -39526,6 +46082,24 @@
        "{origin}/products/sencha",
        "not_checked",
        "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_applicable",
+       "not_in_sitemap"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
+       "not_applicable",
+       "not_in_sitemap"
       ]
      ],
      "state": "incomplete"
@@ -39721,13 +46295,43 @@
       ],
       [
        "page",
+       "{origin}/archive/1",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/error",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/files/catalogue.pdf",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/hidden-landing",
        "not_checked",
-       "sitemap_unavailable"
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/image.png",
+       "not_checked",
+       "not_crawled"
       ],
       [
        "page",
        "{origin}/missing-page",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/nofollow-page",
        "not_checked",
        "not_crawled"
       ],
@@ -39739,13 +46343,43 @@
       ],
       [
        "page",
+       "{origin}/private/stock-list",
+       "not_checked",
+       "blocked_by_robots"
+      ],
+      [
+       "page",
        "{origin}/products",
+       "not_checked",
+       "sitemap_unavailable"
+      ],
+      [
+       "page",
+       "{origin}/products/genmaicha",
        "not_checked",
        "not_crawled"
       ],
       [
        "page",
        "{origin}/products/sencha",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-about",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/redirect-to-private",
+       "not_checked",
+       "not_crawled"
+      ],
+      [
+       "page",
+       "{origin}/to-other-site",
        "not_checked",
        "not_crawled"
       ]

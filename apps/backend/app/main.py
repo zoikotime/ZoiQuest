@@ -4,7 +4,19 @@ import logging
 
 from fastapi import FastAPI
 
-from app.api import checks, crawls, health, insights, me, pages, public_sites, sites, structure, website
+from app.api import (
+    analysis,
+    checks,
+    crawls,
+    health,
+    insights,
+    me,
+    pages,
+    public_sites,
+    sites,
+    structure,
+    website,
+)
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 from app.core.request_id import RequestIdMiddleware
@@ -36,6 +48,7 @@ def create_app() -> FastAPI:
     app.include_router(structure.router)
     app.include_router(insights.router)
     app.include_router(website.router)
+    app.include_router(analysis.router)
     return app
 
 

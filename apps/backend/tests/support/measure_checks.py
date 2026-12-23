@@ -222,11 +222,11 @@ def measure(port: int, out: Path) -> dict:  # noqa: C901, PLR0915
     check_memory: list[float] = []
     original_check = worker_module.check
 
-    def sampled_check(runner, crawl_id):
+    def sampled_check(runner, crawl_id, *args, **kwargs):
         sampler = Sampler()
         start = time.perf_counter()
         try:
-            return original_check(runner, crawl_id)
+            return original_check(runner, crawl_id, *args, **kwargs)
         finally:
             timings.setdefault("checks.total", []).append(time.perf_counter() - start)
             check_memory.append(sampler.stop())

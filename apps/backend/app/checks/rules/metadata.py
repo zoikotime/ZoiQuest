@@ -37,7 +37,7 @@ SCRIPTS_MAY_CHANGE = (
     "may set the title.",
 )
 def title_missing(context: CrawlContext, ev: Evaluation) -> None:
-    for address, page in pages(context, ev):
+    for address, page in pages(context, ev, exclude_redirecting=True):
         if page.javascript == "likely":
             ev.skip(JAVASCRIPT_LIKELY)
         elif page.title_count == 0:
@@ -59,7 +59,7 @@ def title_missing(context: CrawlContext, ev: Evaluation) -> None:
     limits=SCRIPTS_MAY_CHANGE,
 )
 def title_empty(context: CrawlContext, ev: Evaluation) -> None:
-    for address, page in pages(context, ev, skip_javascript_likely=True):
+    for address, page in pages(context, ev, skip_javascript_likely=True, exclude_redirecting=True):
         if page.title_count == 0:
             ev.exclude("no_title")
         elif not page.title:
@@ -105,7 +105,7 @@ def title_multiple(context: CrawlContext, ev: Evaluation) -> None:
     "only. " + SCRIPTS_MAY_CHANGE,
 )
 def title_length(context: CrawlContext, ev: Evaluation) -> None:
-    for address, page in pages(context, ev, skip_javascript_likely=True):
+    for address, page in pages(context, ev, skip_javascript_likely=True, exclude_redirecting=True):
         if not page.title:
             ev.exclude("no_title")
             continue
@@ -153,7 +153,9 @@ def title_duplicate(context: CrawlContext, ev: Evaluation) -> None:
     "this is a warning only. " + SCRIPTS_MAY_CHANGE,
 )
 def description_missing(context: CrawlContext, ev: Evaluation) -> None:
-    for address, page in pages(context, ev, skip_javascript_likely=True, exclude_noindex=True):
+    for address, page in pages(
+        context, ev, skip_javascript_likely=True, exclude_noindex=True, exclude_redirecting=True
+    ):
         if page.description_count == 0:
             ev.warning(page_finding(address, {"descriptionTags": 0}))
         else:
@@ -173,7 +175,9 @@ def description_missing(context: CrawlContext, ev: Evaluation) -> None:
     limits="A warning only. " + SCRIPTS_MAY_CHANGE,
 )
 def description_empty(context: CrawlContext, ev: Evaluation) -> None:
-    for address, page in pages(context, ev, skip_javascript_likely=True, exclude_noindex=True):
+    for address, page in pages(
+        context, ev, skip_javascript_likely=True, exclude_noindex=True, exclude_redirecting=True
+    ):
         if page.description_count == 0:
             ev.exclude("no_description")
         elif not page.description:
@@ -217,7 +221,9 @@ def description_multiple(context: CrawlContext, ev: Evaluation) -> None:
     + SCRIPTS_MAY_CHANGE,
 )
 def description_length(context: CrawlContext, ev: Evaluation) -> None:
-    for address, page in pages(context, ev, skip_javascript_likely=True, exclude_noindex=True):
+    for address, page in pages(
+        context, ev, skip_javascript_likely=True, exclude_noindex=True, exclude_redirecting=True
+    ):
         if not page.description:
             ev.exclude("no_description")
             continue
@@ -275,7 +281,7 @@ def description_duplicate(context: CrawlContext, ev: Evaluation) -> None:
     "accessibility. A warning only.",
 )
 def lang_missing(context: CrawlContext, ev: Evaluation) -> None:
-    for address, page in pages(context, ev):
+    for address, page in pages(context, ev, exclude_redirecting=True):
         if page.language is None:
             ev.warning(page_finding(address, {"lang": None}))
         else:
@@ -341,7 +347,7 @@ def _viewport(content: str) -> dict[str, str]:
     limits="The HTML as the server sent it is read.",
 )
 def viewport_missing(context: CrawlContext, ev: Evaluation) -> None:
-    for address, page in pages(context, ev):
+    for address, page in pages(context, ev, exclude_redirecting=True):
         if page.signal("viewport") is None:
             ev.error(page_finding(address, {"viewport": None}))
         else:
@@ -413,7 +419,7 @@ def encoding_problem(context: CrawlContext, ev: Evaluation) -> None:
     limits="These tags do not affect search rankings; a warning only. " + SCRIPTS_MAY_CHANGE,
 )
 def social_missing(context: CrawlContext, ev: Evaluation) -> None:
-    for address, page in pages(context, ev, skip_javascript_likely=True):
+    for address, page in pages(context, ev, skip_javascript_likely=True, exclude_redirecting=True):
         social = page.signal("social", {})
         missing = [key for key in ("og:title", "og:image") if not social.get(key)]
         if missing:

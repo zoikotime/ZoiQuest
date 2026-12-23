@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { ScreenView } from "@/features/screens/screen-view";
-import { paidOrganic } from "@/mocks/screens";
+import { ModulePending } from "@/components/shell/module-pending";
 
 export const metadata: Metadata = { title: "Shopping & paid" };
 
 export default function Page() {
-  return <ScreenView screen={paidOrganic} />;
+  return <ModulePending href="/ai-search/paid" />;
 }

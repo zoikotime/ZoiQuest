@@ -197,6 +197,9 @@ def test_tdm_values_and_the_first_matching_rule_decide():
     assert tdm.page_reserved(rules, "/about", None, ["0", "1"]) is True
     assert tdm.page_reserved(rules, "/about", "", ["  "]) is False
     assert rules.summary()["policies"] == ["https://rights.test/p.json"]
+    # Locations use the robots.txt matcher, so many wildcards on a long address are matched quickly.
+    wildcards = tdm.from_fetch(fetched(body=b'{"location": "/*a*a*a*a*a$", "tdm-reservation": 1}'))
+    assert not wildcards.reserves("/" + "a" * 200 + "b") and wildcards.reserves("/" + "a" * 200)
     everything = tdm.from_fetch(fetched(body=b'{"location": "/", "tdm-reservation": 1}'))
     assert everything.reserves_everything()
     allowed_first = tdm.from_fetch(

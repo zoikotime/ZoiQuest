@@ -488,12 +488,18 @@ def test_a_large_crawl_is_paged_completely_and_quickly(client, setup, db, store)
     org, site = setup
     crawl = bulk_crawl(db, store, site, 3000)
     path = f"{base(org)}/crawls/{crawl.id}/pages"
-    started = time.perf_counter()
-    items, requests = walk(client, path, limit=200)
-    elapsed = time.perf_counter() - started
-    ids = [i["id"] for i in items]
-    assert len(ids) == len(set(ids)) == 3000 and ids == sorted(ids) and requests == 15
-    assert elapsed / requests < 1.0, f"{elapsed / requests:.2f} s a page of 200"
+    # The best of up to three complete walks, so a moment of load on the machine doesn't
+    # fail it; a slow query is over the limit on every walk. Each walk is checked in full.
+    per_request = []
+    for _ in range(3):
+        started = time.perf_counter()
+        items, requests = walk(client, path, limit=200)
+        per_request.append((time.perf_counter() - started) / requests)
+        ids = [i["id"] for i in items]
+        assert len(ids) == len(set(ids)) == 3000 and ids == sorted(ids) and requests == 15
+        if per_request[-1] < 1.0:
+            break
+    assert min(per_request) < 1.0, [f"{t:.2f} s a page of 200" for t in per_request]
     filtered = get(client, path, urlContains="/bulk/29", limit=200).json()
     assert filtered["total"] == 111  # 29 and 290-299 and 2900-2999
     started = time.perf_counter()

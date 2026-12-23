@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { AiSearchView } from "@/features/ai-search/ai-search-view";
+import { ModulePending } from "@/components/shell/module-pending";
 
 export const metadata: Metadata = { title: "AI Search Intelligence" };
 
 export default function Page() {
-  return <AiSearchView />;
+  return <ModulePending href="/ai-search" />;
 }
