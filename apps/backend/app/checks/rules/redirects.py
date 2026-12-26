@@ -164,9 +164,8 @@ def temporary(context: CrawlContext, ev: Evaluation) -> None:
     severity="low",
     site_wide=False,
     why="The redirect leads somewhere the crawl does not go, so the page at the end was not checked.",
-    detection="The address redirected outside the verified site, or to an address robots.txt blocks "
-    "for ZoiQuestBot.",
-    fix="If the target belongs to the site, redirect within the verified address; otherwise no change "
+    detection="The address redirected outside the site, or to an address robots.txt blocks for ZoiQuestBot.",
+    fix="If the target belongs to the site, redirect to its address on the site; otherwise no change "
     "may be needed.",
     limits="An address blocked for ZoiQuestBot may still be open to search engines.",
 )
@@ -227,8 +226,8 @@ def _downgrades(chain: list) -> list[dict]:
     "insecure version, and can undo a move to HTTPS.",
     detection="One of the address's redirect steps goes from an https:// address to an http:// one.",
     fix="Redirect to the https:// address at every step.",
-    limits="Needs the redirect steps, which crawls record from this version on; older crawls are not "
-    "checked. A step the crawl did not follow (outside the site) is still shown with its address.",
+    limits="Needs the redirect's steps; crawls made before ZoiQuest recorded them are not checked. A "
+    "step the crawl did not follow (outside the site) is still shown with its address.",
 )
 def https_downgrade(context: CrawlContext, ev: Evaluation) -> None:
     for address in redirects(context, ev):

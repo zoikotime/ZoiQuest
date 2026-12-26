@@ -34,7 +34,7 @@ DEEP_PAGE_CLICKS = 3
     "through an extra redirect, or to a copy of the site.",
     detection="The page links to the same site under the other scheme or with or without www.",
     fix="Link to the site's own address form.",
-    limits="Where those links lead is not checked: only the verified address is crawled. Only the first "
+    limits="Where those links lead is not checked: only the site's own address is crawled. Only the first "
     "5,000 links of a page are stored.",
 )
 def site_variant(context: CrawlContext, ev: Evaluation) -> None:
@@ -48,10 +48,12 @@ def site_variant(context: CrawlContext, ev: Evaluation) -> None:
             ev.pass_()
 
 
+# The crawl stores the links of each page's HTML and, for a page it rendered, those only scripts add.
+SCRIPT_LINKS = "Links that only scripts add are read only on the pages rendered in a browser. "
 LINKED_LIMITS = (
-    "Only links in the HTML as sent are read (scripts are not run), and only the first 5,000 links of "
-    "a page are stored. Up to 50 linking pages are named, with the total. Links to other sites are "
-    "never requested."
+    "The first 5,000 links in a page's HTML are read. "
+    + SCRIPT_LINKS
+    + "Up to 50 linking pages are named, with the total. Links to other sites have their own check."
 )
 
 
@@ -167,8 +169,9 @@ def to_redirect(context: CrawlContext, ev: Evaluation) -> None:
     "page counts.",
     fix="Link to the page from related pages or from the site's navigation.",
     limits="Checked only when the crawl's coverage is complete, because a page the crawl did not reach "
-    "could link to it. Links that only scripts add, and links beyond the first 5,000 of a page, are not "
-    "seen. The home page is not judged.",
+    "could link to it. Links beyond the first 5,000 of a page are not seen. "
+    + SCRIPT_LINKS
+    + "The home page is not judged.",
     revised=("3",),
 )
 def sitemap_only(context: CrawlContext, ev: Evaluation) -> None:
@@ -249,8 +252,10 @@ def _judge_sitemap_only(address, links, redirects_to, nofollow_pages, by_id, pag
     fix="Link to the page from pages closer to the home page, such as section pages or the navigation.",
     limits="A page within the limit passes on any crawl. A deeper page is judged only when the crawl's "
     "coverage is complete and no page's links were cut off, because a link the crawl did not see could "
-    "give a shorter path. Links that only scripts add are not seen. A page no followed link reaches is "
-    "not judged here: the sitemap-only rule covers it. The home page is not judged.",
+    "give a shorter path. "
+    + SCRIPT_LINKS
+    + "A page no followed link reaches is not judged here: the sitemap-only rule covers it. The home "
+    "page is not judged.",
 )
 def deep_page(context: CrawlContext, ev: Evaluation) -> None:
     depths = context.click_depths()

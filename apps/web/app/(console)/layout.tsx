@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { ConsoleProvider } from "@/components/shell/console-provider";
-import { SidebarFooter, SidebarNav } from "@/components/shell/sidebar";
+import { SidebarNav } from "@/components/shell/sidebar";
 import { TopBar } from "@/components/shell/top-bar";
 import { ApiProvider } from "@/features/website/api-context";
 
@@ -18,15 +18,12 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
         </a>
         <TopBar />
         <div className="flex">
-          <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] shrink-0 flex-col justify-between overflow-y-auto border-e border-line bg-rail md:flex xl:w-60">
+          <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] shrink-0 flex-col overflow-y-auto border-e border-line bg-rail md:flex xl:w-60">
             <div className="xl:hidden">
               <SidebarNav compact />
             </div>
             <div className="hidden xl:block">
               <SidebarNav />
-            </div>
-            <div className="hidden xl:block">
-              <SidebarFooter />
             </div>
           </aside>
           <div className="min-w-0 flex-1">

@@ -1,7 +1,7 @@
 "use client";
 
 import { Hint } from "@/components/ui/overlay";
-import { formatNumber, formatPercent } from "@/lib/format";
+import { formatCount, formatNumber, formatPercent } from "@/lib/format";
 import { ChartCard, type ChartTable } from "./chart-card";
 
 export interface BarRow {
@@ -26,7 +26,7 @@ export function BarList({ rows, unit, total }: { rows: BarRow[]; unit: string; t
         const text =
           row.value === null
             ? `${row.label}: not known`
-            : `${row.label}: ${formatNumber(row.value)} ${unit}${share !== null ? `, ${formatPercent(share)} of ${formatNumber(sum)}` : ""}`;
+            : `${row.label}: ${formatCount(row.value, unit)}${share !== null ? `, ${formatPercent(share)} of ${formatNumber(sum)}` : ""}`;
         return (
           <li key={row.label}>
             <Hint
@@ -35,7 +35,7 @@ export function BarList({ rows, unit, total }: { rows: BarRow[]; unit: string; t
                   <span>Not known · {row.label}</span>
                 ) : (
                   <span className="tabular-nums">
-                    <strong className="font-semibold">{formatNumber(row.value)}</strong> {unit}
+                    <strong className="font-semibold">{formatCount(row.value, unit)}</strong>
                     {share !== null && <> · {formatPercent(share)}</>}
                     <span className="block text-navy-ink">{row.label}</span>
                   </span>
@@ -57,7 +57,7 @@ export function BarList({ rows, unit, total }: { rows: BarRow[]; unit: string; t
                   )}
                 </span>
                 <span className="min-w-10 text-end font-medium text-ink tabular-nums">
-                  {row.value === null ? "Not known" : formatNumber(row.value)}
+                  {row.value === null ? "—" : formatNumber(row.value)}
                 </span>
               </button>
             </Hint>

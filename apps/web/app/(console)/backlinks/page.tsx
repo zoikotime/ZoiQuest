@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { ModulePending } from "@/components/shell/module-pending";
+import { CapabilityPreview } from "@/components/shell/capability-preview";
 
 export const metadata: Metadata = { title: "Backlink Intelligence" };
 
 export default function Page() {
-  return <ModulePending href="/backlinks" />;
+  return <CapabilityPreview href="/backlinks" />;
 }

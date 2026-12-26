@@ -1,6 +1,6 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { ChevronRight, Search } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -25,7 +25,7 @@ import {
 } from "@/lib/website";
 import { CHECKS_MISSING, CrawlFrame, crawlHref } from "./crawl-frame";
 import { useZq } from "./hooks";
-import { CursorPager, SeverityBadge, TextLink, ZqView, inputClass, useCursor } from "./ui";
+import { CursorPager, Dash, SeverityBadge, TextLink, ZqView, inputClass, useCursor } from "./ui";
 
 const ALL = "all";
 const SORTS = [
@@ -37,14 +37,14 @@ const SORTS = [
 const DEPTH_STATUS = [
   { value: ALL, label: "All" },
   { value: "exact", label: "Exact" },
-  { value: "at_most", label: "At most (coverage incomplete)" },
+  { value: "at_most", label: "At most" },
   { value: "not_linked", label: "Not linked" },
-  { value: "unknown", label: "Unknown" },
+  { value: "unknown", label: "Not known" },
 ];
 
 export function PagesView({ siteId, crawlId }: { siteId: string; crawlId: string }) {
   return (
-    <CrawlFrame siteId={siteId} crawlId={crawlId} title="Pages" description="Every page the crawl read: status, indexability, click depth, links and metadata.">
+    <CrawlFrame siteId={siteId} crawlId={crawlId} title="Pages">
       {() => <Inventory siteId={siteId} crawlId={crawlId} />}
     </CrawlFrame>
   );
@@ -76,7 +76,7 @@ function Inventory({ siteId, crawlId }: { siteId: string; crawlId: string }) {
   };
   return (
     <Card>
-      <CardHeader title="Page inventory" description="50 pages at a time. Open a page for its metadata, findings and links.">
+      <CardHeader title="Pages read" description="Open a page to see its details, issues and links.">
         <Select label="Sort" value={sort} options={SORTS} onChange={(v) => filter(() => setSort(v))} className="h-8" />
         <Select label="Depth" value={depthStatus} options={DEPTH_STATUS} onChange={(v) => filter(() => setDepthStatus(v))} className="h-8" />
         {sections.length > 2 && <Select label="Section" value={section} options={sections} onChange={(v) => filter(() => setSection(v))} className="h-8" />}
@@ -94,13 +94,11 @@ function Inventory({ siteId, crawlId }: { siteId: string; crawlId: string }) {
         </form>
       </CardHeader>
       <ZqView query={list} label="the pages" missing={CHECKS_MISSING}>
-        {(data) => (
+        {(data) => {
+          // A column with nothing to say is left out: without a sitemap, no page can be in one.
+          const sitemap = data.items.some((p) => p.inSitemap !== null);
+          return (
           <>
-            {!data.certain && (
-              <p className="border-t border-line bg-amber-wash px-5 py-2 text-[0.8125rem] text-amber-deep">
-                The crawl&apos;s coverage is incomplete, so click depths are upper bounds and pages without a known path show as unknown.
-              </p>
-            )}
             {data.items.length === 0 ? (
               <p className="border-t border-line px-5 py-8 text-center text-ink-soft">No page matches these filters.</p>
             ) : (
@@ -109,12 +107,12 @@ function Inventory({ siteId, crawlId }: { siteId: string; crawlId: string }) {
                   <thead className="bg-sunken text-ink-soft">
                     <tr>
                       <th scope="col" className="h-9 px-2.5 ps-5 text-start font-medium">Page</th>
-                      <th scope="col" className="px-2.5 text-start font-medium">HTTP</th>
+                      <th scope="col" className="px-2.5 text-start font-medium">Status</th>
                       <th scope="col" className="px-2.5 text-start font-medium">Indexable</th>
                       <th scope="col" className="px-2.5 text-start font-medium">Click depth</th>
-                      <th scope="col" className="px-2.5 text-end font-medium">Followed links in</th>
-                      <th scope="col" className="px-2.5 text-end font-medium">Internal links out</th>
-                      <th scope="col" className="px-2.5 pe-5 text-start font-medium">In sitemap</th>
+                      <th scope="col" className="px-2.5 text-end font-medium">Links in</th>
+                      <th scope="col" className={cn("px-2.5 text-end font-medium", !sitemap && "pe-5")}>Links out</th>
+                      {sitemap && <th scope="col" className="px-2.5 pe-5 text-start font-medium">In sitemap</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -124,26 +122,27 @@ function Inventory({ siteId, crawlId }: { siteId: string; crawlId: string }) {
                           <Link href={crawlHref(siteId, crawlId, `/pages/${p.pageId}`)} className="break-all text-cobalt-deep hover:underline">
                             {pathOf(p.url)}
                           </Link>
-                          <span className="block font-normal text-ink-soft">{p.title ?? <span className="text-ink-muted">No title</span>}</span>
+                          {p.title && <span className="block font-normal text-ink-soft">{p.title}</span>}
                         </th>
-                        <td className="px-2.5 py-2.5 tabular-nums">{p.httpStatus ?? <span className="text-ink-muted">Not recorded</span>}</td>
+                        <td className="px-2.5 py-2.5 tabular-nums">{p.httpStatus ?? <Dash />}</td>
                         <td className="px-2.5 py-2.5">{p.indexable ? "Yes" : <Badge tone="caution">Noindex</Badge>}</td>
-                        <td className="px-2.5 py-2.5 whitespace-nowrap">{depthText(p)}{p.isHome && <span className="text-ink-muted"> (home)</span>}</td>
+                        <td className="px-2.5 py-2.5 whitespace-nowrap">{p.isHome ? "Home page" : <DepthCell page={p} />}</td>
                         <td className="px-2.5 py-2.5 text-end tabular-nums">{formatNumber(p.inboundFollowed)}</td>
-                        <td className="px-2.5 py-2.5 text-end tabular-nums">
-                          {formatNumber(p.outboundInternal)}
-                          {p.linksCutOff && <span className="block text-xs text-ink-muted">Not all stored</span>}
-                        </td>
-                        <td className="px-2.5 py-2.5 pe-5">{p.inSitemap === null ? <span className="text-ink-muted">No sitemap read</span> : p.inSitemap ? "Yes" : "No"}</td>
+                        <td className={cn("px-2.5 py-2.5 text-end tabular-nums", !sitemap && "pe-5")}>{formatNumber(p.outboundInternal)}</td>
+                        {sitemap && <td className="px-2.5 py-2.5 pe-5">{p.inSitemap === null ? <Dash /> : p.inSitemap ? "Yes" : "No"}</td>}
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             )}
+            {data.items.some((p) => p.depthStatus === "at_most") && (
+              <p className="border-t border-line px-5 py-2 text-xs text-ink-muted">At most: some pages were not read, so the page may be closer to the home page than shown.</p>
+            )}
             <CursorPager label="Pages" page={pages.page} nextCursor={data.nextCursor} onNext={pages.next} onPrevious={pages.previous} total={data.total} shown={data.items.length} />
           </>
-        )}
+          );
+        }}
       </ZqView>
     </Card>
   );
@@ -151,7 +150,7 @@ function Inventory({ siteId, crawlId }: { siteId: string; crawlId: string }) {
 
 export function PageView({ siteId, crawlId, pageId }: { siteId: string; crawlId: string; pageId: string }) {
   return (
-    <CrawlFrame siteId={siteId} crawlId={crawlId} title="Page" description="What the crawl read on one page, the checks' findings for it, and its links.">
+    <CrawlFrame siteId={siteId} crawlId={crawlId} title="Page" detail>
       {() => <PageDetailCards siteId={siteId} crawlId={crawlId} pageId={pageId} />}
     </CrawlFrame>
   );
@@ -169,9 +168,10 @@ function PageDetailCards({ siteId, crawlId, pageId }: { siteId: string; crawlId:
             <Card className="xl:col-span-2">
               <CardHeader title={p.facts?.title ?? "No title"} description={p.url} />
               <dl className="grid gap-x-6 gap-y-2 px-5 pb-5 text-[0.8125rem] sm:grid-cols-[minmax(9rem,max-content)_1fr]">
-                <Row label="HTTP status">{p.httpStatus ?? "Not recorded"}{p.notModified && " (not modified since the previous crawl)"}</Row>
-                <Row label="Read">{formatDateTime(p.fetchedAt)}</Row>
-                <Row label="Extraction">{words(p.extraction)}, extractor {p.extractorVersion}</Row>
+                <Row label="HTTP status">{p.httpStatus ?? <Dash />}{p.notModified && " (not modified since the last crawl)"}</Row>
+                <Row label="Read">
+                  {formatDateTime(p.fetchedAt)} · {READ[p.extraction] ?? words(p.extraction)}
+                </Row>
                 {p.facts ? (
                   <>
                     <Row label="Description">{p.facts.description ?? <Missing>No meta description</Missing>}{p.facts.descriptionCount > 1 && ` (${p.facts.descriptionCount} found)`}</Row>
@@ -190,11 +190,18 @@ function PageDetailCards({ siteId, crawlId, pageId }: { siteId: string; crawlId:
                 <Row label="Images">{formatNumber(p.imagesTotal)} found, {formatNumber(p.imagesStored)} stored</Row>
                 {p.problems.length > 0 && <Row label="Problems">{p.problems.map(words).join("; ")}</Row>}
                 {p.notes.length > 0 && <Row label="Notes">{p.notes.map(words).join("; ")}</Row>}
-                <Row label="Reference"><span className="font-mono text-xs">Page {p.id} · crawl {crawlId}</span></Row>
               </dl>
+              <details className="group border-t border-line px-5 py-3 text-[0.8125rem] text-ink-muted">
+                <summary className="inline-flex min-h-6 cursor-pointer items-center gap-1 hover:text-ink">
+                  <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" aria-hidden /> Technical details
+                </summary>
+                <p className="mt-1">
+                  Page record {p.id}, read with version {p.extractorVersion} of the page reader.
+                </p>
+              </details>
             </Card>
             <Card>
-              <CardHeader title="Place in the site" />
+              <CardHeader title="Place in the site" description="Each page that links here, and each address linked to, is counted once." />
               <div className="px-5 pb-5">
                 <ZqView query={node} label="the page's structure" missing={CHECKS_MISSING}>
                   {(n) => (
@@ -246,7 +253,7 @@ function PageFindingsCard({ siteId, crawlId, pageId }: { siteId: string; crawlId
             <ul className="divide-y divide-line border-t border-line">
               {data.items.map((f) => (
                 <li key={f.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-2.5 text-[0.8125rem]">
-                  <TextLink href={crawlHref(siteId, crawlId, `/issues/${f.id}`)}>{f.title ?? f.ruleId}</TextLink>
+                  <TextLink href={crawlHref(siteId, crawlId, `/issues/${f.id}`)}>{f.title ?? words(f.ruleId.split(".").pop())}</TextLink>
                   <span className="flex gap-1.5">
                     <SeverityBadge severity={f.severity} />
                     {f.subject === "group" && <Badge>Group of pages</Badge>}
@@ -304,8 +311,8 @@ function InboundCard({ siteId, crawlId, pageId }: { siteId: string; crawlId: str
               empty="No other page of this crawl links here."
               columns={[
                 ["From", (l) => (l.fromUrl ? <TextLink href={crawlHref(siteId, crawlId, `/pages/${l.fromPageId}`)}>{pathOf(l.fromUrl)}</TextLink> : "Not recorded")],
-                ["Anchor text", (l) => l.text ?? <Missing>None</Missing>],
-                ["Followed", (l) => (l.nofollow ? "No (nofollow)" : "Yes")],
+                ["Anchor text", (l) => l.text ?? <Missing>No text</Missing>],
+                ["Followed", (l) => <span className="whitespace-nowrap">{l.nofollow ? "No (nofollow)" : "Yes"}</span>],
               ]}
             />
             <CursorPager label="Links to this page" page={pages.page} nextCursor={data.nextCursor} onNext={pages.next} onPrevious={pages.previous} total={data.total} shown={data.items.length} />
@@ -355,8 +362,8 @@ function OutboundCard({ crawlId, pageId }: { crawlId: string; pageId: string }) 
               empty="No links of this kind."
               columns={[
                 ["To", (l) => l.url],
-                ["Anchor text", (l) => l.text ?? <Missing>None</Missing>],
-                ["Kind", (l) => `${words(l.kind)}${l.nofollow ? ", nofollow" : ""}`],
+                ["Anchor text", (l) => l.text ?? <Missing>No text</Missing>],
+                ["Kind", (l) => <span className="whitespace-nowrap">{`${words(l.kind)}${l.nofollow ? ", nofollow" : ""}`}</span>],
               ]}
             />
             <CursorPager label="Links on this page" page={pages.page} nextCursor={data.nextCursor} onNext={pages.next} onPrevious={pages.previous} total={data.total} shown={data.items.length} />
@@ -417,4 +424,13 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 function Missing({ children }: { children: ReactNode }) {
   return <span className="text-ink-muted">{children}</span>;
+}
+
+const READ: Record<string, string> = { ok: "read in full", partial: "read in part", failed: "could not be read" };
+
+/** Click depth in a table cell: exact, at most, not linked, or not known (a dash, never 0). */
+export function DepthCell({ page }: { page: Pick<StructurePage, "clickDepth" | "depthStatus"> }) {
+  if (page.depthStatus === "not_linked") return <span className="text-ink-muted">Not linked</span>;
+  if (page.clickDepth === null) return <Dash />;
+  return <>{depthText(page)}</>;
 }

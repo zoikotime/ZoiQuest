@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from app.checks.context import load
+from app.checks.context import PAGE_NOT_READ, load
 from app.checks.engine import RULESET_VERSION, evaluate
 from app.db.session import _factory
 from app.models import Crawl
@@ -79,6 +79,8 @@ ADDED_RULES: frozenset[str] = frozenset(
         "links.broken_external",
         "images.broken",
         "images.large_file",
+        # Rule set 10: a site with no structured data on any page read, nor on any page rendered.
+        "schema.none",
     }
 )
 
@@ -129,6 +131,21 @@ def _expected_change(rule_id: str, before: dict, got: dict) -> None:
         for subject, outcome in now.items():
             if outcome != was[subject]:
                 assert (was[subject][0], outcome) == ("reported", left_out), subject
+
+
+def _newly_incomplete(before: dict, got: dict) -> bool:
+    """Rule set 10: a rule that found nothing to judge on the pages it read, while the only subjects
+    left were not read, is incomplete instead of not checked. Only the state may change for that;
+    the comparison after it still requires the same outcomes and findings."""
+    kinds = {outcome for _subject, _key, outcome, _reason in got["outcomes"]}
+    skipped = [reason for _subject, _key, outcome, reason in got["outcomes"] if outcome == "not_checked"]
+    unread = all(reason in PAGE_NOT_READ for reason in skipped)
+    return (
+        (before["state"], got["state"]) == ("not_checked", "incomplete")
+        and "not_applicable" in kinds
+        and kinds <= {"not_applicable", "not_checked"}
+        and unread
+    )
 
 
 def _plain(value):
@@ -195,8 +212,11 @@ def test_rules_change_only_where_the_rule_set_says(name, client, setup, settings
     want = stored["scenarios"][name]
     assert got["crawl"] == want["crawl"], name
     for rule_id, before in want["rules"].items():
+        now = got["rules"][rule_id]
+        if _newly_incomplete(before, now):
+            now = {**now, "state": before["state"]}
         if rule_id in CHANGED_RULES:
-            _expected_change(rule_id, before, got["rules"][rule_id])
+            _expected_change(rule_id, before, now)
             continue
-        assert got["rules"][rule_id] == before, f"{name}: {rule_id} changed"
+        assert now == before, f"{name}: {rule_id} changed"
     assert set(got["rules"]) - set(want["rules"]) <= CHANGED_RULES | ADDED_RULES, name

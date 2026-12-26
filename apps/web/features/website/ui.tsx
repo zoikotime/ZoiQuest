@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Radio } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { EmptyState, ErrorState, StatusSkeleton } from "@/components/evidence/states";
@@ -14,58 +14,34 @@ import {
   ApiError,
   COVERAGE_REASON,
   CRAWL_STATUS,
+  evidenceLabel,
   siteStatusText,
   words,
   type Coverage,
   type Mode,
   type Severity,
 } from "@/lib/website";
-import { useOrganization, type ZqResult } from "./hooks";
+import type { ZqResult } from "./hooks";
 
-/** The header every Website Intelligence page shares: live data, from the organization's own API. */
+/** The header every Website Intelligence page shares. */
 export function WebsiteFrame({
   title,
   description,
   parent,
   actions,
+  status,
   children,
 }: {
   title: string;
-  description: string;
+  description?: string;
   parent?: boolean;
   actions?: ReactNode;
+  status?: ReactNode;
   children: ReactNode;
 }) {
-  const { organization, me } = useOrganization();
   return (
     <>
-      <PageHeader
-        title={title}
-        description={description}
-        parent={parent}
-        status={
-          <>
-            <Badge tone="positive">Live data</Badge>
-            <Badge tone="info">In development</Badge>
-          </>
-        }
-        actions={actions}
-      />
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-card border border-line-strong bg-sunken px-4 py-2.5 text-[0.8125rem] text-ink-soft">
-        <Radio className="size-4 shrink-0 text-teal-deep" aria-hidden />
-        <span>
-          Results come from ZoiQuest&apos;s own crawls and checks.{" "}
-          {organization ? (
-            <>
-              Organization: <strong className="font-semibold text-ink">{organization.name}</strong>
-              {me.data?.user.testIdentity && " (development test identity)"}.
-            </>
-          ) : (
-            "Connecting to the ZoiQuest API."
-          )}{" "}
-          Release stage G2, proposed: not released to customers.
-        </span>
-      </div>
+      <PageHeader title={title} description={description} parent={parent} status={status} actions={actions} />
       {children}
     </>
   );
@@ -111,7 +87,7 @@ export function SeverityBadge({ severity }: { severity: Severity }) {
 }
 
 export function ModeBadge({ mode }: { mode: Mode }) {
-  return mode === "owned" ? <Badge tone="positive">Owned site</Badge> : <Badge tone="modeled">Public analysis, not owned</Badge>;
+  return mode === "owned" ? <Badge tone="positive">Your site</Badge> : <Badge tone="neutral">Public site</Badge>;
 }
 
 /** A site's status. Pass the mode: a public site is revoked only when its owner opts out. */
@@ -136,17 +112,27 @@ export function CoverageBadge({ coverage }: { coverage: Coverage | null | undefi
   );
 }
 
-/** A figure with its label; a missing value says so instead of showing 0. */
+/** A figure with its label. A missing value shows a dash, never 0. */
 export function Stat({ label, value, hint, tone }: { label: string; value: number | string | null | undefined; hint?: ReactNode; tone?: "critical" }) {
   const missing = value === null || value === undefined;
   return (
     <div className="rounded-card border border-line bg-surface px-4 py-3">
       <p className="text-[0.8125rem] text-ink-soft">{label}</p>
-      <p className={cn("mt-1 text-2xl font-semibold tabular-nums", missing && "text-base font-medium text-ink-muted", tone === "critical" && !missing && value !== 0 && "text-rose-deep")}>
-        {missing ? "Not available" : typeof value === "number" ? formatNumber(value) : value}
+      <p className={cn("mt-1 text-2xl font-semibold", missing && "text-ink-muted", tone === "critical" && !missing && value !== 0 && "text-rose-deep")}>
+        {missing ? <Dash /> : typeof value === "number" ? formatNumber(value) : value}
       </p>
       {hint && <p className="mt-1 text-xs text-ink-muted">{hint}</p>}
     </div>
+  );
+}
+
+/** A value that is not known: a dash on screen, words for screen readers. Never 0. */
+export function Dash({ label = "Not known" }: { label?: string }) {
+  return (
+    <span title={label}>
+      <span aria-hidden>—</span>
+      <span className="sr-only">{label}</span>
+    </span>
   );
 }
 
@@ -195,6 +181,8 @@ function Value({ value }: { value: unknown }): ReactNode {
       </ol>
     );
   }
+  const keys = Object.keys(value as object);
+  if (keys.length === 1 && keys[0] === "url") return <Value value={(value as { url: unknown }).url} />;
   return <EvidenceList evidence={value as Record<string, unknown>} nested />;
 }
 
@@ -206,7 +194,7 @@ export function EvidenceList({ evidence, nested }: { evidence: Record<string, un
     <dl className={cn("grid gap-x-6 gap-y-2 sm:grid-cols-[minmax(9rem,max-content)_1fr]", nested && "rounded-md bg-sunken p-3")}>
       {entries.map(([key, value]) => (
         <div key={key} className="contents">
-          <dt className="font-medium text-ink-soft">{words(key.replace(/([a-z])([A-Z])/g, "$1_$2").toLowerCase())}</dt>
+          <dt className="font-medium text-ink-soft">{evidenceLabel(key)}</dt>
           <dd className="min-w-0">
             <Value value={value} />
           </dd>
@@ -246,6 +234,8 @@ export function CursorPager({
   total: number | null;
   shown: number;
 }) {
+  // One page of results needs no pager: every item is on screen.
+  if (page === 1 && !nextCursor) return null;
   return (
     <nav aria-label={`${label} pages`} className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-[0.8125rem] text-ink-soft">
       <span>

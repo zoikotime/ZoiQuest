@@ -216,3 +216,68 @@ def test_an_empty_group_for_a_crawler_allows_everything_even_when_star_blocks_al
     text = "User-agent: *\nDisallow: /\n\nUser-agent: Googlebot\nDisallow:\n"
     assert robots.parse(text, product="googlebot").allows("/anything")
     assert not robots.parse(text, product="bingbot").allows("/anything")
+
+
+# Long robots.txt files: some sites list hundreds of rules, and a crawl asks about every address it
+# finds, so each answer must not try every rule.
+
+
+def _deciding_by_trying_every_rule(rules: robots.RobotsRules, path: str) -> robots.Rule | None:
+    """The deciding rule as the standard defines it: every rule tried in order, the longest match
+    winning and Allow winning a tie (the first equally long Disallow, the last equally long Allow)."""
+    if path == "/robots.txt" or path.startswith("/robots.txt?"):
+        return None
+    target = robots.path_key(path)
+    best = None
+    for rule in rules.rules:
+        if rule.regex.match(target) and (
+            best is None or rule.length > best.length or (rule.length == best.length and rule.allow)
+        ):
+            best = rule
+    return best
+
+
+def test_a_long_robots_txt_tries_only_the_rules_that_could_match(monkeypatch):
+    # Seven hundred rules, as on a documentation site that blocks old versions one by one: an
+    # address is compared with the few rules whose fixed start it has, not with all of them.
+    text = "User-agent: *\n" + "".join(f"Disallow: /en/1.{n}/\n" for n in range(700)) + "Disallow: /*.json$\n"
+    rules = robots.parse(text)
+    tried = []
+    match = robots.PathPattern.match
+
+    def counted(self, value):
+        tried.append(self.pattern)
+        return match(self, value)
+
+    monkeypatch.setattr(robots.PathPattern, "match", counted)
+    assert not rules.allows("/en/1.8/topics/")
+    assert rules.allows("/en/5.1/topics/")
+    assert not rules.allows("/en/5.1/data.json")
+    assert len(tried) <= 3 * 4, tried
+
+
+def test_the_deciding_rule_is_the_one_found_by_trying_every_rule():
+    # The same rule, not only the same answer: findings quote the rule that decided.
+    pick = random.Random(1979)  # noqa: S311 - test inputs, not security
+    chars = "ab/*$.%"
+    for _ in range(600):
+        lines = []
+        for _ in range(pick.randint(0, 40)):
+            pattern = "/" + "".join(pick.choice(chars) for _ in range(pick.randint(0, 12)))
+            lines.append(f"{pick.choice(('Allow', 'Disallow'))}: {pattern}")
+        rules = robots.parse("User-agent: *\n" + "\n".join(lines))
+        for _ in range(25):
+            path = "/" + "".join(pick.choice("ab/.$*%") for _ in range(pick.randint(0, 24)))
+            assert rules.deciding(path) is _deciding_by_trying_every_rule(rules, path), (lines, path)
+    for path in ("/robots.txt", "/robots.txt?x=1", "/", "/a" * 30):
+        rules = robots.parse("User-agent: *\nDisallow: /\nAllow: /a\nAllow: /a$\n")
+        assert rules.deciding(path) is _deciding_by_trying_every_rule(rules, path)
+
+
+def test_rules_added_after_a_question_are_still_used():
+    rules = robots.parse("User-agent: *\nDisallow: /a\n")
+    assert rules.allows("/b")
+    rules.rules.append(robots._rule(False, "/b"))
+    assert not rules.allows("/b")
+    rules.rules = [robots._rule(False, "/c")]
+    assert rules.allows("/a") and not rules.allows("/c")

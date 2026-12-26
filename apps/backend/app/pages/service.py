@@ -697,8 +697,8 @@ def comparison_notes(base: dict, target: dict) -> list[str]:
         )
     if base["extractorVersions"] != target["extractorVersions"]:
         notes.append(
-            "The crawls were processed by different extractor versions; some differences may come from "
-            "the extractor, not the site."
+            "ZoiQuest's page reader changed between these crawls; some differences may come from that, "
+            "not from the site."
         )
     return notes
 

@@ -208,7 +208,7 @@ def signals():
 
 
 def test_extractor_version_and_markdown_status(signals):
-    assert signals.extractor_version == EXTRACTOR_VERSION == "3"
+    assert signals.extractor_version == EXTRACTOR_VERSION == "4"
     assert (signals.extraction, signals.markdown_status) == ("ok", "generated")
 
 
@@ -383,3 +383,33 @@ def test_markdown_threshold_counts_bytes_not_characters():
 def test_failed_and_empty_pages_have_no_markdown_attempt():
     assert process_html(SIGNALS_URL, "<!-- only a comment -->").markdown_status == "not_attempted"
     assert process_html(SIGNALS_URL, "   ").markdown_status == "not_attempted"
+
+
+# Version 4: links named by their images, and microdata and RDFa
+
+
+def test_a_link_whose_only_content_is_an_image_is_named_by_its_alt_text():
+    page = process_html(
+        URL,
+        "<html><body><a href='/'><img src='/logo.png' alt='Tea House'></a>"
+        "<a href='/two'><img src='/a.png' alt=' Two '><img src='/b.png' alt='rooms'></a>"
+        "<a href='/blank'><img src='/c.png' alt=''></a><a href='/text'>Text <img src='/d.png' alt='x'></a>"
+        "</body></html>",
+    )
+    texts = {link.url.rsplit("/", 1)[1]: link.text for link in page.internal_links}
+    assert texts == {"": "Tea House", "two": "Two rooms", "blank": "", "text": "Text"}
+
+
+def test_microdata_and_rdfa_items_are_counted_with_their_types():
+    page = process_html(
+        URL,
+        "<html><head><meta property='og:title' content='Not RDFa structured data'></head><body>"
+        "<div itemscope itemtype='https://schema.org/Product'><span itemprop='name'>Tea</span>"
+        "<div itemprop='offers' itemscope itemtype='https://schema.org/Offer'></div></div>"
+        "<div vocab='https://schema.org/' typeof='Organization'><span property='name'>Shop</span>"
+        "<div property='address' typeof='PostalAddress'></div></div>"
+        "</body></html>",
+    )
+    assert page.structured_data == {"microdata": 1, "rdfa": 1, "types": ["Product", "Organization"]}
+    plain = process_html(URL, "<html><head><meta property='og:type' content='website'></head></html>")
+    assert plain.structured_data == {"microdata": 0, "rdfa": 0, "types": []}

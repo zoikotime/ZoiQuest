@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { ModulePending } from "@/components/shell/module-pending";
+import { CapabilityPreview } from "@/components/shell/capability-preview";
 
-export const metadata: Metadata = { title: "Content Optimization" };
+export const metadata: Metadata = { title: "Content Intelligence and Optimization" };
 
 export default function Page() {
-  return <ModulePending href="/content-optimization" />;
+  return <CapabilityPreview href="/content-optimization" />;
 }

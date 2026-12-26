@@ -12,12 +12,13 @@ class DepthBucketOut(Schema):
 
 
 class DepthSummaryOut(Schema):
-    """Pages by click depth. Found depths are exact only when `certain` is true; otherwise they are
-    upper bounds, and counts that need exact depths are null rather than 0."""
+    """Pages by click depth. Depths up to exactUpTo are exact (all of them when it is null); deeper
+    ones are upper bounds, and counts that need exact depths are then null rather than 0."""
 
     limit: int
     buckets: list[DepthBucketOut]
     max: int | None
+    exact_up_to: int | None = None
     deeper_than_limit: int | None
     not_linked: int | None
     unknown: int

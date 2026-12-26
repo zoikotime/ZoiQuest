@@ -30,6 +30,10 @@ PRELIMINARY = "preliminary"  # app.checks.runs.PRELIMINARY: a running crawl's re
 METHOD = "rule-pass-share-1"
 WEIGHTS = {"critical": 10, "high": 5, "medium": 3, "low": 1}
 MIN_JUDGED_SHARE = 0.5
+EXAMPLES = 5  # findings named for each recommendation
+GROUP_PAGES = 10  # pages named for a finding about a group of pages
+# The text a group of duplicate pages shares, by the name its stored evidence gives it.
+SHARED_TEXT = ("title", "description")
 # What these checks cannot see, and what each needs. Shown so a missing analysis is never read as fine.
 UNAVAILABLE = [
     {"area": "core_web_vitals", "needs": "field or lab measurements in a real browser"},
@@ -59,7 +63,9 @@ def _counted(result: TechnicalRuleResult, coverage_complete: bool) -> Counted | 
     if rule is None:
         return "retired_rule"
     if judged == 0:
-        return result.state  # not_checked or not_applicable
+        # From the counts, not the state: a rule that found nothing to judge on the pages it read
+        # while others were not read is incomplete, and still left out as not checked.
+        return "not_checked" if result.not_checked else "not_applicable"
     if rule.site_wide and not coverage_complete:
         return "coverage_incomplete"
     share = (result.passed + 0.5 * result.warnings) / judged
@@ -112,6 +118,8 @@ def score(run: TechnicalCheckRun, results: list[TechnicalRuleResult]) -> dict:
         "coverage": coverage,
         "judged_share": round(share, 4) if share is not None else None,
         "rules_counted": len(counted),
+        # Of the checks counted, those that found issues: the score counts checks, not issues.
+        "rules_with_issues": sum(1 for c in counted if c.errors or c.warnings),
         "rules_left_out": dict(sorted(left_out.items())),
         "groups": [
             {"group": name, "value": None if reason else _weighted(items), "rules": len(items)}
@@ -157,8 +165,9 @@ def recommendations(
     for rule_id, finding_id, url, subject, change, n in rows:
         if change == "new":
             new[rule_id] += 1
-        if n <= 5:
+        if n <= EXAMPLES:
             findings[rule_id].append({"finding_id": finding_id, "url": url, "subject": subject})
+    _name_group_pages(session, run, findings)
     out = []
     for result in results:
         affected = result.errors + result.warnings
@@ -197,3 +206,49 @@ def recommendations(
     for rank, item in enumerate(out, start=1):
         item["priority"] = rank
     return out
+
+
+def _name_group_pages(session: Session, run: TechnicalCheckRun, findings: dict[str, list[dict]]) -> None:
+    """Names the pages of each group finding among the examples, from its stored evidence."""
+    groups = [e["finding_id"] for examples in findings.values() for e in examples if e["subject"] == "group"]
+    if not groups:
+        return
+    stored = dict(
+        session.execute(
+            select(TechnicalFinding.id, TechnicalFinding.evidence).where(
+                TechnicalFinding.organization_id == run.organization_id,
+                TechnicalFinding.id.in_(groups),
+            )
+        ).all()
+    )
+    for rule_id, examples in findings.items():
+        findings[rule_id] = [
+            group_pages(e, stored.get(e["finding_id"]) or {}) if e["subject"] == "group" else e
+            for e in examples
+        ]
+
+
+def group_pages(example: dict, evidence: dict) -> dict:
+    """A group finding with its pages (the first GROUP_PAGES of them, and how many there are) and the
+    text they share, as its stored evidence names them. Without stored pages it stays as it is, shown
+    by its first page."""
+    pages = evidence.get("pages") if isinstance(evidence.get("pages"), dict) else {}
+    items = pages.get("items") or []
+    urls = [p["url"] for p in items if isinstance(p, dict) and isinstance(p.get("url"), str)]
+    if not urls:
+        return example
+    total = pages.get("total")
+    shared = next(
+        (
+            {"field": name, "value": evidence[name]}
+            for name in SHARED_TEXT
+            if isinstance(evidence.get(name), str)
+        ),
+        None,
+    )
+    return {
+        **example,
+        "pages": urls[:GROUP_PAGES],
+        "pages_total": max(total, len(urls)) if isinstance(total, int) else len(urls),
+        "shared": shared,
+    }

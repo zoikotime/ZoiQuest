@@ -2,9 +2,12 @@
 refuses them: a Retry-After is waited for, up to a limit, and repeated 403 or 429 answers stop the
 requests to that site. Synthetic data: the local test websites only."""
 
+import time
 from collections import Counter
 from datetime import UTC, datetime, timedelta
 from email.utils import format_datetime
+from types import SimpleNamespace
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -12,7 +15,7 @@ from app.collection import verification
 from app.collection.verification import HOST_REFUSED, Verifier, VerifyTarget
 from app.core.config import Settings
 from app.crawling import politeness, robots
-from app.crawling.runner import SITE_REFUSED
+from app.crawling.runner import SITE_REFUSED, _Job
 from app.fetching.fetcher import FetchResult, SafeFetcher
 from tests.conftest import OTHER, SHOP
 from tests.test_crawls import FakeTime, client, crawl_and_run, make_runner, setup
@@ -255,3 +258,221 @@ def test_addresses_left_at_the_time_limit_say_so(settings, shop_origin, other_or
     assert run.summary["timedOut"] is True
     left = [c for c in run.checks if c.status == "not_checked"]
     assert left and all(c.reason == "time_limit" for c in left)
+
+
+# How often the checks ask each host, and the progress they report
+
+
+def _timed(monkeypatch, name: str) -> list[tuple[str, float]]:
+    """Records when the verifier makes each request of one kind (_check or _robots)."""
+    made: list[tuple[str, float]] = []
+    original = getattr(Verifier, name)
+
+    def timed(self, address):
+        made.append((address, time.monotonic()))
+        return original(self, address)
+
+    monkeypatch.setattr(Verifier, name, timed)
+    return made
+
+
+def test_link_checks_keep_another_sites_crawl_delay(settings, shop_origin, other_origin, monkeypatch):
+    # Our interval for other sites is 100 ms here; the other site's robots.txt asks for 1 s.
+    monkeypatch.setattr(OTHER.state, "crawl_delay", 1)
+    robots_read, checked = _timed(monkeypatch, "_robots"), _timed(monkeypatch, "_check")
+    targets = [VerifyTarget(f"{other_origin}/page-{i}", "external_link", 1) for i in range(3)]
+    run = _verifier(settings, shop_origin).run(targets)
+    assert len(robots_read) == 1 and len(checked) == 3
+    assert not any(c.status == "not_checked" for c in run.checks)
+    times = [robots_read[0][1]] + [t for _, t in checked]
+    # Every request after the robots.txt waits the Crawl-delay, the first one included.
+    assert min(b - a for a, b in zip(times, times[1:], strict=False)) >= 0.9
+
+
+def test_the_sites_own_images_use_the_interval_the_crawl_passes(
+    settings, shop_origin, other_origin, monkeypatch
+):
+    from crawlee.request_loaders import ThrottlingRequestManager
+
+    intervals: dict[str, float] = {}
+    original = ThrottlingRequestManager.set_crawl_delay
+
+    def record(self, url, delay_seconds):
+        intervals.setdefault(urlsplit(url).hostname, delay_seconds)
+        return original(self, url, delay_seconds)
+
+    monkeypatch.setattr(ThrottlingRequestManager, "set_crawl_delay", record)
+    s = settings.model_copy(update={"verify_host_delay_ms": 1000, "verify_concurrency": 1})
+    targets = [
+        VerifyTarget(f"{shop_origin}/image.png", "image", 1),
+        VerifyTarget(f"{other_origin}/page-0", "external_link", 1),
+    ]
+    run = Verifier(s, SafeFetcher(s), shop_origin, robots.allow_all(), 0.25).run(targets)
+    assert {c.status for c in run.checks} != {"not_checked"}
+    # The site's own host: the crawl's shorter interval, no longer raised to the one for other sites.
+    assert intervals == {urlsplit(shop_origin).hostname: 0.25, urlsplit(other_origin).hostname: 1.0}
+
+
+def test_a_host_whose_name_only_begins_like_the_sites_is_another_site(settings, shop_origin, monkeypatch):
+    from crawlee.request_loaders import ThrottlingRequestManager
+
+    intervals: dict[str, float] = {}
+    original = ThrottlingRequestManager.set_crawl_delay
+
+    def record(self, url, delay_seconds):
+        intervals.setdefault(urlsplit(url).hostname, delay_seconds)
+        return original(self, url, delay_seconds)
+
+    monkeypatch.setattr(ThrottlingRequestManager, "set_crawl_delay", record)
+    s = settings.model_copy(update={"verify_host_delay_ms": 1000, "verify_concurrency": 1})
+    # "shop" for the site shop.test: a one-label name, refused before any request is made.
+    lookalike = urlsplit(shop_origin).hostname.split(".")[0]
+    targets = [VerifyTarget(f"http://{lookalike}/image.png", "image", 1)]
+    Verifier(s, SafeFetcher(s), shop_origin, robots.allow_all(), 0.25).run(targets)
+    assert intervals[lookalike] == 1.0
+
+
+def test_the_sites_own_images_are_checked_one_at_a_time_the_crawls_delay_apart(
+    settings, shop_origin, monkeypatch
+):
+    # As for its pages: one request at a time to the site being analysed, each starting the crawl's
+    # delay after the previous one started, while the checks of other sites may run side by side.
+    delay = 2.0
+    spans: list[tuple[float, float]] = []
+    check = Verifier._check
+
+    def timed(self, url):
+        started = time.monotonic()
+        try:
+            result = check(self, url)
+            time.sleep(0.7)  # with the image's own 0.3 s, an answer takes about half the delay
+            return result
+        finally:
+            spans.append((started, time.monotonic()))
+
+    monkeypatch.setattr(Verifier, "_check", timed)
+    s = settings.model_copy(update={"verify_concurrency": 4})
+    targets = [VerifyTarget(f"{shop_origin}/slow-image/{n}.png", "image", 1) for n in range(3)]
+    run = Verifier(s, SafeFetcher(s), shop_origin, robots.allow_all(), delay).run(targets)
+    assert [c.status for c in run.checks] == ["ok"] * 3
+    spans.sort()
+    for earlier, later in zip(spans, spans[1:], strict=False):
+        answer, pause = earlier[1] - earlier[0], later[0] - earlier[1]
+        assert pause >= -0.01, spans  # never two at once
+        # The delay apart: without it, the next would start when the answer ended, about 1 s in.
+        assert later[0] - earlier[0] >= delay - 0.05, spans
+        # The answer counts towards the delay: only its rest is waited out, not the whole delay
+        # again. Compared with the time each answer took, since a busy computer makes them longer;
+        # the 0.7 s allowed is for starting the next check, at most one of Crawlee's rounds (0.5 s).
+        assert pause < max(delay - answer, 0) + 0.7, spans
+
+
+def test_a_long_crawl_delay_does_not_make_an_image_check_time_out_and_ask_again(settings, shop, shop_origin):
+    # The wait for the site's delay is part of a check's time: with a delay longer than the time a
+    # check may otherwise take (2 x 0.5 s + 10 s here), the check must still count once.
+    s = settings.model_copy(update={"verify_timeout_seconds": 0.5})
+    path = "/slow-image/once.png"
+    targets = [VerifyTarget(f"{shop_origin}{path}", "image", 1)]
+    run = Verifier(s, SafeFetcher(s), shop_origin, robots.allow_all(), 11.5).run(targets)
+    assert [(c.status, c.attempts) for c in run.checks] == [("ok", 1)]
+    assert shop.state.requests.count(path) == 1
+
+
+def test_link_checks_report_their_progress(settings, shop_origin, other_origin, monkeypatch):
+    monkeypatch.setattr(verification, "PROGRESS_SECONDS", 0.1)
+    reported: list[int] = []
+    s = settings.model_copy(update={"verify_host_delay_ms": 300, "verify_concurrency": 1})
+    targets = [VerifyTarget(f"{other_origin}/page-{i}", "external_link", 1) for i in range(4)]
+    verifier = Verifier(s, SafeFetcher(s), shop_origin, robots.allow_all(), 0.0, progress=reported.append)
+    run = verifier.run(targets)
+    assert len(run.checks) == 4
+    assert reported and reported == sorted(reported) and 0 < max(reported) <= 4
+
+
+def test_a_failing_progress_report_does_not_stop_the_checks(settings, shop_origin, other_origin, monkeypatch):
+    monkeypatch.setattr(verification, "PROGRESS_SECONDS", 0.05)
+
+    def broken(_done: int) -> None:
+        raise RuntimeError("the database went away")
+
+    s = settings.model_copy(update={"verify_host_delay_ms": 300, "verify_concurrency": 1})
+    targets = [VerifyTarget(f"{other_origin}/page-{i}", "external_link", 1) for i in range(2)]
+    run = Verifier(s, SafeFetcher(s), shop_origin, robots.allow_all(), 0.0, progress=broken).run(targets)
+    assert len(run.checks) == 2 and not any(c.reason in ("not_reached", "time_limit") for c in run.checks)
+
+
+@pytest.mark.parametrize(("delay_ms", "delay"), [(1000, 1.0), (500, 0.5), (1000, 4.0)])
+def test_the_sites_own_images_are_checked_at_the_crawls_own_pause(settings, monkeypatch, delay_ms, delay):
+    # The pause the crawl keeps between its pages: its setting (an owner may choose half a second),
+    # or longer when the site's Crawl-delay or its 429 and 503 answers asked for it. Never shorter.
+    passed: list[float] = []
+
+    class Recording:
+        def __init__(self, settings, fetcher, site_origin, site_rules, site_delay_seconds, **kwargs):
+            passed.append(site_delay_seconds)
+
+        def run(self, targets):
+            return verification.VerificationRun(summary={"engine": "crawlee", "targets": len(targets)})
+
+    monkeypatch.setattr(verification, "Verifier", Recording)
+    job = _Job.__new__(_Job)
+    job.s = settings.model_copy(
+        update={"crawl_default_delay_ms": 1000, "verify_enabled": True, "verify_max_requests": 300}
+    )
+    job.crawl = SimpleNamespace(id="c", delay_ms=delay_ms, phase=None, verification=None)
+    job.delay = delay
+    job.next_request_at = 0.0  # the crawl's next request is due: no wait
+    job.session = SimpleNamespace(commit=lambda: None, execute=lambda *args: None)
+    job.r = SimpleNamespace(fetcher=None, clock=lambda: 0.0, sleep=lambda seconds: None)
+    job._heartbeat = lambda: None
+    job.site = SimpleNamespace(origin="https://shop.example")
+    job.rules = robots.allow_all()
+    job._verify_targets = lambda: [VerifyTarget("https://shop.example/a.png", "image", 3)]
+    job.verify()
+    assert passed == [delay]
+
+
+def test_the_checks_start_no_sooner_than_the_crawls_next_request_would(settings, monkeypatch):
+    # The last page was asked 0.3 s ago with a 1 s delay: the first image check waits 0.7 s more.
+    from tests.test_crawls import FakeTime
+
+    fake = FakeTime()
+    started_at: list[float] = []
+
+    class Recording:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def run(self, targets):
+            started_at.append(fake.now)
+            return verification.VerificationRun(summary={"engine": "crawlee", "targets": len(targets)})
+
+    monkeypatch.setattr(verification, "Verifier", Recording)
+    job = _Job.__new__(_Job)
+    job.s = settings.model_copy(update={"verify_enabled": True, "verify_max_requests": 300})
+    job.crawl = SimpleNamespace(id="c", delay_ms=1000, phase=None, verification=None)
+    job.delay = 1.0
+    job.next_request_at = fake.now + 0.7
+    job.session = SimpleNamespace(commit=lambda: None, execute=lambda *args: None)
+    job.r = SimpleNamespace(fetcher=None, clock=fake.clock, sleep=fake.sleep)
+    job._heartbeat = lambda: None
+    job.site = SimpleNamespace(origin="https://shop.example")
+    job.rules = robots.allow_all()
+    job._verify_targets = lambda: [VerifyTarget("https://shop.example/a.png", "image", 3)]
+    job.verify()
+    assert started_at == [job.next_request_at]
+
+
+def test_the_progress_of_the_checks_is_saved_while_they_run():
+    job = _Job.__new__(_Job)
+    commits: list[int] = []
+    job.session = SimpleNamespace(commit=lambda: commits.append(1))
+    job.crawl = SimpleNamespace(verification={"status": "running", "engine": "crawlee", "targets": 9})
+    job._verify_progress(4)
+    assert job.crawl.verification == {"status": "running", "engine": "crawlee", "targets": 9, "checked": 4}
+    job._verify_progress(4)  # unchanged: nothing written
+    assert len(commits) == 1
+    job.crawl.verification = {"status": "completed", "engine": "crawlee", "targets": 9}
+    job._verify_progress(9)  # finished: the result is not changed
+    assert job.crawl.verification == {"status": "completed", "engine": "crawlee", "targets": 9}
+    assert len(commits) == 1

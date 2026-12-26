@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { ModulePending } from "@/components/shell/module-pending";
+import { CapabilityPreview } from "@/components/shell/capability-preview";
 
 export const metadata: Metadata = { title: "Competitor Intelligence" };
 
 export default function Page() {
-  return <ModulePending href="/competitors" />;
+  return <CapabilityPreview href="/competitors" />;
 }

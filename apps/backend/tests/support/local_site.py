@@ -176,7 +176,7 @@ class SiteState:
     # disallows the whole site to ZoiQuestBot only).
     robots_mode: str = "normal"
     crawl_delay: float | None = None
-    sitemap_mode: str = "normal"  # normal, missing, xxe, records, resources
+    sitemap_mode: str = "normal"  # normal, missing, xxe, records, resources, many
     # Lists the "resources" sitemap in reverse, its sitemap-only pages first.
     sitemap_reversed: bool = False
     pages_fail: bool = False  # every ordinary page answers 503
@@ -838,6 +838,11 @@ class LocalSite:
                         urls = "".join(f"<url><loc>{u}</loc></url>" for u in locs)
                         xml = f'<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
                         self._send(200, xml.encode(), "application/xml")
+                    elif state.sitemap_mode == "many":
+                        # A large sitemap: 300 addresses of the site, never linked or requested.
+                        urls = "".join(f"<url><loc>{o}/many/{n}</loc></url>" for n in range(300))
+                        xml = f'<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
+                        self._send(200, xml.encode(), "application/xml")
                     elif state.sitemap_mode == "xxe":
                         xml = (
                             '<?xml version="1.0"?><!DOCTYPE urlset [<!ENTITY xxe SYSTEM "file:///C:/Windows/win.ini">'
@@ -968,6 +973,9 @@ class LocalSite:
                     time.sleep(3)
                     return self._send(200, b"<html><body>late</body></html>")
                 if path == "/image.png":
+                    return self._send(200, b"\x89PNG\r\n", "image/png")
+                if path.startswith("/slow-image/"):
+                    time.sleep(0.3)
                     return self._send(200, b"\x89PNG\r\n", "image/png")
                 if path == "/error":
                     return self._send(500, b"<html><body>Server error</body></html>")

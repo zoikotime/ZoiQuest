@@ -13,6 +13,7 @@ from app.api import (
     me,
     pages,
     public_sites,
+    reports,
     sites,
     structure,
     website,
@@ -49,6 +50,7 @@ def create_app() -> FastAPI:
     app.include_router(insights.router)
     app.include_router(website.router)
     app.include_router(analysis.router)
+    app.include_router(reports.router)
     return app
 
 

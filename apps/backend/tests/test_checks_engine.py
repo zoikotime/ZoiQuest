@@ -208,6 +208,50 @@ def test_state_follows_the_counts():
     assert state(passed=3, definition=definition, complete=False) == "passed"
 
 
+def test_a_rule_that_looked_at_pages_is_incomplete_not_unchecked_when_others_were_not_read():
+    """A rule that read pages and found nothing on them to judge (no canonical tag, say), while other
+    addresses were not read, was checked where it could be: it is incomplete, not "not checked"."""
+
+    def outcome(*pages, unread=0):
+        crawl = Crawl(coverage="partial", coverage_reason="page_limit")
+        for add in pages:
+            add(crawl)
+        for n in range(unread):
+            crawl.address(f"/unread/{n}", status="skipped", reason="page_limit", http=None)
+        return run_rule("canonical.target_error", crawl).state(False)
+
+    def no_canonical(crawl):
+        crawl.page(f"/page/{len(crawl.addresses)}")
+
+    def server_error(crawl):
+        crawl.address(f"/down/{len(crawl.addresses)}", status="failed", reason="http_error", http=503)
+
+    assert outcome(no_canonical, no_canonical, unread=11) == "incomplete"
+    assert outcome(no_canonical, no_canonical) == "not_applicable"
+    assert outcome(unread=11) == "not_checked"  # nothing was looked at
+    # No page was read: an address that answered with an error gave the rule nothing to look at.
+    assert outcome(server_error, server_error, unread=11) == "not_checked"
+    assert outcome(server_error, server_error) == "not_applicable"
+
+
+def test_a_rule_that_could_judge_none_of_the_pages_it_read_is_not_checked():
+    """Pages the rule read but could not judge (it needs complete coverage, or evidence an older
+    extractor did not record) leave it not checked, even beside pages it did not apply to."""
+
+    def state(reason):
+        ev = Evaluation(RULES["links.sitemap_only"])
+        ev.exclude("home_page")
+        ev.exclude("not_in_sitemap", 2)
+        ev.looked_at = 3
+        ev.skip(reason)
+        ev.skip("not_crawled", 11)
+        return ev.state(False)
+
+    assert state("coverage_incomplete") == "not_checked"
+    assert state("older_extractor") == "not_checked"
+    assert state("not_crawled") == "incomplete"  # only addresses that were not read are left
+
+
 def test_a_partial_crawl_is_named_in_the_result_of_a_rule_across_the_site():
     context = Crawl(coverage="partial", coverage_reason="page_limit").context()
     assert "partial (page_limit)" in note_for(RULES["meta.title_duplicate"], context)
@@ -262,6 +306,38 @@ def test_every_rule_explains_itself():
     for definition in RULES.values():
         assert definition.title and definition.why and definition.detection
         assert definition.fix and definition.limits, definition.id
+
+
+def test_rule_texts_name_no_internals():
+    """Site owners read these texts on every issue page: no extractor versions and no rule ids."""
+    for definition in RULES.values():
+        for field in ("title", "why", "detection", "fix", "limits"):
+            text = getattr(definition, field)
+            assert "extractor" not in text.lower(), (definition.id, field)
+            assert "this version" not in text, (definition.id, field)
+            assert not [other for other in RULES if other in text], (definition.id, field)
+
+
+def test_rule_texts_do_not_deny_what_the_crawl_does():
+    """Links to other sites are checked, by their own rule; a check that fails for a passing reason is
+    tried again; links that scripts add are read on the pages rendered; and public sites are analysed
+    without anyone verifying them."""
+    denied = (
+        "never requested",
+        "verified address",
+        "verified site",
+        "scripts are not run), and",
+        "add are not seen",
+        "Only the home page",
+    )
+    for definition in RULES.values():
+        for field in ("title", "why", "detection", "fix", "limits"):
+            text = getattr(definition, field)
+            assert not [words for words in denied if words in text], (definition.id, field)
+    for rule_id in ("links.broken_internal", "links.to_redirect", "links.sitemap_only", "links.deep_page"):
+        assert "rendered in a browser" in RULES[rule_id].limits, rule_id
+    for rule_id in ("links.broken_external", "images.broken", "images.large_file"):
+        assert "requested once" not in RULES[rule_id].limits, rule_id
 
 
 # http.server_error

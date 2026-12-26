@@ -2,10 +2,11 @@
 outbound links of each page, sections and link totals. Nothing is stored; results of finished crawls
 are kept in memory for a few crawls, since their stored links do not change.
 
-Depth is reported with how sure it is: exact (coverage complete and no page's links cut off), at_most
-(a path was found but links may be missing, so the true depth can only be smaller), not_linked (no
-followed link reaches the page, and the data is complete) or unknown (no path found in incomplete
-data). An unknown depth is null, never 0.
+Depth is reported with how sure it is: exact (coverage complete and no page's links cut off, or no
+larger than the depth up to which no unseen link could give a shorter path; see
+app.structure.graph.exact_up_to), at_most (a path was found but links may be missing, so the true
+depth can only be smaller), not_linked (no followed link reaches the page, and no unseen link could)
+or unknown (no path found in incomplete data). An unknown depth is null, never 0.
 """
 
 import threading
@@ -22,7 +23,7 @@ from app.checks.rules.common import directive_for
 from app.checks.rules.links import DEEP_PAGE_CLICKS
 from app.core.errors import ApiError
 from app.models import Crawl, PageLink, PageSnapshot, SiteUrl
-from app.structure.graph import links_cut_off, nofollow_pages
+from app.structure.graph import exact_up_to, links_cut_off, nofollow_pages
 
 MAX_LIMIT = 200
 SECTIONS_SHOWN = 25
@@ -55,6 +56,8 @@ class PageNode:
 class Structure:
     crawl_id: uuid.UUID
     certain: bool  # coverage complete and no page's links cut off
+    # Depths up to this one are exact; None when every depth is (see graph.exact_up_to).
+    depth_exact_up_to: int | None
     pages: list[PageNode]
     addresses_total: int
     not_read: int
@@ -77,6 +80,7 @@ def _build(context: CrawlContext) -> Structure:
     graph = context.link_graph()
     depths = context.click_depths()
     certain = context.coverage_complete and not links_cut_off(context)
+    up_to = None if certain else exact_up_to(context, graph, depths)
     blocked = nofollow_pages(context)
     # Distinct linking pages per target. A page's links to itself do not count, every link on a page
     # whose robots directives say nofollow counts as a nofollow link, and a link to an address that
@@ -108,9 +112,9 @@ def _build(context: CrawlContext) -> Structure:
             continue
         depth = depths.depth.get(address.id)
         if depth is not None:
-            status = "exact" if certain else "at_most"
+            status = "exact" if up_to is None or depth <= up_to else "at_most"
         else:
-            status = "not_linked" if certain else "unknown"
+            status = "not_linked" if up_to is None else "unknown"
         internal = graph.followed.get(address.id, set()) | graph.nofollow.get(address.id, set())
         nodes.append(
             PageNode(
@@ -139,6 +143,7 @@ def _build(context: CrawlContext) -> Structure:
     return Structure(
         crawl_id=context.crawl_id,
         certain=certain,
+        depth_exact_up_to=up_to,
         pages=nodes,
         addresses_total=len(context.addresses),
         not_read=len(context.addresses) - len(nodes),
@@ -170,6 +175,8 @@ def summary(view: Structure) -> dict:
     """Totals for the structure page: pages by depth, sections, links. Missing data is null."""
     depths = Counter(n.depth for n in view.pages if n.depth is not None)
     known = [n for n in view.pages if n.depth is not None]
+    # Every depth found is exact, and pages no followed link reaches are not linked.
+    exact = view.depth_exact_up_to is None
     not_home = [n for n in view.pages if not n.is_home]
     sections: dict[str, list[PageNode]] = {}
     for node in view.pages:
@@ -184,14 +191,12 @@ def summary(view: Structure) -> dict:
             "limit": DEEP_PAGE_CLICKS,
             "buckets": [{"depth": d, "pages": depths[d]} for d in sorted(depths)],
             "max": max(depths) if depths else None,
-            # Found depths are upper bounds until the data is complete, so the count needs it.
-            "deeper_than_limit": sum(1 for n in known if n.depth > DEEP_PAGE_CLICKS)
-            if view.certain
-            else None,
-            # Pages no followed link reaches: a count only when the data is complete, else unknown.
-            "not_linked": sum(1 for n in view.pages if n.depth_status == "not_linked")
-            if view.certain
-            else None,
+            # Depths up to this are exact; null when all are.
+            "exact_up_to": view.depth_exact_up_to,
+            # Found depths beyond exact_up_to are upper bounds, so the count needs them all exact.
+            "deeper_than_limit": sum(1 for n in known if n.depth > DEEP_PAGE_CLICKS) if exact else None,
+            # Pages no followed link reaches: a count only when no unseen link could reach them.
+            "not_linked": sum(1 for n in view.pages if n.depth_status == "not_linked") if exact else None,
             "unknown": sum(1 for n in view.pages if n.depth_status == "unknown"),
         },
         "links": {

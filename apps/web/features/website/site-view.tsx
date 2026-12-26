@@ -14,11 +14,13 @@ import { formatDateTime, formatNumber } from "@/lib/format";
 import {
   PURPOSE,
   api,
+  availabilityNote,
   coverageText,
+  evidenceLabel,
   isActive,
   pathOf,
-  publicAvailabilityText,
   query,
+  subjectText,
   words,
   type Challenge,
   type Changes,
@@ -26,13 +28,13 @@ import {
   type PublicAvailability,
   type Site,
 } from "@/lib/website";
-import { CHECKS_MISSING, crawlHref, siteHref } from "./crawl-frame";
+import { CHECKS_MISSING, coverageNote, crawlHref, siteHref } from "./crawl-frame";
 import { useOrganization, useZq, useZqAction } from "./hooks";
 import {
   ActionResult,
-  CoverageBadge,
   CrawlStatusBadge,
   CursorPager,
+  Dash,
   ModeBadge,
   SeverityBadge,
   SiteStatusBadge,
@@ -49,16 +51,22 @@ export function SiteView({ siteId }: { siteId: string }) {
   const site = useZq<Site>(`/sites/${siteId}`);
   const crawls = useZq<Crawl[]>(`/sites/${siteId}/crawls`, (list) => list.some((c) => isActive(c.status)));
   return (
-    <WebsiteFrame title="Website" description="Ownership, crawl settings and the crawl history of one website." parent>
+    <WebsiteFrame
+      title={site.data?.host ?? "Website"}
+      description="Ownership, crawling and the history of one website."
+      status={
+        site.data && (
+          <>
+            <ModeBadge mode={site.data.mode} />
+            <SiteStatusBadge status={site.data.status} mode={site.data.mode} />
+          </>
+        )
+      }
+      parent
+    >
       <ZqView query={site} label="the website">
         {(s) => (
           <>
-            <div className="flex flex-wrap items-center gap-3 rounded-card border border-line bg-surface px-5 py-4">
-              <h2 className="text-lg font-semibold">{s.origin}</h2>
-              <ModeBadge mode={s.mode} />
-              <SiteStatusBadge status={s.status} mode={s.mode} />
-              <span className="font-mono text-xs text-ink-muted">Site {s.id}</span>
-            </div>
             <div className="grid gap-5 xl:grid-cols-2">
               {s.mode === "owned" ? <Ownership site={s} /> : <PublicBasis site={s} />}
               <StartCrawl site={s} crawls={crawls.data ?? []} />
@@ -167,7 +175,6 @@ function PublicBasis({ site }: { site: Site }) {
         <Row label="Purpose">{site.publicPurpose ? (PURPOSE[site.publicPurpose] ?? words(site.publicPurpose)) : "Not recorded"}</Row>
         <Row label="What is analysed">Only what anyone can see: pages, links, metadata, robots.txt and sitemaps, within small crawl limits.</Row>
         <Row label="Not available">Owner-only data, traffic, rankings and Search Console. Ownership steps do not apply.</Row>
-        <Row label="Data class">{site.dataClass}</Row>
         <Row label="Added">{formatDateTime(site.createdAt)}</Row>
       </dl>
     </Card>
@@ -220,11 +227,8 @@ function StartCrawl({ site, crawls }: { site: Site; crawls: Crawl[] }) {
           );
         }}
       >
-        {site.mode === "public" && pub && pub.scope !== "public_sites" && (
-          <p className="rounded-md bg-amber-wash px-3 py-2 text-[0.8125rem] text-amber-deep">
-            {publicAvailabilityText(pub) ?? "Public crawling of third-party websites is not available."}
-            {pub.scope === "local_test_sites_only" && " Only configured local test sites can be crawled in this development environment."}
-          </p>
+        {site.mode === "public" && pub && availabilityNote(pub) && (
+          <p className="rounded-md bg-amber-wash px-3 py-2 text-[0.8125rem] text-amber-deep">{availabilityNote(pub)}</p>
         )}
         <div className="grid gap-3 sm:grid-cols-3">
           <NumberField label="Page limit" value={maxPages} onChange={setMaxPages} placeholder={site.mode === "public" ? String(pub?.firstCrawlMaxPages ?? "") : "100"} />
@@ -289,8 +293,8 @@ function History({ site, crawls }: { site: Site; crawls: Crawl[] }) {
               <tr>
                 <th scope="col" className="h-9 px-2.5 ps-5 text-start font-medium">Started</th>
                 <th scope="col" className="px-2.5 text-start font-medium">Status</th>
-                <th scope="col" className="px-2.5 text-end font-medium">Pages analysed</th>
-                <th scope="col" className="px-2.5 text-end font-medium">Not read</th>
+                <th scope="col" className="px-2.5 text-end font-medium">Pages read</th>
+                <th scope="col" className="px-2.5 text-end font-medium">Failed</th>
                 <th scope="col" className="px-2.5 text-start font-medium">Coverage</th>
                 <th scope="col" className="px-2.5 pe-5 text-start font-medium">Baseline</th>
               </tr>
@@ -305,9 +309,9 @@ function History({ site, crawls }: { site: Site; crawls: Crawl[] }) {
                     {c.pagesRemovedAt && <span className="block text-xs font-normal text-ink-muted">Pages removed by retention</span>}
                   </th>
                   <td className="px-2.5 py-2.5"><CrawlStatusBadge status={c.status} /></td>
-                  <td className="px-2.5 py-2.5 text-end tabular-nums">{c.progress.pagesAnalysed === undefined ? <span className="text-ink-muted">Not recorded</span> : formatNumber(c.progress.pagesAnalysed)}</td>
-                  <td className="px-2.5 py-2.5 text-end tabular-nums">{c.progress.failed === undefined ? <span className="text-ink-muted">Not recorded</span> : formatNumber(c.progress.failed)}</td>
-                  <td className="px-2.5 py-2.5">{isActive(c.status) ? <span className="text-ink-muted">When it ends</span> : <CoverageBadge coverage={c.coverage} />}</td>
+                  <td className="px-2.5 py-2.5 text-end tabular-nums">{c.progress.pagesAnalysed === undefined ? <Dash /> : formatNumber(c.progress.pagesAnalysed)}</td>
+                  <td className="px-2.5 py-2.5 text-end tabular-nums">{c.progress.failed === undefined ? <Dash /> : formatNumber(c.progress.failed)}</td>
+                  <td className="px-2.5 py-2.5 text-ink-soft">{isActive(c.status) ? <span className="text-ink-muted">When it ends</span> : (coverageNote(c) ?? (c.coverage?.state === "complete" ? "Complete" : <Dash />))}</td>
                   <td className="px-2.5 py-2.5 pe-5">
                     {c.status === "completed" && isAdmin && !c.pagesRemovedAt ? (
                       <Button size="sm" variant="ghost" onClick={() => void pin(c)}>
@@ -431,16 +435,16 @@ export function CompareView({ siteId }: { siteId: string }) {
                         <tr key={`${item.id}-${item.change ?? item.state}`} className="border-t border-line align-top">
                           <th scope="row" className="px-2.5 py-2.5 ps-5 text-start font-medium">
                             {item.findingId ? (
-                              <TextLink href={crawlHref(siteId, data.target.id, `/issues/${item.findingId}`)}>{item.title ?? item.ruleId}</TextLink>
+                              <TextLink href={crawlHref(siteId, data.target.id, `/issues/${item.findingId}`)}>{item.title ?? words(item.ruleId.split(".").pop())}</TextLink>
                             ) : (
                               item.title ?? item.ruleId
                             )}
                           </th>
-                          <td className="max-w-md px-2.5 py-2.5 break-all">{item.url ? pathOf(item.url) : words(item.subject)}</td>
+                          <td className="max-w-md px-2.5 py-2.5 break-all">{item.url ? pathOf(item.url) : subjectText(item.subject)}</td>
                           <td className="px-2.5 py-2.5"><SeverityBadge severity={item.severity} /></td>
                           <td className="px-2.5 py-2.5 pe-5">
                             {item.change ? words(item.change) : `Gone: ${words(item.state).toLowerCase()}`}
-                            {item.changedFields.length > 0 && <span className="block text-xs text-ink-muted">Changed: {item.changedFields.join(", ")}</span>}
+                            {item.changedFields.length > 0 && <span className="block text-xs text-ink-muted">Changed: {item.changedFields.map((f) => evidenceLabel(f).toLowerCase()).join(", ")}</span>}
                             {item.reason && <span className="block text-xs text-ink-muted">{words(item.reason)}</span>}
                           </td>
                         </tr>

@@ -33,9 +33,15 @@ export function ChartCard({
     <Card className={className}>
       <CardHeader title={title} description={description}>
         {aside}
-        <Button size="sm" onClick={() => setAsTable(!asTable)}>
+        <Button
+          size="icon"
+          variant="ghost"
+          onClick={() => setAsTable(!asTable)}
+          aria-label={asTable ? `Show ${title} as a chart` : `Show ${title} as a table`}
+          title={asTable ? "Show chart" : "Show table"}
+          className="size-8 text-ink-muted"
+        >
           {asTable ? <ChartLine aria-hidden /> : <Table2 aria-hidden />}
-          {asTable ? "Show chart" : "Show table"}
         </Button>
       </CardHeader>
       <div className="px-5 pb-5">

@@ -11,6 +11,8 @@ const CRAWL_TIME = 300_000;
 test.describe.configure({ mode: "serial" });
 
 const UUID = "[0-9a-f-]{36}";
+/** The Issues tab's heading: how many fixes there are, and how many issues they cover. */
+const FIXES = /^[\d,]+ fix(es)? for [\d,]+ issues?$/;
 
 /** Accessibility rules and page width on a page showing real results, reported together at the end. */
 async function checkPage(page: Page, label: string) {
@@ -33,17 +35,19 @@ function consoleErrors(page: Page) {
 }
 
 /** The notice every report page shows while its results are preliminary. */
-const preliminary = (page: Page) => page.locator("p", { hasText: "Preliminary results." });
+const preliminary = (page: Page) => page.locator("p", { hasText: "Preliminary results" });
+/** The crawl's progress, shown while it runs. */
+const progress = (page: Page) => page.getByRole("region", { name: "Progress" });
 
 /**
  * Waits on the analysis page for the crawl to end and its final checks to replace the preliminary
  * results shown while it ran, as the page polls.
  */
 async function waitForChecks(page: Page, timeout = CRAWL_TIME) {
-  await expect(page.getByRole("heading", { name: "Findings by severity" })).toBeVisible({ timeout });
-  await expect(page.getByRole("heading", { name: "Crawl", exact: true })).toBeVisible({ timeout });
+  await expect(progress(page)).toHaveCount(0, { timeout });
   await expect(preliminary(page)).toHaveCount(0, { timeout });
-  await expect(page.getByRole("heading", { name: "What the checks covered" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Fix these first" })).toBeVisible({ timeout });
+  await expect(page.getByText("Issues found").first()).toBeVisible();
 }
 
 async function startCrawl(page: Page, pages: string, delay: string) {
@@ -72,41 +76,42 @@ test("an owned website, from adding it to comparing two crawls", async ({ page, 
   await checkPage(page, "site");
 
   await startCrawl(page, "40", "500");
-  await expect(page.getByRole("heading", { name: "Crawl in progress" })).toBeVisible();
+  await expect(progress(page)).toBeVisible();
   // While the crawl runs, the report fills in from the pages read so far, marked preliminary, and
   // updates without the page being reloaded.
   await expect(preliminary(page)).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByRole("heading", { name: "Findings by severity" })).toBeVisible();
-  await expect(page.getByText("Given when the crawl ends: a score from part of the site would mislead.")).toBeVisible();
+  await expect(page.getByText("Issues found").first()).toBeVisible();
+  await expect(page.getByText("Given when the crawl ends.")).toBeVisible();
   const firstUpdate = await preliminary(page).innerText();
   await expect(preliminary(page)).not.toHaveText(firstUpdate, { timeout: 60_000 });
   await checkPage(page, "preliminary analysis");
   await waitForChecks(page);
   const analysis = page.url();
-  // The site is served over http and has an endless archive, so the crawl is partial and has findings.
-  await expect(page.getByText(/Partial coverage/).first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Fix first" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Not covered by these checks" })).toBeVisible();
-  await expect(page.getByText("Core Web Vitals", { exact: true })).toBeVisible();
+  // The site's archive goes ever deeper, so the crawl stops at its depth limit (5) before its 40 pages.
+  await expect(page.getByText("Partial: the depth limit was reached").first()).toBeVisible();
+  await expect(page.getByText(/^Not measured by crawling: .*Core Web Vitals/)).toBeVisible();
+  // A finished report can be downloaded as a PDF.
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download PDF report" }).click();
+  expect((await download).suggestedFilename()).toMatch(/^zoiquest-shop\.test.*\.pdf$/);
   await checkPage(page, "analysis");
 
   // Recommendations, then the evidence of one finding.
-  await page.getByRole("link", { name: "Issues & recommendations" }).click();
-  await expect(page.getByRole("heading", { name: "Recommendations", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Issues", exact: true }).click();
+  await expect(page.getByRole("heading", { name: FIXES })).toBeVisible();
   await expect(page.getByText("Why it matters").first()).toBeVisible();
   // Issues on nearly every page point to one shared cause, such as the template.
-  await expect(page.getByRole("heading", { name: "Recurring causes" })).toBeVisible();
-  await expect(page.getByText("On nearly every page").first()).toBeVisible();
+  await expect(page.getByText("One fix may cover many pages").first()).toBeVisible();
   await checkPage(page, "recommendations");
-  await page.getByRole("list", { name: /^Evidence for / }).first().getByRole("link").first().click();
+  await page.getByRole("list", { name: /^Pages with: / }).first().getByRole("link").first().click();
   await expect(page).toHaveURL(new RegExp(`/issues/\\d+$`));
-  await expect(page.getByRole("heading", { name: "Evidence observed" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "About this rule" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What the crawl found" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "About this issue" })).toBeVisible();
   await checkPage(page, "evidence");
 
   // Every finding, filtered by severity, 50 at a time.
   await page.goto(`${analysis}/issues?view=findings&severity=critical`);
-  await expect(page.getByRole("heading", { name: "All findings" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Every issue" })).toBeVisible();
   // Served over http, the site has at least this critical finding.
   await expect(page.getByRole("region", { name: "Findings" })).toBeVisible();
   await checkPage(page, "findings");
@@ -121,10 +126,10 @@ test("an owned website, from adding it to comparing two crawls", async ({ page, 
   await expect(page.getByRole("heading", { name: "Links to this page" })).toBeVisible();
   await checkPage(page, "page");
 
-  // Structure: depth is an upper bound here, because coverage is partial.
+  // Structure: coverage is partial, so figures that need the whole site are left out and said so.
   await page.goto(`${analysis}/structure`);
   await expect(page.getByRole("heading", { name: "Pages by click depth" })).toBeVisible();
-  await expect(page.getByText(/depths are upper bounds/)).toBeVisible();
+  await expect(page.getByText(/The crawl did not read every page/)).toBeVisible();
   await checkPage(page, "structure");
 
   // A second crawl, then the comparison of the two.
@@ -137,7 +142,7 @@ test("an owned website, from adding it to comparing two crawls", async ({ page, 
   await expect(page.getByText(/persisting/).first()).toBeVisible();
   await checkPage(page, "comparison");
   await page.goto("/website");
-  await expect(page.getByRole("heading", { name: "Recent crawls" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your analyses" })).toBeVisible();
   await checkPage(page, "overview");
   expect(problems).toEqual([]);
 });
@@ -150,21 +155,21 @@ test("a public website, analysed without ownership", async ({ page }) => {
   await page.getByLabel(/I confirm the organization has a lawful purpose/).check();
   await page.getByRole("button", { name: "Add public analysis" }).click();
   await expect(page).toHaveURL(new RegExp(`/website/sites/${UUID}$`));
-  await expect(page.getByText("Public analysis, not owned").first()).toBeVisible();
+  await expect(page.getByText("Public site").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Ownership" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Start crawl" }).click();
   await expect(page).toHaveURL(new RegExp(`/crawls/${UUID}$`));
   await waitForChecks(page);
-  await page.getByRole("link", { name: "Issues & recommendations" }).click();
+  await page.getByRole("link", { name: "Issues", exact: true }).click();
   // The content site has thin and near-duplicate pages.
   await expect(page.getByRole("heading", { name: /^(Thin content|Near-duplicate content)$/ }).first()).toBeVisible();
   await checkPage(page, "public recommendations");
 
   // Owned sites and public analyses are listed apart.
   await page.goto("/website/sites");
-  await expect(page.getByRole("heading", { name: "Public analyses" })).toBeVisible();
-  await expect(page.getByRole("link", { name: PUBLIC })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Public websites" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /public\.test/ }).first()).toBeVisible();
   await checkPage(page, "sites");
   expect(problems).toEqual([]);
 });
@@ -180,11 +185,11 @@ const REAL_SITES = [
 const REAL_CRAWL_TIME = 840_000;
 const PLACEHOLDER = /synthetic|sample data|example brand|lorem ipsum/i;
 const REPORT_VIEWS: [string, (page: Page) => ReturnType<Page["getByRole"]>][] = [
-  ["/audit", (page) => page.getByRole("group", { name: "Show rules by result" })],
-  ["/pages", (page) => page.getByRole("heading", { name: "Page inventory" })],
+  ["/audit", (page) => page.getByRole("group", { name: "Show checks by result" })],
+  ["/pages", (page) => page.getByRole("heading", { name: "Pages read" })],
   ["/content", (page) => page.getByRole("heading", { name: /^(Main topics|Content was not evaluated)$/ })],
   ["/structure", (page) => page.getByRole("heading", { name: "Most important pages" })],
-  ["/issues", (page) => page.getByRole("heading", { name: "Recommendations", exact: true })],
+  ["/issues", (page) => page.getByRole("heading", { name: FIXES })],
   ["/history", (page) => page.getByRole("heading", { name: "Crawls", exact: true })],
 ];
 
@@ -197,16 +202,16 @@ for (const real of REAL_SITES) {
     await form.getByLabel("Website address").fill(real.address);
     await form.getByRole("combobox", { name: "Pages to read" }).click();
     await page.getByRole("option", { name: real.pages, exact: true }).click();
-    await form.getByLabel(/I confirm the organization has a lawful purpose/).check();
+    await form.getByLabel(/I have a lawful purpose for this analysis/).check();
     await form.getByRole("button", { name: "Analyze website" }).click();
     await expect(page).toHaveURL(new RegExp(`/website/sites/${UUID}/crawls/${UUID}$`));
     const report = page.url();
-    await expect(page.getByRole("heading", { name: "Crawl in progress" })).toBeVisible();
+    await expect(progress(page)).toBeVisible();
 
     // The report fills in while the crawl runs, and is final when the crawl, its checks and the analysis end.
     await waitForChecks(page, REAL_CRAWL_TIME);
-    await expect(page.getByRole("heading", { name: "HTTP answers" })).toBeVisible({ timeout: 180_000 });
-    for (const name of ["Technical health", "What the checks covered", "Indexability", "Click depth"]) {
+    await expect(page.getByRole("heading", { name: "Page status" })).toBeVisible({ timeout: 180_000 });
+    for (const name of ["Issues by category", "Indexability", "Click depth"]) {
       await expect(page.getByRole("heading", { name, exact: true }), name).toBeVisible();
     }
     // Error cards are alerts in the page's main area (Next.js announces each page in an alert of its own).
@@ -224,9 +229,9 @@ for (const real of REAL_SITES) {
 
     // The evidence of one finding, as stored from the site's own pages.
     await page.goto(`${report}/issues`);
-    await page.getByRole("list", { name: /^Evidence for / }).first().getByRole("link").first().click();
+    await page.getByRole("list", { name: /^Pages with: / }).first().getByRole("link").first().click();
     await expect(page).toHaveURL(new RegExp(`/issues/\\d+$`));
-    await expect(page.getByRole("heading", { name: "Evidence observed" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "What the crawl found" })).toBeVisible();
     await checkPage(page, `${real.address}: evidence`);
     expect(problems).toEqual([]);
   });

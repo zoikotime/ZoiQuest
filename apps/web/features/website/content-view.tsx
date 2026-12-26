@@ -8,8 +8,7 @@ export function ContentView({ siteId, crawlId }: { siteId: string; crawlId: stri
     <CrawlFrame
       siteId={siteId}
       crawlId={crawlId}
-      title="Content intelligence"
-      description="What the pages' main text is about: topics, topics without a page, titles that miss their topic, readability, and related pages to link."
+      title="Content"
     >
       {() => <ContentIntelligence siteId={siteId} crawlId={crawlId} />}
     </CrawlFrame>

@@ -150,7 +150,7 @@ class Site(Crawl):
         address = self.set_address(path, elapsed_ms=200, in_sitemap=in_sitemap)
         self.set_page(
             path,
-            extractor_version="3",
+            extractor_version="4",
             html_blob_id=1000 + address.id,
             description=description,
             description_count=1,
@@ -173,6 +173,7 @@ class Site(Crawl):
                 "insecure_resources": {"checked": 2, "items": [], "total": 0},
                 "image_links": {"total": 1, "unjudged": 0, "unnamed": [], "unnamed_total": 0},
                 "http_link": link_header(),
+                "structured_data": {"microdata": 0, "rdfa": 0, "types": []},
             },
         )
         self.images[address.id] = [Image(LOGO, "Logo", True, False)]
@@ -256,15 +257,24 @@ def render(
     navigated_to: str | None = None,
     blocked: tuple[str, ...] = (),
     status: str = "rendered",
+    reason: str = "home_page",
+    structured_data: int | None = 1,
+    rendered_structured_data: int | None = None,
 ) -> Render:
     """The home page as rendered in a browser: by default it holds what its HTML holds. words is the
-    rendered page's main-text word count; links_only, the internal links only the rendered page has."""
+    rendered page's main-text word count; links_only, the internal links only the rendered page has;
+    structured_data, its JSON-LD blocks and microdata and RDFa items (None: a render from before they
+    were counted)."""
     if status != "rendered":
-        return Render(status, "home_page", "The page did not finish loading.", None, None, None, [], 0)
+        return Render(status, reason, "The page did not finish loading.", None, None, None, [], 0)
     html = {"words": html_words, "internalLinks": 1, "externalLinks": 1, "title": HOME_TITLE,
             "description": HOME_DESCRIPTION, "canonical": ORIGIN + "/", "robots": None, "h1": HOME_TITLE,
             "headings": 2}  # fmt: skip
+    if structured_data is not None:
+        html["structuredData"] = structured_data
     after = {**html, "words": html_words if words is None else words, "internalLinks": 1 + links_only}
+    if rendered_structured_data is not None:
+        after["structuredData"] = rendered_structured_data
     comparison = {
         "raw": html,
         "rendered": after,
@@ -277,7 +287,7 @@ def render(
     }
     return Render(
         status,
-        "home_page",
+        reason,
         None,
         comparison,
         needs_javascript(comparison),
@@ -404,8 +414,18 @@ def _variant_links(site):
     site.variant_links[site.find("/de/").id] = ["http://shop.example/de/"]
 
 
+def _no_structured_data(site):
+    """No page read has JSON-LD, microdata or RDFa, and the rendered home page has none either."""
+    for address in list(site.addresses):
+        if address.id in site.pages:
+            site.set_page(address.url, signals={"json_ld": json_ld(blocks=0), "structured_data": {
+                "microdata": 0, "rdfa": 0, "types": []}})  # fmt: skip
+    site.renders = {site.find("/").id: render(structured_data=0)}
+
+
 DE = ORIGIN + "/de/"
 REPORTED = {
+    "schema.none": (_no_structured_data, "warning"),
     "canonical.missing": (_page(canonical=None, signals={"canonicals": []}), "warning"),
     "canonical.invalid": (
         _page(canonical="ftp://shop.example/de/", signals={"canonicals": ["ftp://shop.example/de/"]}),
@@ -940,6 +960,8 @@ def test_rules_about_page_content_do_not_check_pages_that_likely_need_javascript
 
 
 NOT_CHECKED = {
+    # Without the home page rendered, data that scripts add cannot be ruled out.
+    "schema.none": (_both(_no_structured_data, _context(renders={})), "home_page_not_rendered"),
     # Rules about the site or its files, which have their own subjects.
     "index.robots_unreachable": (
         _context(robots_status="not_fetched", robots_http_status=None),
@@ -1235,6 +1257,11 @@ def _http_page(site):
 
 
 FALSE_ALARMS = {
+    # Microdata on one page is structured data.
+    "schema.none": _both(
+        _no_structured_data,
+        _page(signals={"structured_data": {"microdata": 1, "rdfa": 0, "types": ["Product"]}}),
+    ),  # fmt: skip
     "canonical.missing": _no_canonical_noindex,  # a noindex page needs no canonical
     "canonical.invalid": _page(signals={"canonicals": ["https://SHOP.example:443/de/#top"]}),
     "canonical.conflicting": _page(signals={"canonicals": [DE, "https://SHOP.EXAMPLE/de/#reviews"]}),
@@ -1657,3 +1684,94 @@ def test_every_rule_tracks_every_subject_in_every_case():
         change(site)
         for ev in evaluate(site.context()):
             assert_tracked(ev, site.addresses)
+
+
+# No structured data: only when nothing has it, scripts included, and every page was looked at
+
+
+def test_structured_data_that_only_scripts_add_is_structured_data():
+    site = Site()
+    _no_structured_data(site)
+    site.renders = {site.find("/").id: render(structured_data=0, rendered_structured_data=2)}
+    ev = run("schema.none", site)
+    assert quiet(ev) and ev.passed == 1
+
+
+@pytest.mark.parametrize("home", ["rendered", "failed"])
+def test_structured_data_that_scripts_add_to_any_rendered_page_settles_it(home):
+    # Pages other than the home page are rendered too, when they seem to need JavaScript.
+    site = Site()
+    _no_structured_data(site)
+    needs = {"reason": "looks_javascript_dependent", "structured_data": 0}
+    site.renders = {
+        site.find("/").id: render(status=home, structured_data=0),
+        site.find("/de/").id: render(**needs, rendered_structured_data=1),
+        site.find("/de/?ref=nav").id: render(**needs),
+    }
+    ev = run("schema.none", site)
+    assert quiet(ev) and ev.passed == 1
+
+
+def test_no_structured_data_is_judged_when_every_page_is_rendered():
+    # The home page is then rendered because all pages are, not because it is the home page.
+    site = Site()
+    _no_structured_data(site)
+    site.renders = {
+        site.find(path).id: render(reason="all_pages", structured_data=0)
+        for path in ("/", "/de/", "/de/?ref=nav")
+    }
+    ev = run("schema.none", site)
+    assert (ev.warnings, ev.passed) == (1, 0) and ev.findings[0].evidence["homePageRendered"] is True
+
+
+def test_one_page_with_structured_data_settles_it_on_a_partial_crawl():
+    # Pages the crawl did not read cannot change it: the site has structured data.
+    site = Site(coverage="partial", coverage_reason="page_limit")
+    ev = run("schema.none", site)
+    assert quiet(ev) and ev.passed == 1 and ev.state(False) == "passed"
+
+
+def test_no_structured_data_on_a_partial_crawl_is_a_likely_issue_on_the_pages_read():
+    site = Site(coverage="partial", coverage_reason="page_limit")
+    _no_structured_data(site)
+    ev = run("schema.none", site)
+    assert (ev.errors, ev.warnings, ev.state(False)) == (0, 1, "issues")
+    assert ev.findings[0].evidence["pagesRead"] == len(site.pages)
+    assert "partial crawl" in ev.rule.limits
+
+
+def test_no_structured_data_is_said_with_what_was_looked_at():
+    site = Site()
+    _no_structured_data(site)
+    [finding] = run("schema.none", site).findings
+    pages_read = len(site.pages)
+    assert finding.subject == "site" and finding.url is None
+    assert finding.evidence == {
+        "pagesRead": pages_read,
+        "pagesWithStructuredData": 0,
+        "homePageRendered": True,
+    }
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        # A page read before microdata and RDFa were looked for may have them.
+        (lambda site: site.set_page("/de/", extractor_version="3"), "older_extractor"),
+        # A render from before structured data was counted after scripts.
+        (
+            lambda site: setattr(site, "renders", {site.find("/").id: render(structured_data=None)}),
+            "render_older",
+        ),
+        (
+            lambda site: setattr(site, "renders", {site.find("/").id: render(status="failed")}),
+            "home_page_not_rendered",
+        ),
+    ],
+)
+def test_no_structured_data_is_not_judged_without_the_evidence(change, reason):
+    site = Site()
+    _no_structured_data(site)
+    change(site)
+    ev = run("schema.none", site)
+    assert quiet(ev) and dict(ev.not_checked_reasons) == {reason: 1}

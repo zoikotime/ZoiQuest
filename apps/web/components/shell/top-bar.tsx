@@ -1,12 +1,12 @@
 "use client";
 
-import { Bell, ChevronDown, Globe, Menu } from "lucide-react";
+import { ChevronDown, Menu } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Drawer, PopoverPanel } from "@/components/ui/overlay";
 import { useOrganization } from "@/features/website/hooks";
-import { SidebarFooter, SidebarNav } from "./sidebar";
+import { SidebarNav } from "./sidebar";
 
 const navyButton = "bg-transparent text-navy-ink hover:bg-navy-raised hover:text-white";
 
@@ -31,44 +31,12 @@ export function TopBar() {
         }
       >
         <SidebarNav onNavigate={() => setMenuOpen(false)} />
-        <SidebarFooter />
       </Drawer>
       <Link href="/overview" className="rounded text-xl font-semibold tracking-tight" aria-label="ZoiQuest, go to Overview">
         ZoiQuest
       </Link>
-      <span aria-hidden className="ms-2 hidden h-5 w-px bg-navy-line lg:block" />
-      <span className="hidden text-[0.8125rem] text-navy-ink lg:block">Global Discovery Intelligence</span>
 
       <div className="ms-auto flex min-w-0 items-center gap-1 sm:gap-2">
-        <span className="max-w-36 truncate text-[0.8125rem] text-navy-ink sm:max-w-56" title={organization?.name ?? undefined}>
-          {organization ? organization.name : me.isPending ? "Loading" : "No organization"}
-        </span>
-        <PopoverPanel
-          label="Language and time zone"
-          trigger={
-            <Button variant="ghost" size="sm" className={`${navyButton} hidden sm:inline-flex`} aria-label="Language and time zone: English, UTC">
-              <Globe aria-hidden /> EN, UTC
-            </Button>
-          }
-        >
-          <p className="font-medium">English (US), UTC</p>
-          <p className="mt-1 text-[0.8125rem] text-ink-soft">
-            All dates use UTC. Other interface languages and time zones are not yet available.
-          </p>
-        </PopoverPanel>
-        <PopoverPanel
-          label="Notifications"
-          trigger={
-            <Button variant="ghost" size="icon" className={navyButton} aria-label="Notifications">
-              <Bell />
-            </Button>
-          }
-        >
-          <p className="font-medium">Notifications</p>
-          <p className="mt-1 text-[0.8125rem] text-ink-soft">
-            Not yet available.
-          </p>
-        </PopoverPanel>
         <PopoverPanel
           label="Profile"
           trigger={
@@ -81,12 +49,8 @@ export function TopBar() {
           }
         >
           <p className="font-medium">{email ?? "Not signed in"}</p>
-          <p className="text-[0.8125rem] text-ink-soft">
-            {me.data?.user.testIdentity ? "Development test identity" : me.error ? me.error.message : ""}
-          </p>
-          <p className="mt-3 border-t border-line pt-3 text-[0.8125rem] text-ink-soft">
-            Sign-in, profile and account settings are not yet available.
-          </p>
+          {organization && <p className="text-[0.8125rem] text-ink-soft">{organization.name}</p>}
+          {me.error && <p className="text-[0.8125rem] text-ink-soft">{me.error.message}</p>}
         </PopoverPanel>
       </div>
     </header>

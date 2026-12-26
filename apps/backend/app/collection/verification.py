@@ -7,7 +7,9 @@ at every redirect, no cookies), in a thread, and only the status and headers are
 
 Each other host's robots.txt is read first, through the same queue, and its rules for ZoiQuestBot
 are obeyed: a blocked address is recorded as not checked. A host's Crawl-delay is used when it is
-longer than ours. The crawled site's own images use the crawl's robots rules and delay.
+longer than ours. The crawled site's own images use the crawl's robots rules and are asked as its
+pages are (app.crawling.runner): one request at a time, each starting the crawl's delay after the
+previous one started, while other hosts are checked side by side.
 
 A host's Retry-After (with a 429) is waited for before its next request, up to the crawl's maximum,
 and a host that answers 403 or 429 several times in a row is not asked again: its remaining addresses
@@ -24,9 +26,9 @@ import logging
 import threading
 import time
 from collections.abc import Callable
-from contextlib import suppress
+from contextlib import asynccontextmanager, suppress
 from dataclasses import asdict, dataclass, field
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from urllib.parse import urlsplit
 
 from app.core.config import Settings
@@ -41,6 +43,8 @@ IMAGE = "image"
 MAX_PER_HOST = 25  # checks per other host, so one slow host cannot hold up the pass
 MAX_HOST_DELAY_SECONDS = 30.0
 MAX_DURATION_SECONDS = 15 * 60
+PROGRESS_SECONDS = 3.0  # how often the number of addresses done is reported
+KEEP_ALIVE_SECONDS = 20.0
 # As the crawler takes them (app.crawling.runner): robots.txt is often served with another type.
 ROBOTS_TYPES = ("text/plain", "text/html", "application/octet-stream", "")
 BROKEN_STATUSES = {404, 410}
@@ -139,6 +143,37 @@ def _retry_after(result: FetchResult, cap_seconds: float) -> timedelta | None:
     return timedelta(seconds=min(seconds, cap_seconds))
 
 
+def _longer_host_delay(throttler, url: str, seconds: float) -> None:
+    """Makes a host's interval longer, such as to its robots.txt Crawl-delay, from now on.
+
+    Crawlee keeps the first interval set for a host and ignores later ones, and the host's interval is
+    set before its robots.txt is read, so the longer one is written to the host's throttle state
+    (crawlee is pinned to one version, and the tests check that the Crawl-delay is kept).
+    """
+    throttler.set_crawl_delay(url, seconds)
+    state = throttler._get_domain_state(url)
+    wanted = timedelta(seconds=seconds)
+    if state is not None and (state.crawl_delay is None or state.crawl_delay < wanted):
+        state.crawl_delay = wanted
+        # The robots.txt request was just made: the next request waits the whole interval.
+        state.apply_crawl_delay(datetime.now(UTC))
+
+
+def _hold_host(throttler, url: str) -> None:
+    """Gives the host no other request while this one is under way (Crawlee spaces a host's requests
+    from their start, so a slow answer would otherwise overlap the next request)."""
+    state = throttler._get_domain_state(url)
+    if state is not None:
+        state.crawl_delay_until = datetime.now(UTC) + timedelta(hours=1)
+
+
+def _release_host(throttler, url: str) -> None:
+    """The host may be given its next request now."""
+    state = throttler._get_domain_state(url)
+    if state is not None:
+        state.crawl_delay_until = datetime.now(UTC)
+
+
 async def _close_queues(throttler) -> None:
     """Crawlee keeps request queues for the whole process, found again by name and storage class,
     not per run. A queue left open would be reused by the next pass in this worker with this pass's
@@ -159,17 +194,25 @@ class Verifier:
         site_rules: robots.RobotsRules,
         site_delay_seconds: float,
         keep_alive: Callable[[], None] | None = None,
+        progress: Callable[[int], None] | None = None,
     ) -> None:
         self.s = settings
         self.fetcher = fetcher
         self.site_origin = site_origin.lower()
+        self.site_host = urlsplit(self.site_origin).hostname or ""
         self.site_rules = site_rules
         self.site_delay = site_delay_seconds
         self.keep_alive = keep_alive
+        self.progress = progress
         self._local = threading.local()
         self._clients: list = []
         self._lock = threading.Lock()
         self._stopped: BaseException | None = None
+
+    def _is_site_host(self, url: str) -> bool:
+        """An address on the crawled site's host, whatever its scheme or port (Crawlee spaces requests
+        by host name)."""
+        return (urlsplit(url).hostname or "") == self.site_host
 
     # Requests (in worker threads)
 
@@ -318,8 +361,11 @@ class Verifier:
         )
         base_delay = self.s.verify_host_delay_ms / 1000
         for host in hosts:
-            delay = self.site_delay if f"://{host}" in self.site_origin else base_delay
-            throttler.set_crawl_delay(f"https://{host}/", max(delay, base_delay))
+            # The site's own host: the crawl's delay, which already respects its robots.txt
+            # Crawl-delay (one request at a time, below). Other hosts: ours, or their Crawl-delay
+            # once read (below).
+            delay = self.site_delay if host == self.site_host else base_delay
+            throttler.set_crawl_delay(f"https://{host}/", delay)
 
         crawler = BasicCrawler(
             request_manager=throttler,
@@ -332,7 +378,10 @@ class Verifier:
                 desired_concurrency=min(4, self.s.verify_concurrency),
             ),
             max_request_retries=2,
-            request_handler_timeout=timedelta(seconds=self.s.verify_timeout_seconds * 2 + 10),
+            # A check of the site's own host also waits out the crawl's delay (one_at_a_time, below).
+            request_handler_timeout=timedelta(
+                seconds=self.s.verify_timeout_seconds * 2 + 10 + self.site_delay
+            ),
             configure_logging=False,
             use_session_pool=False,
             retry_on_blocked=False,
@@ -340,12 +389,34 @@ class Verifier:
         )
         targets_by_key = {(t.kind, t.url): t for t in targets}
 
+        @asynccontextmanager
+        async def one_at_a_time(url: str):
+            """A request to the crawled site's host is the only one under way there, and the next
+            starts the crawl's delay after it started, as its pages do. The slot waits out the rest
+            of the delay itself: Crawlee would look at the host again only at its next round, up to
+            half a second later."""
+            if not self._is_site_host(url):
+                yield
+                return
+            _hold_host(throttler, url)
+            started = time.monotonic()
+            try:
+                yield
+            finally:
+                try:
+                    rest = self.site_delay - (time.monotonic() - started)
+                    if rest > 0:
+                        await asyncio.sleep(rest)
+                finally:
+                    _release_host(throttler, url)
+
         @crawler.router.default_handler
         async def handle(context) -> None:
             request = context.request
             if request.label == "robots":
                 origin = request.user_data["origin"]
-                result = await asyncio.to_thread(self._robots, origin)
+                async with one_at_a_time(origin + "/robots.txt"):
+                    result = await asyncio.to_thread(self._robots, origin)
                 status = result.status_code or 0
                 items = by_origin.get(origin, [])
                 if result.ok:
@@ -375,7 +446,7 @@ class Verifier:
                                 "The site's robots.txt asks for a longer delay than the checks allow.",
                             )
                         return
-                    throttler.set_crawl_delay(origin + "/", max(rules.crawl_delay, base_delay))
+                    _longer_host_delay(throttler, origin + "/", max(rules.crawl_delay, base_delay))
                 allowed = []
                 for target in items:
                     parts = urlsplit(target.url)
@@ -397,7 +468,8 @@ class Verifier:
             if count.count >= count.limit:
                 record(target, "not_checked", HOST_REFUSED, HOST_REFUSED_MESSAGE)
                 return
-            result = await asyncio.to_thread(self._check, target.url)
+            async with one_at_a_time(target.url):
+                result = await asyncio.to_thread(self._check, target.url)
             count.answer(result.status_code)
             if is_temporary(result):
                 if result.status_code == 429:
@@ -429,10 +501,17 @@ class Verifier:
                 )
 
         async def beat() -> None:
+            alive_at = time.monotonic()
             while True:
-                await asyncio.sleep(20)
-                if self.keep_alive is None:
+                await asyncio.sleep(PROGRESS_SECONDS)
+                if self.progress is not None:
+                    try:
+                        self.progress(len(results))
+                    except Exception:  # progress is shown to people, never a reason to stop
+                        log.warning("The progress of the link and image checks was not saved", exc_info=True)
+                if self.keep_alive is None or time.monotonic() - alive_at < KEEP_ALIVE_SECONDS:
                     continue
+                alive_at = time.monotonic()
                 try:
                     self.keep_alive()
                 except BaseException as exc:  # cancelled, or the lease was lost

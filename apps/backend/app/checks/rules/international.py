@@ -227,9 +227,10 @@ def lang_mismatch(context: CrawlContext, ev: Evaluation) -> None:
 # Across pages: the alternate pages each page names
 
 ACROSS_LIMITS = (
-    "Alternates come from the page's hreflang tags and, from extractor version 3, its HTTP Link "
-    "header. An alternate outside the site, or one the crawl did not reach, is not checked. hreflang in "
-    "sitemaps is not read. Addresses are compared in the crawler's normal form."
+    "Alternates come from the page's hreflang tags and its HTTP Link header (only the tags, on pages "
+    "read before ZoiQuest recorded the header). An alternate outside the site, or one the crawl did not "
+    "reach, is not checked. hreflang in sitemaps is not read. Addresses are compared in the crawler's "
+    "normal form."
 )
 
 
@@ -278,9 +279,9 @@ def _judge_alternates(
     detection="The page names another crawled page as an hreflang alternate, and that page's hreflang "
     "tags and HTTP Link header do not name it back.",
     fix="Add the missing hreflang entries so every page in the set names every other one.",
-    limits="An alternate read by an older extractor version may name the page back in its HTTP header, "
-    "which was not recorded; if its tags do not, it is not checked. Alternates that redirect or answer "
-    "with an error have their own rules. " + ACROSS_LIMITS,
+    limits="An alternate read before ZoiQuest recorded the HTTP Link header may name the page back "
+    "there; if its tags do not, it is not checked. Alternates that redirect or answer with an error have "
+    "their own rules. " + ACROSS_LIMITS,
 )
 def missing_return(context: CrawlContext, ev: Evaluation) -> None:
     for address, found in _with_alternates(context, ev):

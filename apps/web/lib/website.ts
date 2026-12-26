@@ -2,6 +2,7 @@
  * Website Intelligence: the shapes the ZoiQuest API returns, and the words the console shows for its
  * codes. Every figure comes from the API; a value the API leaves null is shown as missing, never 0.
  */
+import { formatCount, formatNumber } from "@/lib/format";
 
 export type Mode = "owned" | "public";
 export type Severity = "critical" | "high" | "medium" | "low";
@@ -140,7 +141,16 @@ export interface Availability {
 export interface WebsiteOverview {
   totals: { owned: number; ownedAuthorized: number; public: number; crawlsActive: number; critical: number; high: number };
   sites: SiteOverview[];
-  recent: { crawlId: string; siteId: string; origin: string; mode: Mode; status: string; createdAt: string; finishedAt: string | null }[];
+  recent: {
+    crawlId: string;
+    siteId: string;
+    origin: string;
+    mode: Mode;
+    status: string;
+    createdAt: string;
+    startedAt: string | null;
+    finishedAt: string | null;
+  }[];
   publicAnalysis: Availability;
 }
 
@@ -165,8 +175,9 @@ export interface PublicAvailability extends Availability {
 
 export interface RuleResult {
   ruleId: string;
-  title: string;
-  group: string;
+  /** Null, with the group, for a check no longer in the rule set. */
+  title: string | null;
+  group: string | null;
   severity: Severity;
   siteWide: boolean;
   state: string;
@@ -180,6 +191,26 @@ export interface RuleResult {
   notCheckedReasons: Record<string, number>;
   notApplicableReasons: Record<string, number>;
   note: string | null;
+}
+
+/** How one kind of address the pages point to was checked: found = requested + not requested. */
+export interface LinkCheckKind {
+  kind: "external_link" | "image";
+  found: number;
+  requested: number;
+  ok: number;
+  redirected: number;
+  broken: number;
+  notVerifiable: number;
+  notVerifiableReasons: Record<string, number>;
+  notRequested: number;
+  notRequestedReasons: Record<string, number>;
+}
+
+export interface LinkChecks {
+  /** completed, running or failed, or null when the checks were not made. */
+  status: string | null;
+  kinds: LinkCheckKind[];
 }
 
 export interface Checks {
@@ -201,6 +232,7 @@ export interface Checks {
     live?: Live | null;
   } | null;
   rules: RuleResult[];
+  linkChecks: LinkChecks;
 }
 
 export interface Score {
@@ -214,10 +246,21 @@ export interface Score {
   coverage: string | null;
   judgedShare: number | null;
   rulesCounted: number;
+  rulesWithIssues: number;
   rulesLeftOut: Record<string, number>;
   groups: { group: string; value: number | null; rules: number }[];
   topDeductions: { ruleId: string; severity: Severity; passShare: number; points: number }[];
   unavailable: { area: string; needs: string }[];
+}
+
+/** One finding a recommendation names. A group's finding names its pages (up to ten) and what they share. */
+export interface Example {
+  findingId: number;
+  url: string | null;
+  subject: string;
+  pages?: string[] | null;
+  pagesTotal?: number | null;
+  shared?: { field: string; value: string } | null;
 }
 
 export interface Recommendation {
@@ -237,7 +280,7 @@ export interface Recommendation {
   how: string;
   detection: string;
   limits: string;
-  examples: { findingId: number; url: string | null; subject: string }[];
+  examples: Example[];
   /** Recurring causes behind the rule's findings: where one fix may cover many pages. */
   causes?: Pattern[];
 }
@@ -380,6 +423,8 @@ export interface StructureSummary {
     deeperThanLimit: number | null;
     notLinked: number | null;
     unknown: number;
+    /** On a partial crawl, the depth up to which depths are exact; null when every one is. */
+    exactUpTo?: number | null;
   };
   links: { internalFollowed: number; internalNofollow: number; external: number; pagesWithLinksCutOff: number };
   inbound: { pagesWithoutFollowedInbound: number | null; pagesWithOneFollowedInbound: number | null };
@@ -646,6 +691,15 @@ export function publicAvailabilityText(availability: Availability) {
   return "Public analysis of third-party websites is switched off until the legal review is complete.";
 }
 
+/** What limits public analysis here, in words, or null when any public website can be analysed. */
+export function availabilityNote(availability: Availability) {
+  if (availability.scope === "local_test_sites_only") return "Only the configured local test sites can be analysed on this setup.";
+  if (!availability.enabled || availability.scope === "none") {
+    return publicAvailabilityText(availability) ?? "Analysis of public websites is not available.";
+  }
+  return null;
+}
+
 export const PURPOSE: Record<string, string> = {
   competitor_research: "Competitor research",
   client_or_prospect_audit: "Client or prospect audit",
@@ -707,10 +761,206 @@ export function pathOf(url: string | null | undefined) {
 export function depthText(page: Pick<StructurePage, "clickDepth" | "depthStatus">) {
   if (page.depthStatus === "not_linked") return "Not linked";
   if (page.clickDepth === null) return "Unknown";
+  if (page.clickDepth === 0) return "Home page";
   return page.depthStatus === "at_most" ? `At most ${page.clickDepth}` : String(page.clickDepth);
 }
 
+export const clicksText = (clicks: number) => formatCount(clicks, "clicks");
+
+/**
+ * Whether a depth shown is exact: always on a complete crawl, and up to exactUpTo on a partial one
+ * (every depth when it is null). An analysis from before that was recorded gives upper bounds only.
+ */
+export function depthIsExact(depth: number, certain: boolean, exactUpTo: number | null | undefined) {
+  if (certain) return true;
+  if (exactUpTo === undefined) return false;
+  return exactUpTo === null || depth <= exactUpTo;
+}
+
+/** Said under depths when one shown may be too high, in the PDF report's words. */
+export function depthNote(certain: boolean, exactUpTo: number | null | undefined, deepest: number | null) {
+  if (deepest === null || depthIsExact(deepest, certain, exactUpTo)) return null;
+  if (exactUpTo === undefined || exactUpTo === null) return "On a partial crawl, a page may be closer than shown.";
+  return `Depths up to ${clicksText(exactUpTo)} are exact; a page shown deeper may be closer, because some pages were not read.`;
+}
+
 export const isActive = (status: string) => ["queued", "running", "paused", "cancelling"].includes(status);
+
+// The report in words. The same definitions and texts as the PDF report (app/reports/pdf.py).
+
+/** What each result of a check means, in the order the lists show them. */
+export const CHECK_STATE: Record<string, { label: string; text: string }> = {
+  issues: { label: "Issues found", text: "the check found at least one issue." },
+  incomplete: { label: "Incomplete", text: "nothing was found where the check could look, but some addresses could not be checked and may have issues." },
+  passed: { label: "Passed", text: "everything the check applies to was checked, and nothing was found." },
+  not_checked: {
+    label: "Not checked",
+    text: "nothing could be judged, for example because the pages it needs were not read, or it needs every page of the site.",
+  },
+  not_applicable: { label: "Not applicable", text: "the pages read had nothing for the check to judge, for example no redirects." },
+};
+
+/** Why an address could not be judged, or had nothing to judge. Other codes read as they are. */
+const CHECK_REASON: Record<string, string> = {
+  not_crawled: "not read",
+  blocked_by_robots: "blocked by robots.txt",
+  tdm_reserved: "text and data mining rights reserved",
+  fetch_failed: "could not be fetched",
+  extraction_failed: "could not be read",
+  not_stored: "copy not stored",
+  pages_removed: "stored copies removed",
+  refused_by_policy: "refused by the address safety rules",
+  older_extractor: "read before this was recorded",
+  not_recorded: "not recorded by this crawl",
+  coverage_incomplete: "needs every page of the site",
+  javascript_likely: "content needs JavaScript",
+  home_page_not_rendered: "home page not rendered in a browser",
+  render_older: "rendered before this was recorded",
+  not_all_verified: "some of its links or images were not checked",
+  links_not_checked: "links and images were not checked",
+  rate_limited: "the site limited requests",
+  links_truncated: "some links were cut off",
+  images_truncated: "some images were cut off",
+  redirect: "redirects",
+  http_error: "answered with an error",
+  excluded: "left out of the crawl",
+  not_html: "not web pages",
+  no_canonical: "no canonical tag",
+  no_hreflang: "no hreflang",
+  no_external_links: "no links to other sites",
+  no_images: "no images",
+  not_in_sitemap: "not in the sitemap",
+};
+
+function reasonList(reasons: Record<string, number>) {
+  const entries = Object.entries(reasons).sort((a, b) => b[1] - a[1]);
+  const text = (code: string) => CHECK_REASON[code] ?? words(code).toLowerCase();
+  if (entries.length === 1) return text(entries[0][0]);
+  return entries.map(([code, n]) => `${text(code)} (${formatNumber(n)})`).join(", ");
+}
+
+/** What a check had nothing to judge on, and what it could not check, with why. Null when neither. */
+export function checkDetail(r: RuleResult): string | null {
+  const parts: string[] = [];
+  const judged = r.passed + r.errors + r.warnings;
+  if (judged === 0 && r.notApplicable > 0 && r.state !== "not_checked") parts.push(`Nothing to judge: ${reasonList(r.notApplicableReasons)}`);
+  if (r.notChecked > 0) parts.push(`${formatNumber(r.notChecked)} not checked: ${reasonList(r.notCheckedReasons)}`);
+  return parts.length ? parts.join(" · ") : null;
+}
+
+/** Issues by category: findings, as the total of issues found counts them, so a group of pages sharing
+ *  one title is one issue. A check no longer used counts under other checks. */
+export function issuesByCategory(rules: Pick<RuleResult, "group" | "findings">[]) {
+  const totals = new Map<string, number>();
+  for (const rule of rules) {
+    if (rule.findings === 0) continue;
+    const label = rule.group ? (GROUP_LABEL[rule.group] ?? words(rule.group)) : "Other checks";
+    totals.set(label, (totals.get(label) ?? 0) + rule.findings);
+  }
+  return [...totals.entries()].sort((a, b) => b[1] - a[1]).map(([label, value]) => ({ label, value }));
+}
+
+export const LINK_KIND: Record<LinkCheckKind["kind"], string> = { external_link: "Links to other sites", image: "Images" };
+
+const NOT_REQUESTED: Record<string, string> = {
+  robots: "disallowed by robots.txt",
+  robots_unreachable: "robots.txt could not be read",
+  host_limit: "over the limit of 25 per site",
+  crawl_delay: "the site asks for a longer delay than the checks allow",
+  refused_by_policy: "refused by the address safety rules",
+  host_refused: "the site kept refusing requests",
+  time_limit: "the checks reached their time limit",
+  not_reached: "the checks stopped before them",
+  over_limit: "over the crawl's limit of checks",
+};
+const NOT_VERIFIED: Record<string, string> = { timeout: "timed out", network_error: "network error", check_failed: "check failed" };
+
+const answered = (reason: string) => (/^http_\d+$/.test(reason) ? `answered ${reason.slice(5)}` : (NOT_VERIFIED[reason] ?? words(reason).toLowerCase()));
+
+/** Why addresses were not requested, and why answers could not be verified. Null when there are none. */
+export function linkCheckReasons(kind: LinkCheckKind) {
+  const list = (reasons: Record<string, number>, text: (code: string) => string) =>
+    Object.entries(reasons).map(([code, n]) => `${formatNumber(n)} ${text(code)}`).join(", ") || null;
+  return {
+    notRequested: list(kind.notRequestedReasons, (code) => NOT_REQUESTED[code] ?? words(code).toLowerCase()),
+    notVerifiable: list(kind.notVerifiableReasons, answered),
+  };
+}
+
+/** The score is provisional until its weights are approved, and says so wherever it is shown. */
+export const scoreTitle = (state: Score["state"]) => (state === "provisional" ? "Health score (provisional)" : "Health score");
+export const scoreOutOf = (state: Score["state"]) => (state === "provisional" ? "/ 100, provisional" : "/ 100");
+
+/** The checks the score counts that found issues, and those that lowered it most, by their titles. */
+export function scoreNotes(score: Score, titles: Map<string, string | null>) {
+  const lowered = score.topDeductions
+    .filter((d) => titles.get(d.ruleId))
+    .slice(0, 3)
+    .map((d) => `${titles.get(d.ruleId)} (${d.severity})`);
+  return {
+    counted: `${formatNumber(score.rulesWithIssues)} of ${formatNumber(score.rulesCounted)} scored checks found issues.`,
+    lowered: score.value !== null && lowered.length ? `Lowered most by: ${lowered.join(", ")}.` : null,
+  };
+}
+
+/** The pages a group finding names, in words: "5 pages share the title “Rooms”". Null for one page. */
+export function groupText(example: Example) {
+  if (!example.pages?.length) return null;
+  const pages = formatCount(example.pagesTotal ?? example.pages.length, "pages");
+  return example.shared ? `${pages} share the ${example.shared.field} “${example.shared.value}”` : pages;
+}
+
+/** What a finding with no address of its own is about. */
+export const subjectText = (subject: string) => (subject === "site" ? "Whole site" : words(subject));
+
+/** How many fixes there are and how many issues they cover: one fix covers every issue its check found. */
+export function fixesText(recommendations: Pick<Recommendation, "findings">[]) {
+  const fixes = recommendations.length;
+  if (fixes === 0) return "What to fix";
+  const issues = recommendations.reduce((sum, r) => sum + r.findings, 0);
+  return `${formatNumber(fixes)} ${fixes === 1 ? "fix" : "fixes"} for ${formatCount(issues, "issues")}`;
+}
+
+/** How many of a group's pages the example does not name. */
+export const morePages = (example: Example) => Math.max(0, (example.pagesTotal ?? 0) - (example.pages?.length ?? 0));
+
+/** The site's leading topics: the most relevant ones, listed by the pages that use them. */
+export function topTopics<T extends { pages: number; weight: number }>(topics: T[], count: number): T[] {
+  return [...topics.slice(0, count)].sort((a, b) => b.pages - a.pages);
+}
+
+const INTERNAL_KEY = /^id$|_ids?$|Ids?$|^extractor_?version$|^extractorVersion$/;
+
+/** Evidence as people read it: record numbers and versions left out, at every level. The stored
+ *  evidence itself is untouched, for the technical details. */
+export function userEvidence<T>(value: T): T {
+  if (Array.isArray(value)) return value.map((item) => userEvidence(item)) as T;
+  if (value === null || typeof value !== "object") return value;
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>)
+      .filter(([key]) => !INTERNAL_KEY.test(key))
+      .map(([key, item]) => [key, userEvidence(item)]),
+  ) as T;
+}
+
+const UNIT: Record<string, string> = { kb: "KB", mb: "MB", ms: "ms", px: "px" };
+
+/** A stored value's name in plain words: "finalUrl" is "Final address", "sizeKb" is "Size (KB)". */
+export function evidenceLabel(key: string) {
+  const parts = key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/_/g, " ").toLowerCase().split(" ");
+  const unit = parts.length > 1 ? UNIT[parts[parts.length - 1]] : undefined;
+  if (unit) parts.pop();
+  const text = parts
+    .join(" ")
+    .replace(/\burls\b/g, "addresses")
+    .replace(/\burl\b/g, "address")
+    .replace(/\bchars\b/g, "characters")
+    .replace(/\bjson ld\b/g, "JSON-LD")
+    .replace(/\bhttps?\b/g, (word) => word.toUpperCase())
+    .replace(/\bhtml\b/g, "HTML")
+    .replace(/\bh([1-6])\b/g, "H$1");
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}${unit ? ` (${unit})` : ""}`;
+}
 
 // The crawl's analysis (GET /crawls/{id}/analysis): distributions, link importance, content and
 // opportunities. Figures that could not be computed are null, never 0.
@@ -745,7 +995,7 @@ export interface LinkItem extends PageRef {
   inbound: number;
   outbound: number;
   depth: number | null;
-  depthStatus: string;
+  depthStatus: StructurePage["depthStatus"];
   indexable: boolean;
 }
 
@@ -844,7 +1094,7 @@ export interface AnalysedPage {
   httpStatus: number | null;
   indexability: string | null;
   depth: number | null;
-  depthStatus: string;
+  depthStatus: StructurePage["depthStatus"];
   inbound: number;
   outbound: number;
   linkScore: number | null;
@@ -908,3 +1158,12 @@ export const CRAWL_PHASE: Record<string, string> = {
   crawling: "Reading pages",
   verifying: "Checking external links and images",
 };
+
+/** How much of a progress step's bar is drawn: none before the step starts, all once it is done, and
+ * its share while under way; a step under way with nothing measured yet shows a pulsing quarter. */
+export function stageBar(state: "waiting" | "active" | "done", share: number): { width: string; pulse: boolean } {
+  if (state === "done") return { width: "100%", pulse: false };
+  if (state === "waiting") return { width: "0%", pulse: false };
+  if (share > 0) return { width: `${Math.round(Math.max(4, Math.min(1, share) * 100))}%`, pulse: false };
+  return { width: "25%", pulse: true };
+}

@@ -60,6 +60,11 @@ FETCH_FAILED_REASON = "fetch_failed"
 EXTRACTION_FAILED = "extraction_failed"
 NOT_STORED = "not_stored"
 PAGES_REMOVED = "pages_removed"
+# Not checked because there was no page to look at: it was not read, or its stored copy is gone.
+PAGE_NOT_READ = (
+    NOT_CRAWLED, BLOCKED_BY_ROBOTS, TDM_RESERVED, FETCH_FAILED_REASON, EXTRACTION_FAILED, NOT_STORED,
+    PAGES_REMOVED,
+)  # fmt: skip
 JAVASCRIPT_LIKELY = "javascript_likely"
 REFUSED_BY_POLICY = "refused_by_policy"
 # The page was read by an earlier extractor version that did not record what the rule needs.
@@ -277,6 +282,9 @@ class CrawlContext:
     click_depths_loaded: object | None = None
     # Main text of each read page (app.checks.content_text). Loaded on first use; tests may set it.
     main_texts_loaded: dict | None = None
+    # Their joined text, kept when main_texts() reads them, so an analysis after the rules on the
+    # same context (a live update) reads no page again.
+    main_joined_loaded: dict[int, str] | None = None
     # JavaScript rendering (app.collection.rendering): the crawl's mode (None before rendering
     # existed) and its renders by crawl_url_id; the link and image checks' summary and results.
     render_mode: str | None = None
@@ -360,7 +368,9 @@ class CrawlContext:
         if self.main_texts_loaded is None:
             from app.checks.content_text import load_texts
 
-            self.main_texts_loaded = load_texts(self)
+            joined: dict[int, str] = {}
+            self.main_texts_loaded = load_texts(self, keep=joined.__setitem__)
+            self.main_joined_loaded = joined
         return self.main_texts_loaded
 
     def _load_robots_copy(self) -> RobotsCopy:

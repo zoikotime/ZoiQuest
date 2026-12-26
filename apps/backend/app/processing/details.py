@@ -278,6 +278,41 @@ def _has(element, attribute: str) -> bool:
     return bool((element.get(attribute) or "").strip())
 
 
+# Structured data other than JSON-LD
+
+
+def structured_data_empty() -> dict:
+    return {"microdata": 0, "rdfa": 0, "types": []}
+
+
+def _type_name(value: str) -> str:
+    """schema.org/Product, schema:Product or Product: the type's own name."""
+    return value.rstrip("/").rsplit("/", 1)[-1].rsplit(":", 1)[-1]
+
+
+def structured_data(doc) -> dict:
+    """Microdata and RDFa items: the top-level ones (an item that is another item's property is part
+    of it), and their types, in order without repeats. Only whether they are there and of what types
+    is read; their properties are not validated. Open Graph tags are not RDFa items: they have no
+    typeof."""
+    found = structured_data_empty()
+    types: list[str] = found["types"]
+
+    def add(values: str | None) -> None:
+        for value in (values or "").split():
+            name = _type_name(value)
+            if name and name not in types and len(types) < 20:
+                types.append(name)
+
+    for item in doc.xpath("//*[@itemscope and not(@itemprop)]"):
+        found["microdata"] += 1
+        add(item.get("itemtype"))
+    for item in doc.xpath("//*[@typeof and not(ancestor::*[@typeof])]"):
+        found["rdfa"] += 1
+        add(item.get("typeof"))
+    return found
+
+
 def image_links_empty() -> dict:
     return {"total": 0, "unjudged": 0, "unnamed": [], "unnamed_total": 0}
 

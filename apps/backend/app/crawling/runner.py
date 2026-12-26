@@ -41,7 +41,7 @@ from typing import NoReturn
 from urllib.parse import urljoin
 
 import httpx
-from sqlalchemy import String, any_, cast, delete, exists, func, literal, or_, select, update
+from sqlalchemy import String, any_, cast, delete, event, exists, func, literal, or_, select, update
 from sqlalchemy.dialects.postgresql import ARRAY, insert
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
@@ -231,6 +231,22 @@ class _Job:
         self.site_needs_js = bool(summary.get("siteNeedsJavaScript"))
         self.rendered = int(summary.get("pagesRendered", 0))
         self.last_snapshot_id: int | None = None
+        # The addresses this crawl has recorded (their url_hash), read from the table on first use
+        # and kept current, so a link to one of them costs no statement: most links of a page lead
+        # to addresses already recorded (its menus). Read again after any rollback, which can undo
+        # recorded addresses.
+        self._recorded_hashes: set[str] | None = None
+        event.listen(session, "after_soft_rollback", self._forget_recorded)
+
+    def _forget_recorded(self, session: Session, previous_transaction) -> None:
+        self._recorded_hashes = None
+
+    def _recorded(self) -> set[str]:
+        if self._recorded_hashes is None:
+            self._recorded_hashes = set(
+                self.session.scalars(select(CrawlUrl.url_hash).where(CrawlUrl.crawl_id == self.crawl.id))
+            )
+        return self._recorded_hashes
 
     # Main sequence
 
@@ -370,10 +386,13 @@ class _Job:
 
     def _request(self, url: str, scope: ScopeCheck, **options) -> FetchResult:
         self._wait_turn()
+        # One request at a time, each starting the delay after the previous one started, as a
+        # robots.txt Crawl-delay is usually read: the time the site takes to answer counts towards it.
+        started = self.r.clock()
         try:
             return self.r.fetcher.fetch(url, scope, client=self.client, **options)
         finally:
-            self.next_request_at = self.r.clock() + self.delay
+            self.next_request_at = started + self.delay
 
     def _exact_origin(self, target: Target) -> str | None:
         return None if target.origin == self.site.origin else OUTSIDE_SITE
@@ -727,25 +746,33 @@ class _Job:
             self.crawl.discovery_limited = True
             return 0
         key, digest = url_key(target)
-        inserted = self.session.execute(
-            insert(CrawlUrl)
-            .values(
-                crawl_id=self.crawl.id,
-                organization_id=self.crawl.organization_id,
-                url=key,
-                url_hash=digest,
-                depth=depth,
-                link_depth=link_depth,
-                source=source,
-                discovered_from_id=parent,
-                status=status,
-                reason=skip,
-                message=message,
-                http_status=http_status,
-            )
-            .on_conflict_do_nothing(index_elements=["crawl_id", "url_hash"])
-            .returning(CrawlUrl.id)
-        ).first()
+        recorded = self._recorded()
+        if digest in recorded:
+            return 0  # already recorded: the insert would change nothing
+        # The crawl's count is written with the next statement outside this block (once per page
+        # or sitemap), not before every address: an autoflush here rewrote the crawl's row once for
+        # each address recorded, thousands of times for a large sitemap.
+        with self.session.no_autoflush:
+            inserted = self.session.execute(
+                insert(CrawlUrl)
+                .values(
+                    crawl_id=self.crawl.id,
+                    organization_id=self.crawl.organization_id,
+                    url=key,
+                    url_hash=digest,
+                    depth=depth,
+                    link_depth=link_depth,
+                    source=source,
+                    discovered_from_id=parent,
+                    status=status,
+                    reason=skip,
+                    message=message,
+                    http_status=http_status,
+                )
+                .on_conflict_do_nothing(index_elements=["crawl_id", "url_hash"])
+                .returning(CrawlUrl.id)
+            ).first()
+        recorded.add(digest)  # inserted now, or recorded before this job
         if inserted is None:
             return 0
         self.crawl.discovered += 1
@@ -1095,8 +1122,18 @@ class _Job:
             self.session.commit()
             return
         verifier = verification.Verifier(
-            self.s, self.r.fetcher, self.site.origin, self.rules, self.delay, keep_alive=self._heartbeat
+            self.s,
+            self.r.fetcher,
+            self.site.origin,
+            self.rules,
+            # The site's own images are asked as its pages are: the crawl's delay, which includes
+            # its Crawl-delay and any slowing down its answers asked for.
+            self.delay,
+            keep_alive=self._heartbeat,
+            progress=self._verify_progress,
         )
+        # The first check of the site's own images comes no sooner than its next page would have.
+        self._wait_turn()
         try:
             run = verifier.run(targets)
         except (CrawlStopped, CrawlPaused, LeaseLost):
@@ -1140,6 +1177,14 @@ class _Job:
         if rows:
             self.session.execute(insert(LinkCheck), rows)
         self.crawl.verification = {"status": "completed", **run.summary}
+        self.session.commit()
+
+    def _verify_progress(self, checked: int) -> None:
+        """Saves how many addresses the link and image checks have done, for the progress shown."""
+        current = self.crawl.verification or {}
+        if current.get("status") != "running" or current.get("checked") == checked:
+            return
+        self.crawl.verification = {**current, "checked": checked}
         self.session.commit()
 
     def _verify_targets(self) -> list[verification.VerifyTarget]:
@@ -1467,6 +1512,8 @@ class _Job:
             self.session.add(existing)
             self.session.flush()
             self.crawl.discovered += 1
+            if self._recorded_hashes is not None:
+                self._recorded_hashes.add(digest)
         elif row.link_depth is not None and (
             existing.link_depth is None or existing.link_depth > row.link_depth
         ):
@@ -1679,6 +1726,7 @@ def page_facts(
         "heading_order": page.heading_order,
         "insecure_resources": page.insecure_resources,
         "image_links": page.image_links,
+        "structured_data": page.structured_data,
         # The Link header's address is resolved against the page's address, never <base href>.
         "http_link": details.link_header(headers.get("link"), page.url) if link_header_known else None,
         "problems": page.problems,

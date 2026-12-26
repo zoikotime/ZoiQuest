@@ -1,4 +1,4 @@
-"""Structured data (JSON-LD) rules.
+"""Structured data rules: JSON-LD is validated, and whether the site has any structured data at all.
 
 From extractor version 3 each page records its blocks apart: valid, invalid (empty, or not JSON)
 and too large to read (over 1,000,000 characters, never judged as invalid), and for each item its
@@ -9,15 +9,20 @@ too large to read. Such a block cannot exist in a page whose HTML is at most 1,0
 character is at least one byte), so there that count is exact; on larger pages the rule is not
 checked. Rules that need the items do not check those pages.
 
-Microdata and RDFa are not read.
+From extractor version 4 each page also records its microdata and RDFa items and their types, so
+schema.none can tell a site without structured data from one using those formats. Their properties
+are not validated.
 """
 
-from app.checks.context import CrawlContext
-from app.checks.engine import Evaluation, page_finding, rule, sample
+from app.checks.context import OLDER_EXTRACTOR, CrawlContext
+from app.checks.engine import Evaluation, page_finding, rule, sample, site_finding
 from app.checks.rules.common import pages, version_3
 from app.processing.html import JSON_LD_MAX_CHARS
 
-MICRODATA = "Microdata and RDFa are not read."
+MICRODATA = "Microdata and RDFa are not validated."
+READ_BEFORE = "Pages read before ZoiQuest recorded this are not checked. "
+NOT_RENDERED = "home_page_not_rendered"
+RENDER_OLDER = "render_older"
 
 # ZoiQuest's list of properties usually expected on common types. Each entry is satisfied by any
 # one of its properties. It is not a search engine's eligibility test.
@@ -56,8 +61,8 @@ def _with_blocks(context: CrawlContext, ev: Evaluation):
     why="A JSON-LD block that cannot be read is ignored by search engines and AI tools.",
     detection='A <script type="application/ld+json"> block is empty or is not valid JSON.',
     fix="Correct the block; a JSON validator shows where it breaks.",
-    limits="Blocks too large to read are never called invalid; they have their own rule. On pages read "
-    f"by older extractor versions that are over {JSON_LD_MAX_CHARS:,} bytes, this rule is not checked. "
+    limits="Blocks too large to read are never called invalid; they have their own rule. Pages over "
+    f"{JSON_LD_MAX_CHARS:,} bytes that were read before ZoiQuest told the two apart are not checked. "
     + MICRODATA,
 )
 def invalid_json(context: CrawlContext, ev: Evaluation) -> None:
@@ -86,8 +91,9 @@ def invalid_json(context: CrawlContext, ev: Evaluation) -> None:
     detection=f"A JSON-LD block has more than {JSON_LD_MAX_CHARS:,} characters. It was not read, so "
     "whether it is valid is not known.",
     fix="Split the data into smaller blocks, or leave out what search engines do not use.",
-    limits="The limit is ZoiQuest's; search engines' own limits are not published. Pages read by older "
-    "extractor versions are not checked. " + MICRODATA,
+    limits="The limit is ZoiQuest's; search engines' own limits are not published. "
+    + READ_BEFORE
+    + MICRODATA,
 )
 def over_limits(context: CrawlContext, ev: Evaluation) -> None:
     for address, page in _with_blocks(context, ev):
@@ -129,8 +135,7 @@ def _item_label(item: dict) -> dict:
     detection="A JSON-LD item has no @context, on itself or on the block that holds it.",
     fix='Add "@context": "https://schema.org" to the block.',
     limits="Whether the @context names schema.org is not judged. The first 50 items of a page are "
-    "read; a page with more where none was missing is not checked. Pages read by older extractor "
-    "versions are not checked. " + MICRODATA,
+    "read; a page with more where none was missing is not checked. " + READ_BEFORE + MICRODATA,
 )
 def missing_context(context: CrawlContext, ev: Evaluation) -> None:
     for address, items, complete in _items(context, ev):
@@ -153,7 +158,7 @@ def missing_context(context: CrawlContext, ev: Evaluation) -> None:
     detection="A top-level JSON-LD item (or an item of its @graph) has no @type.",
     fix='Add the item\'s type, such as "@type": "Organization".',
     limits="Nested items are not judged. The first 50 items of a page are read; a page with more where "
-    "none was missing is not checked. Pages read by older extractor versions are not checked. " + MICRODATA,
+    "none was missing is not checked. " + READ_BEFORE + MICRODATA,
 )
 def missing_type(context: CrawlContext, ev: Evaluation) -> None:
     for address, items, complete in _items(context, ev):
@@ -187,7 +192,8 @@ def missing_type(context: CrawlContext, ev: Evaluation) -> None:
     limits="ZoiQuest's list, not a search engine's eligibility test; the values are not judged, and more "
     "specific types (such as Restaurant) are not matched. An item with more than 40 properties is "
     "judged only on the first 40 by name, so one lacking an expected property there is not checked. "
-    "Pages read by older extractor versions are not checked. " + MICRODATA,
+    + READ_BEFORE
+    + MICRODATA,
 )
 def incomplete(context: CrawlContext, ev: Evaluation) -> None:
     for address, items, complete in _items(context, ev):
@@ -213,3 +219,71 @@ def incomplete(context: CrawlContext, ev: Evaluation) -> None:
             ev.exclude("no_common_type")
         else:
             ev.pass_()
+
+
+def _has_structured_data(page) -> bool | None:
+    """Whether the page's HTML has structured data in any format; None when its extractor did not look
+    for microdata and RDFa (before version 4) and it has no JSON-LD."""
+    if (_json_ld(page).get("blocks") or 0) > 0:
+        return True
+    if not page.extracted_by(4):
+        return None
+    found = page.signal("structured_data", {}) or {}
+    return (found.get("microdata") or 0) + (found.get("rdfa") or 0) > 0
+
+
+@rule(
+    id="schema.none",
+    group="structured_data",
+    title="No structured data",
+    severity="low",
+    site_wide=False,  # one page with structured data settles it, whatever the others hold
+    counts="site",
+    why="Structured data tells search engines and AI tools what the site and its pages are, such as the "
+    "business behind it, its products or its articles, and lets pages show as rich results.",
+    detection="None of the pages read has structured data in its HTML (JSON-LD, microdata or RDFa), and none "
+    "of the pages rendered in a browser, the home page among them, has any after its scripts run.",
+    fix="Add JSON-LD that says what the site is: Organization and WebSite on the home page, and types "
+    "that fit the pages, such as Product, Article, LocalBusiness or BreadcrumbList. Check it with a "
+    "rich results test.",
+    limits="Structured data is optional: search engines do not penalize a site without it, but they cannot "
+    "use what it would say. On a partial crawl, pages that were not read may have it. Data that scripts add "
+    "is seen only on the pages rendered in a browser: the home page and pages that seem to need JavaScript, "
+    "up to the crawl's rendering limit. Not checked when the home page was not rendered, or when pages were "
+    "read before ZoiQuest looked for microdata and RDFa.",
+)
+def none(context: CrawlContext, ev: Evaluation) -> None:
+    ev.at("site", "site")
+    renders = context.renders()
+    read = 0
+    found = older = False
+    home: dict | None = None  # what the home page holds after its scripts ran
+    for address in context.addresses:
+        classified = context.classify(address)
+        if classified.kind != "page":
+            continue
+        read += 1
+        has = _has_structured_data(classified.page)
+        found = found or bool(has)
+        older = older or has is None
+        render = renders.get(address.id)
+        if render is not None and render.status == "rendered" and render.comparison:
+            rendered = render.comparison.get("rendered") or {}
+            # Scripts add it: search engines that render the page see it.
+            found = found or bool(rendered.get("structuredData"))
+            if address.is_home:
+                home = rendered
+    if not read:
+        ev.exclude("no_pages_read")
+    elif found:
+        ev.pass_()
+    elif older:
+        ev.skip(OLDER_EXTRACTOR)
+    elif home is None:
+        ev.skip(NOT_RENDERED)
+    elif "structuredData" not in home:
+        ev.skip(RENDER_OLDER)
+    else:
+        ev.warning(
+            site_finding("site", {"pagesRead": read, "pagesWithStructuredData": 0, "homePageRendered": True})
+        )

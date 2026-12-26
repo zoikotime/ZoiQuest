@@ -233,8 +233,23 @@
           </ol>
           <p>
             It reads only HTML pages. A link on the site that leads to another kind of file is requested once to
-            learn its status, and its content is not read. Images, scripts and style sheets are not downloaded,
-            and links to other sites are recorded but not visited.
+            learn its status, and its content is not read.
+          </p>
+          <p>
+            It opens some pages in a browser, to see what their scripts add: the home page, pages that seem to
+            need JavaScript, and every page when the home page shows that the site needs it, at most 30 in one
+            analysis. The browser is given the copy of the page already read, so the page is not requested again.
+            It then requests the scripts and data the page asks for, up to four at a time, and at most 120
+            requests and 25 MB for one page. It does not load images, style sheets, fonts, media or frames,
+            anything from known analytics and advertising services, or anything on the site that robots.txt
+            disallows.
+          </p>
+          <p>
+            To check that the images on the pages it read and their links to other sites work, it requests each of
+            them, at most 300 in one analysis, and tries up to twice more when a failure may be temporary. It
+            reads only the status and headers of the answer, never its content. Another site's addresses are
+            requested only when that site's robots.txt allows it, at most 25 in one analysis and at most one each
+            second.
           </p>
           <p>
             When it has read a page before, it asks whether the page has changed (with
@@ -251,7 +266,6 @@
               401 or 407) is recorded as needing one, and nothing more is read from it.
             </li>
             <li>Fill in or submit forms, or solve CAPTCHAs.</li>
-            <li>Run JavaScript. It reads pages as the server sends them.</li>
             <li>Disguise itself as a browser or as another crawler, or use proxies to hide where it comes from.</li>
             <li>
               Connect to private or internal network addresses, even when a public address redirects there.
@@ -261,7 +275,13 @@
 
         <section aria-labelledby="pace">
           <h2 id="pace">How fast it goes</h2>
-          <p>An analysis makes one request at a time, with a pause between requests. These are the current limits:</p>
+          <p>
+            When a customer enters a site's address, ZoiQuestBot first reads robots.txt and the home page, one
+            right after the other, to see whether the site can be analysed. The analysis itself makes one request
+            at a time to the site, and starts each one no sooner than the interval below after the previous one
+            started, including the checks of the site's own images. The scripts and data of a page opened in a
+            browser are an exception: they are requested as the page asks for them. These are the current limits:
+          </p>
           <table>
             <caption class="visually-hidden">Current crawl limits</caption>
             <thead>
@@ -272,7 +292,7 @@
             </thead>
             <tbody>
               <tr>
-                <th scope="row">Pause between requests</th>
+                <th scope="row">Interval between requests</th>
                 <td>
                   At least 1 second for an analysis by another organization. An owner chooses their own, at least
                   half a second.
@@ -280,15 +300,21 @@
               </tr>
               <tr>
                 <th scope="row"><code>Crawl-delay</code> in robots.txt</th>
-                <td>Followed when it is longer than the pause, up to 30 seconds.</td>
+                <td>Followed when it is longer than the interval, up to 30 seconds.</td>
               </tr>
               <tr>
                 <th scope="row">Status 429 or 503</th>
-                <td>The pause doubles each time, up to 30 seconds.</td>
+                <td>
+                  The interval doubles each time, up to 30 seconds. When the answer has a
+                  <code>Retry-After</code>, the next request waits as long as it asks, up to 60 seconds.
+                </td>
               </tr>
               <tr>
                 <th scope="row">Repeated failures</th>
-                <td>The analysis stops after 10 failed requests in a row.</td>
+                <td>
+                  The analysis stops after 10 failed requests in a row, or 5 answers in a row with status 403 or
+                  429.
+                </td>
               </tr>
               <tr>
                 <th scope="row">Pages in one analysis by another organization</th>
@@ -455,7 +481,7 @@ Crawl-delay: 5</code></pre>
       </main>
 
       <footer>
-        <p>Draft. Last changed: 22 December 2026.</p>
+        <p>Draft. Last changed: 26 December 2026.</p>
       </footer>
     </div>
   </body>

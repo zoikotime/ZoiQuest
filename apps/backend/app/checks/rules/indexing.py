@@ -44,8 +44,8 @@ def _evidence(page: Page, applies_to: list[str]) -> dict:
     "low warning, because it is often intended.",
     fix="If the page should appear in search results, remove the directive.",
     limits="Directives for other crawlers are not judged. ZoiQuest cannot know whether noindex is "
-    "intended. Contradicting signals are judged by other rules: a sitemap listing the page "
-    "(sitemap.entry_noindex) and other pages naming it (index.noindex_conflict).",
+    "intended. A sitemap listing the page and other pages naming it contradict noindex; each is a "
+    "separate issue.",
     revised=("3",),
 )
 def noindex(context: CrawlContext, ev: Evaluation) -> None:
@@ -143,9 +143,10 @@ def robots_missing(context: CrawlContext, ev: Evaluation) -> None:
     site_wide=False,
     counts="site",
     why="Pages served over plain HTTP are marked as not secure by browsers, and search engines prefer HTTPS.",
-    detection="The verified address of the site starts with http://.",
+    detection="The site's address starts with http://.",
     fix="Serve the site over HTTPS and redirect HTTP addresses to it.",
-    limits="Whether the HTTPS form of the site exists is not checked: only the verified address is crawled.",
+    limits="Whether the HTTPS form of the site exists is not checked: only the site's own address is "
+    "crawled.",
 )
 def site_http(context: CrawlContext, ev: Evaluation) -> None:
     ev.at("site", "site")
@@ -308,7 +309,7 @@ def _references(context: CrawlContext) -> tuple[dict[str, list[str]], dict[str, 
     "sends search engines contradicting signals.",
     detection="The page says noindex (for all crawlers, or for Googlebot or Bingbot by name), and another "
     "crawled page names it as its canonical or as an hreflang alternate. Whether a sitemap lists it is "
-    "shown, but judged by sitemap.entry_noindex, so the same problem is not reported twice.",
+    "shown, but is a separate issue, so the same problem is not reported twice.",
     fix="If the page should be indexed, remove noindex; if not, point the canonicals and hreflang tags "
     "at an indexable page.",
     limits="Only the pages the crawl read are compared, so on a partial crawl other pages may name it too.",

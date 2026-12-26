@@ -97,9 +97,14 @@ READING_BUCKETS = ((None, 30, "very difficult (under 30)"), (30, 50, "difficult 
 def analyse(context: CrawlContext) -> dict:
     """The analysis of a finished crawl whose pages are stored."""
     view = structure._build(context)
-    texts: dict[int, str] = {}
-    mains = load_texts(context, keep=texts.__setitem__)
-    context.main_texts_loaded = mains
+    texts: dict[int, str]
+    if context.main_texts_loaded is not None and context.main_joined_loaded is not None:
+        # The rules read them on this context (a live update evaluates the rules first).
+        mains, texts = context.main_texts_loaded, context.main_joined_loaded
+    else:
+        texts = {}
+        mains = load_texts(context, keep=texts.__setitem__)
+        context.main_texts_loaded, context.main_joined_loaded = mains, texts
     nodes = {n.address_id: n for n in view.pages}
     by_id = {a.id: a for a in context.addresses}
     # Only pages search engines may index are suggested for more links or for linking together: a
@@ -187,16 +192,23 @@ def _overview(context: CrawlContext, view, mains: dict) -> dict:
     words = [m.words for m in mains.values() if isinstance(m, MainText)]
     schemes = Counter(a.url.split(":", 1)[0] for a in read)
     types: Counter = Counter()
-    with_json_ld = invalid_json_ld = 0
+    with_json_ld = invalid_json_ld = with_microdata = with_rdfa = with_any = 0
+    # Microdata and RDFa are recorded by extractor version 4 onwards: unknown while any page lacks them.
+    items_recorded = all(isinstance(p.signal("structured_data"), dict) for p in pages)
     for page in pages:
         data = page.signal("json_ld") or {}
-        if not isinstance(data, dict):
-            continue
+        data = data if isinstance(data, dict) else {}
+        items = page.signal("structured_data") or {}
+        items = items if isinstance(items, dict) else {}
         if data.get("blocks"):
             with_json_ld += 1
         if data.get("invalid"):
             invalid_json_ld += 1
-        types.update(t for t in data.get("types") or [] if isinstance(t, str))
+        with_microdata += bool(items.get("microdata"))
+        with_rdfa += bool(items.get("rdfa"))
+        with_any += bool(data.get("blocks") or items.get("microdata") or items.get("rdfa"))
+        found = [t for t in [*(data.get("types") or []), *(items.get("types") or [])] if isinstance(t, str)]
+        types.update(dict.fromkeys(found, 1))  # each type once a page
     # Recorded on https pages only (None on http pages, and on pages read by an older extractor).
     resources = [r for p in pages if isinstance(r := p.signal("insecure_resources"), dict)]
     mixed = sum(1 for r in resources if r.get("total"))
@@ -245,10 +257,14 @@ def _overview(context: CrawlContext, view, mains: dict) -> dict:
         },  # fmt: skip
         "structured_data": {
             "pages_read": len(pages),
+            "pages_with_structured_data": with_any if pages and items_recorded else None,
             "pages_with_json_ld": with_json_ld if pages else None,
             "pages_with_invalid_json_ld": invalid_json_ld if pages else None,
+            "pages_with_microdata": with_microdata if pages and items_recorded else None,
+            "pages_with_rdfa": with_rdfa if pages and items_recorded else None,
             "types": [{"type": t, "pages": n} for t, n in types.most_common(20)],
-            "basis": "JSON-LD blocks in the HTML as downloaded; microdata and RDFa are not read.",
+            "basis": "JSON-LD, microdata and RDFa in the HTML as downloaded. JSON-LD is also checked "
+            "for errors; microdata and RDFa are counted but not validated.",
         },
         "rendering": context.rendering,
         "verification": _verification(context.verification),
@@ -554,7 +570,9 @@ def _related(vectors, frequencies, documents, words, nodes, edges, shown, indexa
             continue
         per_page[a] += 1
         per_page[b] += 1
-        shared = sorted(set(vectors[a]) & set(vectors[b]), key=lambda t: -min(vectors[a][t], vectors[b][t]))
+        # Equally strong terms in alphabetical order: a set's order changes from one process to the next.
+        common_terms = set(vectors[a]) & set(vectors[b])
+        shared = sorted(common_terms, key=lambda t: (-min(vectors[a][t], vectors[b][t]), t))
         items.append({
             "similarity": round(score, 2),
             "pages": [_page_ref(nodes, a), _page_ref(nodes, b)],

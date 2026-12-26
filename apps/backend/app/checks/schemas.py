@@ -179,6 +179,34 @@ class RunOut(Schema):
         )
 
 
+class LinkCheckKindOut(Schema):
+    """One kind of address the link and image checks request: external_link or image. Counted per
+    address. requested = ok + redirected (works after a redirect) + broken + notVerifiable (an
+    answer that does not prove anything, such as 403 or a timeout). notRequested: never requested,
+    by reason: robots (the other site's robots.txt disallows it), robots_unreachable, host_limit,
+    crawl_delay, refused_by_policy, host_refused, time_limit, not_reached or over_limit (beyond the
+    crawl's limit of checks)."""
+
+    kind: str
+    found: int  # different addresses on the pages read
+    requested: int
+    ok: int
+    redirected: int
+    broken: int
+    not_verifiable: int
+    not_verifiable_reasons: dict[str, int]
+    not_requested: int
+    not_requested_reasons: dict[str, int]
+
+
+class LinkChecksOut(Schema):
+    """status: completed, running, failed, or null when the checks were not run. kinds is empty
+    unless they completed."""
+
+    status: str | None
+    kinds: list[LinkCheckKindOut]
+
+
 class ChecksOut(Schema):
     """state: completed, outdated (an older rule set; it is checked again when a worker is idle,
     and its results stay the crawl's results until a newer check completes; see run.recheckFailed),
@@ -190,6 +218,8 @@ class ChecksOut(Schema):
     state: str
     run: RunOut | None
     rules: list[RuleResultOut]
+    # How the external links and images were checked, for the rules that depend on those checks.
+    link_checks: LinkChecksOut
 
 
 class FindingOut(Schema):

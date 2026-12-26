@@ -55,16 +55,28 @@ class ScoreOut(Schema):
     coverage: str | None
     judged_share: float | None
     rules_counted: int
+    # Of the rules counted, those that found issues: the score counts rules, not issues.
+    rules_with_issues: int
     rules_left_out: dict[str, int]
     groups: list[GroupScoreOut]
     top_deductions: list[DeductionOut]
     unavailable: list[UnavailableOut]
 
 
+class SharedTextOut(Schema):
+    field: str  # title or description
+    value: str
+
+
 class ExampleOut(Schema):
     finding_id: int
     url: str | None
     subject: str
+    # For a finding about a group of pages: its first pages, how many there are, and the text they
+    # share (null for near-duplicates, which share no single text).
+    pages: list[str] | None = None
+    pages_total: int | None = None
+    shared: SharedTextOut | None = None
 
 
 class PatternPageOut(Schema):

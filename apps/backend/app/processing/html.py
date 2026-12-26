@@ -18,7 +18,9 @@ not run scripts, so it can only say whether the page's content seems to depend o
 
 Every result carries EXTRACTOR_VERSION, so stored results can be told apart when the rules change.
 Version 3 adds heading order, JSON-LD block and item detail, insecure resources on https pages and
-links whose only content is images (app.processing.details).
+links whose only content is images (app.processing.details). Version 4 names a link whose only
+content is images by their alt text, as search engines read it, and counts microdata and RDFa items
+with their types.
 """
 
 import logging
@@ -37,7 +39,7 @@ from app.processing.encoding import decode_html
 
 log = logging.getLogger("zoiquest.processing")
 
-EXTRACTOR_VERSION = "3"
+EXTRACTOR_VERSION = "4"
 MAX_HTML_CHARS = 5_000_000
 DEFAULT_PORTS = {"http": 80, "https": 443}
 LINK_RELS = ("nofollow", "ugc", "sponsored")
@@ -159,6 +161,8 @@ class ProcessedPage:
     heading_order: dict = field(default_factory=lambda: {"levels": [], "total": 0})
     insecure_resources: dict | None = None  # None on an http page
     image_links: dict = field(default_factory=lambda: details.image_links_empty())
+    # Since version 4: microdata and RDFa items and their types (see details.structured_data).
+    structured_data: dict = field(default_factory=lambda: details.structured_data_empty())
     # The contents of <meta name="tdm-reservation"> tags (TDMRep), read by public crawls before the
     # page is stored; not stored itself.
     tdm_reservation: list[str] = field(default_factory=list)
@@ -257,6 +261,7 @@ def process_html(
     page.heading_order = details.heading_order(doc)
     page.insecure_resources = details.insecure_resources(doc, url, base_url)
     page.image_links = details.image_links(doc, base_url)
+    page.structured_data = details.structured_data(doc)
 
     for level in range(1, 7):
         found = [_text(h.text_content()) or "" for h in doc.iter(f"h{level}")]
@@ -364,6 +369,9 @@ def _read_links(doc, page: ProcessedPage, url: str, base_url: str) -> None:
             continue
         rels = (a.get("rel") or "").lower().split()
         text = a.text_content() if a.tag == "a" else (a.get("alt") or "")
+        if a.tag == "a" and not _text(text):
+            # A link whose only content is images is named by their alt text, as search engines read it.
+            text = " ".join(img.get("alt") or "" for img in a.iter("img"))
         link = Link(
             url=absolute,
             text=_text(text) or "",

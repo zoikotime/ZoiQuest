@@ -13,8 +13,12 @@ A rule's state follows from its counts, never the other way round:
 - passed: nothing found, and every subject was checked (for a rule across the whole site, the
   crawl's coverage was also complete).
 - incomplete: nothing found among what was checked, but something was not checked, or the crawl
-  did not reach the whole site.
-- not_checked: there were subjects, and none could be checked.
+  did not reach the whole site. A rule that looked at pages the crawl read and found nothing on
+  them to judge, while the only subjects left had no page to look at (not read, or the stored copy
+  is gone), is incomplete too.
+- not_checked: there were subjects and none could be judged: no page it needed was read, or the
+  pages it read lacked what it needs (complete coverage, or evidence an older extractor did not
+  record).
 - not_applicable: the rule applied to nothing in this crawl.
 
 Severity is fixed per rule (critical, high, medium, low), with one stated exception: a rule may
@@ -33,7 +37,7 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from app.checks.context import Address, CrawlContext
+from app.checks.context import PAGE_NOT_READ, Address, CrawlContext
 
 # 3: links.sitemap_only added; index.noindex is low (critical on the home page still);
 # index.noindex_conflict no longer reports sitemap listing (sitemap.entry_noindex does); robots.txt
@@ -59,7 +63,10 @@ from app.checks.context import Address, CrawlContext
 # content.thin and content.near_duplicate count words as word processors do: each run of characters
 # between spaces that holds a letter or digit (a web address or a hyphenated word is one word), and
 # main text is read up to its first 10,000 such words.
-RULESET_VERSION = "9"
+# 10: a rule that found nothing to judge on the pages it read, while the only addresses left were
+# not read, is incomplete instead of not checked (its outcomes and findings do not change); the
+# new rule "No structured data", about the site as a whole.
+RULESET_VERSION = "10"
 SEVERITY_ORDER = ("critical", "high", "medium", "low")
 EVIDENCE_MAX_CHARS = 16_000
 SAMPLE_LIMIT = 50
@@ -141,6 +148,8 @@ class Evaluation:
         # (subject, key) -> (outcome, reason): passed, not_checked, not_applicable or reported.
         self.outcomes: dict[tuple[str, str], tuple[str, str | None]] = {}
         self.current: tuple[str, str] | None = None
+        # Pages the crawl read that the rule looked at and found nothing on to judge (evaluate).
+        self.looked_at = 0
 
     def at(self, subject: str, key: str) -> None:
         """The subject the next count is about (a page's address, a resource's, or a site key)."""
@@ -211,12 +220,19 @@ class Evaluation:
             self.warnings += subjects
         self.findings.append(finding)
 
+    def _found_nothing_to_judge(self) -> bool:
+        """Every page the rule looked at had nothing for it to judge, and only addresses with no
+        page to look at were left: it was checked where it could be. An address that answered with
+        an error, a redirect or a file is not a page it looked at."""
+        unread = sum(self.not_checked_reasons[reason] for reason in PAGE_NOT_READ)
+        return self.looked_at > 0 and unread == self.not_checked
+
     def state(self, coverage_complete: bool) -> str:
         if self.errors or self.warnings:
             return "issues"
         if self.subjects == 0:
             return "not_applicable"
-        if self.not_checked == self.subjects:
+        if self.not_checked == self.subjects and not self._found_nothing_to_judge():
             return "not_checked"
         if self.not_checked or (self.rule.site_wide and not coverage_complete):
             return "incomplete"
@@ -283,10 +299,16 @@ def note_for(definition: Rule, context: CrawlContext) -> str | None:
 
 
 def evaluate(context: CrawlContext, rules: dict[str, Rule] | None = None) -> list[Evaluation]:
+    read = {a.url for a in context.addresses if context.classify(a).kind == "page"}
     results = []
     for definition in (rules or RULES).values():
         evaluation = Evaluation(definition)
         definition.evaluate(context, evaluation)
+        evaluation.looked_at = sum(
+            1
+            for (subject, key), (outcome, _reason) in evaluation.outcomes.items()
+            if subject == "page" and outcome == "not_applicable" and key in read
+        )
         seen = Counter(f.fingerprint for f in evaluation.findings)
         repeated = [key for key, count in seen.items() if count > 1]
         if repeated:

@@ -15,7 +15,7 @@ export function PageHeader({
   parent,
 }: {
   title: string;
-  description: string;
+  description?: string;
   status?: ReactNode;
   actions?: ReactNode;
   /** Adds a link back to the menu page, for detail pages below it. */
@@ -29,7 +29,7 @@ export function PageHeader({
     <div>
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="min-w-0">
-          {item?.group && (
+          {item?.group && !item.soon && (
             <nav aria-label="Breadcrumb" className="mb-1.5">
               <ol className="flex flex-wrap items-center gap-1 text-[0.8125rem] text-ink-muted">
                 <li>{item.group}</li>
@@ -42,7 +42,7 @@ export function PageHeader({
             <h1 className="text-2xl leading-8 font-semibold tracking-tight text-balance">{title}</h1>
             {status}
           </div>
-          <p className="mt-1 max-w-[70ch] text-ink-soft">{description}</p>
+          {description && <p className="mt-1 max-w-[70ch] text-ink-soft">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>

@@ -9,16 +9,19 @@ address it leads to.
 Depths found from incomplete data (a partial crawl, or pages whose links were cut off) can only be
 too large, never too small: a missing link could only give a shorter path. A depth at or below a
 limit is therefore certain on any crawl; a larger depth, or no path at all, is certain only when the
-crawl's coverage is complete and no page's links were cut off.
+crawl's coverage is complete and no page's links were cut off, or when exact_up_to() shows that no
+link the crawl did not see could shorten it.
 """
 
 from collections import deque
 from dataclasses import dataclass, field
+from urllib.parse import urlsplit
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.checks.context import Address, CrawlContext, normal
+from app.crawling.definitions import EXCLUDED_REASONS, RESOURCE_REASONS, TDM_RESERVED
 from app.models import PageLink, PageSnapshot, SiteUrl
 
 
@@ -130,6 +133,68 @@ def click_depths(context: CrawlContext, graph: LinkGraph) -> Depths:
                 parent[target.id] = current
                 queue.append(target.id)
     return Depths(depth, parent)
+
+
+# Addresses crawlers may not read or that are not pages: their links are never followed, as on a crawl
+# with complete coverage. Pages reserved from text and data mining are read by search engines, so
+# their links count, unseen.
+DEAD_ENDS = tuple(r for r in EXCLUDED_REASONS if r != TDM_RESERVED) + RESOURCE_REASONS
+
+
+def _on_site(url: str, origin: str) -> bool:
+    parts = urlsplit(url)
+    return f"{parts.scheme}://{parts.netloc}".lower() == origin.lower().rstrip("/")
+
+
+def exact_up_to(context: CrawlContext, graph: LinkGraph, depths: Depths) -> int | None:
+    """The largest click depth that is exact in this data, or None when every depth found is exact
+    and a page no followed link reaches is not linked.
+
+    A link the crawl did not see can only start from an address whose links are unknown and that a
+    followed path reaches: an address not read (it may redirect, so what it leads to may be as close
+    as it is), a page read without all its links (cut off, or not stored), or an address on the site
+    that the crawl did not record (what they link to is at least one click further). A shorter path
+    to a page passes through one of them, so it is at least as long as the smallest of these bounds,
+    and a depth found no larger than that bound is exact. Addresses crawlers may not read (robots.txt,
+    outside the site, not HTML) and pages that answered with an error are dead ends, as on a crawl
+    with complete coverage."""
+    bound: int | None = None
+
+    def at_least(value: int) -> None:
+        nonlocal bound
+        bound = value if bound is None else min(bound, value)
+
+    blocked = nofollow_pages(context)
+    for address in context.addresses:
+        depth = depths.depth.get(address.id)
+        if depth is None:
+            continue
+        page = context.pages.get(address.id)
+        if page is not None:
+            if address.id in blocked:
+                continue  # none of its links count, seen or not
+            if page.links_stored < page.links_total or any(
+                context.address_at(url) is None for url in graph.followed.get(address.id, ())
+            ):
+                at_least(depth + 1)
+        elif address.is_redirect:
+            target = normal(address.final_url) if address.final_url else None
+            if target and context.address_at(target) is None and _on_site(target, context.site_origin):
+                at_least(depth + 1)  # leads to a page the crawl did not record
+        elif _dead_end(address):
+            continue
+        elif address.http_status is not None and address.status in ("completed", "skipped", "failed"):
+            at_least(depth + 1)  # a page that answered, whose links were not stored
+        else:
+            at_least(depth)  # not read: it may redirect
+    return bound
+
+
+def _dead_end(address: Address) -> bool:
+    """Crawlers may not read it or it is not a page, or it answered with an error."""
+    if address.status == "skipped":
+        return address.reason in DEAD_ENDS
+    return address.status == "failed" and address.reason == "http_error"
 
 
 def links_cut_off(context: CrawlContext) -> bool:

@@ -510,6 +510,10 @@ def facts(page: ProcessedPage) -> dict:
         "robots": page.robots,
         "h1": _first(page.headings.get("h1")),
         "headings": sum(len(v) for v in page.headings.values()),
+        # JSON-LD blocks and microdata and RDFa items, so data only scripts add is seen.
+        "structuredData": page.json_ld.blocks
+        + page.structured_data["microdata"]
+        + page.structured_data["rdfa"],
     }
 
 

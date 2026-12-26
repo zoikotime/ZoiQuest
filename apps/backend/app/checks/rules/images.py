@@ -127,7 +127,7 @@ def insecure(context: CrawlContext, ev: Evaluation) -> None:
     limits="Read from the HTML as sent; CSS and scripts are not applied. Links containing SVG, objects or "
     "form controls may get a name from them and are not judged; a page where only such links remain is "
     "not checked. aria-labelledby counts as a name without checking the element it names. Pages read "
-    "by older extractor versions are not checked.",
+    "before ZoiQuest recorded this are not checked.",
 )
 def linked_no_name(context: CrawlContext, ev: Evaluation) -> None:
     for address, page in pages(context, ev, skip_javascript_likely=True):

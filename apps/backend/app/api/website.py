@@ -72,6 +72,7 @@ class RecentCrawlOut(Schema):
     mode: str
     status: str
     created_at: datetime
+    started_at: datetime | None
     finished_at: datetime | None
 
 
@@ -198,6 +199,7 @@ def overview(
                 mode=c.mode,
                 status=c.status,
                 created_at=c.created_at,
+                started_at=c.started_at,
                 finished_at=c.finished_at,
             )
             for c in recent

@@ -1,11 +1,14 @@
 """Site structure on crawls of the local test site's "structure" variant: a chain five links deep, a
 redirect on the way to a page, and a page linked both with and without rel="nofollow". Click depth is
 worked out from stored links, never from discovery order; the deep-page and nofollow rules use it,
-and the structure API reports it with how sure it is."""
+and the structure API reports it with how sure it is. How sure it is on incomplete data is also shown
+on synthetic sites."""
 
 from sqlalchemy import select
 
 from app.models import CrawlUrl
+from app.structure import service as structure_service
+from tests.test_checks_rules import Site, _chain, _unread
 from tests.test_checks_runs import findings_of, results_of, run_of
 from tests.test_crawl_resources import resources_site
 from tests.test_crawls import ADMIN, OUTSIDER, client, crawl_and_run, setup
@@ -120,8 +123,19 @@ def test_a_partial_crawl_never_reports_depth_it_cannot_confirm(client, setup, se
     assert summary["certain"] is False
     assert summary["depth"]["deeperThanLimit"] is None and summary["depth"]["notLinked"] is None
     assert summary["inbound"]["pagesWithoutFollowedInbound"] is None
-    statuses = {p["depthStatus"] for p in structure_pages(client, org, crawl["id"])}
-    assert statuses <= {"at_most", "unknown"}
+    # The nearest address not read, /st/2, is two clicks away: no unseen link can bring a page closer
+    # than that, so the depths of the pages read (0 and 1) are exact, and only they are.
+    assert summary["depth"]["exactUpTo"] == 2
+    statuses = {
+        path_of(p["url"]): (p["clickDepth"], p["depthStatus"])
+        for p in structure_pages(client, org, crawl["id"])
+    }
+    assert statuses == {
+        "/": (0, "exact"),
+        "/st/1": (1, "exact"),
+        "/st/n": (1, "exact"),
+        "/st/target": (1, "exact"),
+    }
     # No page that was found is ever given depth 0 except the home page.
     zero = [p for p in structure_pages(client, org, crawl["id"]) if p["clickDepth"] == 0]
     assert [path_of(p["url"]) for p in zero] == ["/"]
@@ -184,3 +198,77 @@ def test_structure_is_limited_to_the_organization(client, setup, settings, db, s
     assert client.get(f"{base}/pages/999999999/inbound", headers=H).status_code == 404
     assert client.get(f"{base}/pages/999999999", headers=H).status_code == 404
     assert client.get(f"{base}/pages", params={"cursor": "x"}, headers=H).status_code == 422
+
+
+def depth_view(site) -> tuple[dict, int | None]:
+    """{path: (depth, status)} for the synthetic site's pages, and the depth up to which all are exact."""
+    view = structure_service._build(site.context())
+    return {path_of(n.url): (n.depth, n.depth_status) for n in view.pages}, view.depth_exact_up_to
+
+
+def chain_site(coverage: str = "partial"):
+    """home, /a, /b, /c and /d, each linking the next: depths 0 to 4, plus the site's other pages."""
+    site = Site(coverage=coverage, coverage_reason="page_limit" if coverage == "partial" else None)
+    _chain(site)
+    return site
+
+
+CHAIN = ("/", "/a", "/b", "/c", "/d")
+
+
+def test_a_depth_no_larger_than_the_nearest_unread_address_is_exact():
+    """An unread address may redirect, so a page may be as close as it; none can be closer."""
+    site = chain_site()
+    _unread(site, "/x", "skipped", "page_limit")
+    site.link(site.url("/x"), site.find("/a"))  # /x is two clicks from home
+    depths, up_to = depth_view(site)
+    assert up_to == 2
+    assert [depths[p] for p in CHAIN] == [
+        (0, "exact"),
+        (1, "exact"),
+        (2, "exact"),
+        (3, "at_most"),
+        (4, "at_most"),
+    ]
+
+
+def test_a_page_whose_links_were_cut_off_bounds_exact_depths_one_click_further():
+    site = chain_site(coverage="complete")
+    site.set_page("/a", links_total=900, links_stored=5)  # its other links are at least two clicks away
+    depths, up_to = depth_view(site)
+    assert up_to == 2
+    assert [depths[p][1] for p in CHAIN] == ["exact", "exact", "exact", "at_most", "at_most"]
+
+
+def test_unread_addresses_no_followed_link_reaches_leave_every_depth_exact():
+    """An address found only in a sitemap and not read cannot shorten any path from the home page."""
+    site = chain_site()
+    _unread(site, "/y", "skipped", "page_limit")
+    depths, up_to = depth_view(site)
+    assert up_to is None
+    assert {status for _, status in depths.values()} == {"exact"}
+    assert [depths[p][0] for p in CHAIN] == [0, 1, 2, 3, 4]
+
+
+def test_a_link_to_an_address_the_crawl_did_not_record_bounds_exact_depths():
+    """A link whose address the crawl did not record (beyond its discovery limit) leads somewhere
+    unknown: what it links to is at least one click further."""
+    site = chain_site()
+    site.link(site.url("/never-recorded"), site.find("/b"))  # /b is two clicks from home
+    depths, up_to = depth_view(site)
+    assert up_to == 3
+    assert [depths[p][1] for p in CHAIN] == ["exact", "exact", "exact", "exact", "at_most"]
+
+
+def test_addresses_crawlers_may_not_read_are_dead_ends_as_on_a_complete_crawl():
+    """Blocked by robots.txt or outside the site, an address's links are not followed by crawlers."""
+    site = chain_site()
+    _unread(site, "/private", "skipped", "robots")
+    site.link(site.url("/private"), site.find("/"))
+    depths, up_to = depth_view(site)
+    assert up_to is None and {status for _, status in depths.values()} == {"exact"}
+
+
+def test_complete_data_keeps_every_depth_exact():
+    depths, up_to = depth_view(chain_site(coverage="complete"))
+    assert up_to is None and {status for _, status in depths.values()} == {"exact"}

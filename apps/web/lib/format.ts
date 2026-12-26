@@ -19,6 +19,9 @@ export const formatDateTime = (iso: string) => `${dateTime.format(new Date(iso))
 export const formatDate = (iso: string) => shortDate.format(new Date(iso));
 export const formatNumber = (value: number) => number.format(value);
 export const formatPercent = (ratio: number, digits = 1) => `${(ratio * 100).toFixed(digits)}%`;
+/** A count with its unit, given in the plural and made singular for one: "1 page", "3 pages". */
+export const formatCount = (value: number, plural: string) =>
+  `${formatNumber(value)} ${value === 1 && plural.endsWith("s") ? plural.slice(0, -1) : plural}`;
 
 export type FigureFormat = "percent" | "count" | "points";
 const signed = (value: number, text: string) => `${Number(text.replace(/,/g, "")) === 0 ? "" : value > 0 ? "+" : "−"}${text}`;

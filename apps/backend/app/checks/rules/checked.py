@@ -1,10 +1,10 @@
 """Rules from the link and image checks made after the crawl (app.collection.verification).
 
-Each external link and image is requested once, at most a set number per crawl and per other
-site, after reading that site's robots.txt; only the status and headers are read. A link counts as
-broken only on a definite answer (404 or 410, a lasting server error, a host that cannot be
-reached, a redirect loop or an invalid certificate): 401, 403, 429 and timeouts often mean that
-automated requests are turned away, so a page with such links and none broken is not checked.
+Each external link and image is requested, and tried again after a temporary failure, at most a set
+number per crawl and per other site, after reading that site's robots.txt; only the status and headers
+are read. A link counts as broken only on a definite answer (404 or 410, a lasting server error, a host
+that cannot be reached, a redirect loop or an invalid certificate): 401, 403, 429 and timeouts often
+mean that automated requests are turned away, so a page with such links and none broken is not checked.
 """
 
 from app.checks.context import CrawlContext
@@ -20,9 +20,10 @@ SIZES_UNKNOWN = "image_sizes_unknown"
 LARGE_IMAGE_BYTES = 300_000
 
 LIMITS = (
-    "Each address is requested once, without its body, after the crawl; a passing failure is reported "
-    "too. At most the crawl's check limit of addresses is requested (the most linked first), at most 25 "
-    "on any other site, and none that its robots.txt disallows."
+    "Each address is requested after the crawl, without its body, and up to twice more when it fails in a "
+    "way that may pass, such as a server error; a problem that lasts longer than that is reported even if "
+    "it passes later. At most the crawl's check limit of addresses is requested (the most linked first), "
+    "at most 25 on any other site, and none that its robots.txt disallows."
 )
 
 

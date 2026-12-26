@@ -1,166 +1,85 @@
 "use client";
 
-import { RotateCcw, Square, Play } from "lucide-react";
+import { ArrowRight, RotateCcw } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { BarListCard, type BarRow } from "@/components/charts/bar-list";
+import { ChartCard } from "@/components/charts/chart-card";
+import { ScoreMeter, SegmentedBar, VIZ, type Segment } from "@/components/charts/segmented-bar";
+import { EmptyState, Skeleton } from "@/components/evidence/states";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { formatDateTime, formatNumber, formatPercent } from "@/lib/format";
+import { formatCount, formatDateTime, formatNumber } from "@/lib/format";
 import {
-  CRAWL_PHASE,
-  GROUP_LABEL,
-  PATTERN_KIND,
+  INDEXABILITY,
   SEVERITIES,
   UNAVAILABLE_AREA,
-  coverageText,
+  depthNote,
   isActive,
+  issuesByCategory,
+  pathOf,
+  scoreNotes,
+  scoreTitle,
+  topTopics,
   words,
+  type AnalysisData,
   type Checks,
   type Crawl,
   type Recommendation,
   type Score,
   type Site,
-  type StructureSummary,
 } from "@/lib/website";
-import { AnalysisOverview } from "./analysis-view";
-import { CHECKS_MISSING, CrawlFrame, crawlHref } from "./crawl-frame";
-import { useOrganization, useZq, useZqAction } from "./hooks";
-import { ActionResult, SeverityBadge, Stat, TextLink, ZqView } from "./ui";
+import { WithAnalysis, useAnalysis } from "./analysis-view";
+import { CHECKS_MISSING, CrawlFrame, coverageNote, crawlHref } from "./crawl-frame";
+import { useOrganization, useZq, useZqAction, type ZqResult } from "./hooks";
+import { FixFirstList } from "./recommendations";
+import { ActionResult, Dash, TextLink, ZqView } from "./ui";
 
 export function CrawlView({ siteId, crawlId }: { siteId: string; crawlId: string }) {
   return (
-    <CrawlFrame
-      siteId={siteId}
-      crawlId={crawlId}
-      title="Website report"
-      description="What this crawl found: health, the checks' coverage, what the site's pages, links and text show, and what to fix first."
-    >
-      {({ site, crawl }) => <Analysis site={site} crawl={crawl} />}
+    <CrawlFrame siteId={siteId} crawlId={crawlId} title="Overview">
+      {({ site, crawl }) => <Overview site={site} crawl={crawl} />}
     </CrawlFrame>
   );
 }
 
-function Analysis({ site, crawl }: { site: Site; crawl: Crawl }) {
-  const finished = !isActive(crawl.status);
+function Overview({ site, crawl }: { site: Site; crawl: Crawl }) {
   const checks = useZq<Checks>(`/crawls/${crawl.id}/checks`, (data) => data.state === "crawl_not_finished" || data.state === "pending");
   return (
-    <>
-      <CrawlProgress crawl={crawl} />
-      <ZqView query={checks} label="the checks">
-        {(data) => (
-          <>
-            <ChecksState checks={data} crawl={crawl} />
-            {data.run && (
-              <>
-                <div className="grid gap-5 xl:grid-cols-3">
-                  <ScoreCard crawlId={crawl.id} />
-                  <FindingsCard checks={data} siteId={site.id} crawlId={crawl.id} />
-                  <CoverageCard checks={data} />
-                </div>
-                <AnalysisOverview crawlId={crawl.id} />
-                <TopRecommendations siteId={site.id} crawlId={crawl.id} />
-              </>
-            )}
-          </>
-        )}
-      </ZqView>
-      {finished && <StructureCard siteId={site.id} crawlId={crawl.id} />}
-    </>
-  );
-}
-
-function CrawlProgress({ crawl }: { crawl: Crawl }) {
-  const { isAdmin } = useOrganization();
-  const cancel = useZqAction(`/crawls/${crawl.id}/cancel`);
-  const resume = useZqAction(`/crawls/${crawl.id}/resume`);
-  const p = crawl.progress;
-  const active = isActive(crawl.status);
-  return (
-    <Card>
-      <CardHeader
-        title={active ? "Crawl in progress" : "Crawl"}
-        description={
-          active
-            ? `${crawl.phase ? `${CRAWL_PHASE[crawl.phase] ?? words(crawl.phase)}. ` : ""}Updated every few seconds while the crawl runs. The report below fills in as pages are read, and is final when the crawl ends.`
-            : (crawl.message ?? undefined)
-        }
-      >
-        {isAdmin && active && crawl.status !== "cancelling" && (
-          <Button size="sm" onClick={() => cancel.mutate(undefined)} disabled={cancel.isPending}>
-            <Square aria-hidden /> Cancel crawl
-          </Button>
-        )}
-        {isAdmin && crawl.status === "paused" && (
-          <Button size="sm" variant="primary" onClick={() => resume.mutate(undefined)} disabled={resume.isPending}>
-            <Play aria-hidden /> Resume
-          </Button>
-        )}
-      </CardHeader>
-      <div className="grid gap-3 px-5 pb-5 sm:grid-cols-3 xl:grid-cols-6">
-        <Stat label="Addresses found" value={p.discovered} />
-        <Stat label="Pages analysed" value={p.pagesAnalysed} />
-        <Stat label="Waiting" value={active ? p.queued : null} hint={active ? undefined : "Only while the crawl runs"} />
-        <Stat label="Redirects" value={p.redirects} />
-        <Stat label="Not read (errors)" value={p.failed} tone="critical" />
-        <Stat label="Not fetched" value={typeof p.notFetched === "number" ? p.notFetched : null} hint="Limits, robots.txt or exclusions" />
-      </div>
-      <dl className="grid gap-x-6 gap-y-1 border-t border-line px-5 py-3 text-[0.8125rem] sm:grid-cols-2 xl:grid-cols-4">
-        <Fact label="Coverage">{coverageText(crawl.coverage)}</Fact>
-        <Fact label="robots.txt">
-          {words(crawl.robotsStatus)}
-          {crawl.robotsHttpStatus !== null && ` (HTTP ${crawl.robotsHttpStatus})`}
-        </Fact>
-        <Fact label="Limits">
-          {formatNumber(crawl.limits.maxPages)} pages, depth {crawl.limits.maxDepth}, {formatNumber(crawl.limits.delayMs)} ms apart
-        </Fact>
-        <Fact label="Pages kept">{crawl.pagesRemovedAt ? `Removed by retention ${formatDateTime(crawl.pagesRemovedAt)}` : crawl.pinnedAt ? "Pinned as a baseline" : "Kept"}</Fact>
-      </dl>
-      {(cancel.error || resume.error) && (
-        <div className="px-5 pb-4">
-          <ActionResult error={cancel.error ?? resume.error} />
-        </div>
+    <ZqView query={checks} label="the report" missing={CHECKS_MISSING}>
+      {(data) => (
+        <>
+          <ChecksState checks={data} crawl={crawl} />
+          {data.run ? (
+            <Report site={site} crawl={crawl} checks={data} />
+          ) : isActive(crawl.status) ? (
+            <EmptyState title="Your report will appear here" reason="The first results show up a few seconds after the first pages are read." />
+          ) : null}
+        </>
       )}
-    </Card>
-  );
-}
-
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex gap-2">
-      <dt className="text-ink-muted">{label}:</dt>
-      <dd className="text-ink">{children}</dd>
-    </div>
+    </ZqView>
   );
 }
 
 const CHECKS_STATE: Record<string, string> = {
-  crawl_not_finished: "The first results appear a few seconds after the crawl reads its first pages, and are final when it ends.",
-  // Said in the crawl's header, on every page of the report.
-  preliminary: "",
-  pending: "The crawl has ended; its checks are waiting for a worker.",
-  not_checked: "Retention removed this crawl's pages before it was checked, so it has no results.",
+  pending: "The crawl has ended. Its checks are waiting to run.",
+  not_checked: "This crawl's pages were removed before it was checked, so it has no results.",
   failed: "The checks of this crawl failed. An admin can run them again.",
-  outdated: "These results come from an older rule set. The crawl is checked again when a worker is free.",
-  completed: "",
+  outdated: "These results come from an older version of the checks. They are updated when the worker is free.",
 };
 
 function ChecksState({ checks, crawl }: { checks: Checks; crawl: Crawl }) {
   const { isAdmin } = useOrganization();
   const rerun = useZqAction(`/crawls/${crawl.id}/checks/run`);
   const failed = checks.run?.recheckFailed;
-  const message = CHECKS_STATE[checks.state] ?? words(checks.state);
+  const message = CHECKS_STATE[checks.state];
   if (!message && !failed) return null;
   const canRun = isAdmin && !isActive(crawl.status) && !crawl.pagesRemovedAt && ["failed", "outdated", "pending"].includes(checks.state);
   return (
     <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-amber/35 bg-amber-wash px-4 py-3 text-[0.8125rem] text-amber-deep">
       <div>
-        <p>{message}</p>
-        {failed && (
-          <p className="mt-1">
-            A re-check with rule set {failed.rulesetVersion} failed {formatDateTime(failed.at)}. The results below are the last
-            successful ones{checks.run ? `, from rule set ${checks.run.rulesetVersion}` : ""}, kept until a re-check succeeds.
-          </p>
-        )}
+        {message && <p>{message}</p>}
+        {failed && <p className={message ? "mt-1" : undefined}>Updating the checks failed {formatDateTime(failed.at)}. The results shown are the last complete ones.</p>}
         <ActionResult error={rerun.error} />
       </div>
       {canRun && (
@@ -172,250 +91,296 @@ function ChecksState({ checks, crawl }: { checks: Checks; crawl: Crawl }) {
   );
 }
 
-function ScoreCard({ crawlId }: { crawlId: string }) {
-  const score = useZq<Score>(`/crawls/${crawlId}/checks/score`);
+const SEVERITY_COLOR = { critical: VIZ.critical, high: VIZ.serious, medium: VIZ.warning, low: VIZ.neutral } as const;
+
+function Report({ site, crawl, checks }: { site: Site; crawl: Crawl; checks: Checks }) {
+  const analysis = useAnalysis(crawl.id);
+  const score = useZq<Score>(`/crawls/${crawl.id}/checks/score`);
+  const recommendations = useZq<{ total: number; items: Recommendation[] }>(`/crawls/${crawl.id}/recommendations`);
+  const data = analysis.data?.data ?? null;
+  const findings = checks.run?.summary.findings ?? {};
+  const severities: Segment[] = SEVERITIES.map((s) => ({
+    label: words(s),
+    value: (findings[s]?.errors ?? 0) + (findings[s]?.warnings ?? 0),
+    color: SEVERITY_COLOR[s],
+  }));
+  const issues = severities.reduce((sum, s) => sum + s.value, 0);
+  const pagesRead = data?.overview.fetched.pagesRead ?? (typeof crawl.progress.pagesAnalysed === "number" ? crawl.progress.pagesAnalysed : null);
+  const indexable = data ? (data.overview.indexability.states.find((s) => s.state === "indexable")?.addresses ?? 0) : null;
   return (
-    <Card>
-      <CardHeader title="Technical health" description="Provisional: the method's weights are not approved yet." />
-      <div className="px-5 pb-5">
-        <ZqView query={score} label="the score" missing={CHECKS_MISSING}>
-          {(data) => (
-            <div className="space-y-4">
-              {data.state === "withheld" || data.value === null ? (
-                <div>
-                  <p className="text-lg font-semibold text-ink-muted">Score withheld</p>
-                  <p className="mt-1 text-[0.8125rem] text-ink-soft">{WITHHELD[data.withheldReason ?? ""] ?? words(data.withheldReason)}</p>
-                </div>
-              ) : (
-                <div>
-                  <p className="flex items-baseline gap-1.5">
-                    <span className="text-4xl font-semibold tabular-nums">{data.value}</span>
-                    <span className="text-ink-muted">of 100</span>
-                    <Badge tone="caution" className="ms-2">Provisional</Badge>
-                  </p>
-                  <p className="mt-1 text-[0.8125rem] text-ink-soft">
-                    From {formatNumber(data.rulesCounted)} rules that judged pages
-                    {data.judgedShare !== null && `; ${formatPercent(data.judgedShare, 0)} of what the rules apply to was judged`}.
-                  </p>
-                </div>
-              )}
-              {data.groups.length > 0 && (
-                <table className="w-full text-[0.8125rem]">
-                  <caption className="sr-only">Health by area</caption>
-                  <tbody>
-                    {data.groups.map((g) => (
-                      <tr key={g.group} className="border-t border-line">
-                        <th scope="row" className="py-1.5 text-start font-normal text-ink-soft">{GROUP_LABEL[g.group] ?? words(g.group)}</th>
-                        <td className="py-1.5 text-end tabular-nums">{g.value === null ? <span className="text-ink-muted">Not available</span> : g.value}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-              <details className="text-[0.8125rem] text-ink-soft">
-                <summary className="cursor-pointer text-cobalt-deep">How this score is worked out</summary>
-                <p className="mt-2">
-                  Each rule counts once, whatever the number of pages. A rule&apos;s share is its passed pages plus half its warnings,
-                  over the pages it judged. Rules are weighted by severity: critical 10, high 5, medium 3, low 1. Pages a rule could
-                  not check are left out, and rules that compare the whole site count only when coverage is complete. The score is
-                  withheld when fewer than half of the pages the rules apply to were judged. Method: {data.method}.
-                </p>
-                {Object.keys(data.rulesLeftOut).length > 0 && (
-                  <p className="mt-2">
-                    Left out:{" "}
-                    {Object.entries(data.rulesLeftOut)
-                      .map(([reason, count]) => `${formatNumber(count)} ${words(reason).toLowerCase()}`)
-                      .join(", ")}
-                    .
-                  </p>
-                )}
-              </details>
-            </div>
-          )}
-        </ZqView>
+    <>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <HealthCard query={score} titles={new Map(checks.rules.map((r) => [r.ruleId, r.title]))} />
+        <Kpi label="Pages read" value={pagesRead} sub={data ? `of ${formatCount(data.overview.addresses, "URLs")} found` : null} note={coverageNote(crawl)} />
+        <Kpi label="Issues found" value={issues} sub={issues ? null : "On the pages checked"}>
+          {issues > 0 && <SegmentedBar segments={severities} unit="issues" label="Issues by severity" legend="inline" />}
+        </Kpi>
+        <Kpi
+          label="Indexable pages"
+          value={indexable}
+          query={analysis}
+          sub={data ? `of ${formatNumber(data.overview.indexability.known)} with a known state` : null}
+        />
       </div>
-    </Card>
-  );
-}
 
-const WITHHELD: Record<string, string> = {
-  no_coverage: "The crawl analysed no pages, so there is nothing to score.",
-  too_little_judged: "Fewer than half of the pages the rules apply to could be judged, so a score would mislead.",
-  no_rules_counted: "No rule could judge any page.",
-  preliminary: "Given when the crawl ends: a score from part of the site would mislead.",
-};
-
-function FindingsCard({ checks, siteId, crawlId }: { checks: Checks; siteId: string; crawlId: string }) {
-  const findings = checks.run?.summary.findings;
-  return (
-    <Card>
-      <CardHeader title="Findings by severity" description="Errors are confirmed problems; warnings are likely ones, or depend on intent." />
-      <div className="px-5 pb-5">
-        {findings ? (
-          <table className="w-full text-[0.8125rem]">
-            <caption className="sr-only">Findings by severity</caption>
-            <thead>
-              <tr className="text-ink-muted">
-                <th scope="col" className="py-1 text-start font-normal">Severity</th>
-                <th scope="col" className="py-1 text-end font-normal">Errors</th>
-                <th scope="col" className="py-1 text-end font-normal">Warnings</th>
-              </tr>
-            </thead>
-            <tbody>
-              {SEVERITIES.map((severity) => (
-                <tr key={severity} className="border-t border-line">
-                  <th scope="row" className="py-2 text-start font-normal">
-                    <Link href={`${crawlHref(siteId, crawlId, "/issues")}?view=findings&severity=${severity}`} className="hover:underline">
-                      <SeverityBadge severity={severity} />
-                    </Link>
-                  </th>
-                  <td className="py-2 text-end tabular-nums">{formatNumber(findings[severity]?.errors ?? 0)}</td>
-                  <td className="py-2 text-end tabular-nums">{formatNumber(findings[severity]?.warnings ?? 0)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <p className="text-ink-muted">Not recorded for this run.</p>
-        )}
-        <p className="mt-3 text-[0.8125rem] text-ink-soft">
-          {checks.run?.status === "preliminary"
-            ? "Compared with the previous crawl of this site when this one ends."
-            : checks.run?.compared.crawlId
-              ? "Compared with the previous completed crawl of this site."
-              : "The first checked crawl of this site: every finding is new."}
-        </p>
-      </div>
-    </Card>
-  );
-}
-
-const RULE_STATES: [state: string, label: string, help: string][] = [
-  ["issues", "Found issues", "The rule judged pages and found problems."],
-  ["passed", "Passed", "Every page the rule applies to was judged, and passed."],
-  ["incomplete", "Incomplete", "Some pages could not be judged, or the crawl's coverage was partial."],
-  ["not_checked", "Not evaluated", "The rule could not judge any page it applies to."],
-  ["not_applicable", "Not applicable", "Nothing on the site this rule applies to."],
-];
-
-function CoverageCard({ checks }: { checks: Checks }) {
-  const rules = checks.run?.summary.rules;
-  return (
-    <Card>
-      <CardHeader title="What the checks covered" description={`${formatNumber(checks.rules.length)} rules, rule set ${checks.run?.rulesetVersion ?? "not recorded"}.`} />
-      <div className="px-5 pb-5">
-        <ul className="space-y-2 text-[0.8125rem]">
-          {RULE_STATES.map(([state, label, help]) => (
-            <li key={state} className="flex items-start justify-between gap-3 border-t border-line pt-2 first:border-0 first:pt-0">
-              <span>
-                <span className="font-medium text-ink">{label}</span>
-                <span className="block text-xs text-ink-muted">{help}</span>
-              </span>
-              <span className="tabular-nums">{rules?.[state] === undefined ? "Not recorded" : formatNumber(rules[state])}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-3 text-[0.8125rem] text-ink-soft">
-          A rule that was not evaluated is never counted as passed. Coverage: {coverageText(checks.run?.coverage)}.
-        </p>
-      </div>
-    </Card>
-  );
-}
-
-function TopRecommendations({ siteId, crawlId }: { siteId: string; crawlId: string }) {
-  const list = useZq<{ total: number; items: Recommendation[] }>(`/crawls/${crawlId}/recommendations`);
-  const score = useZq<Score>(`/crawls/${crawlId}/checks/score`);
-  return (
-    <div className="grid gap-5 xl:grid-cols-3">
-      <Card className="xl:col-span-2">
-        <CardHeader title="Fix first" description="Ordered by severity, then confirmed before likely, then the share of pages affected.">
-          <TextLink href={crawlHref(siteId, crawlId, "/issues")}>All recommendations</TextLink>
+      <Card>
+        <CardHeader title="Fix these first" description="The issues with the most impact, in order.">
+          <TextLink href={crawlHref(site.id, crawl.id, "/issues")}>
+            All issues <ArrowRight className="ms-1 size-3.5 rtl:rotate-180" aria-hidden />
+          </TextLink>
         </CardHeader>
-        <div className="px-5 pb-5">
-          <ZqView query={list} label="the recommendations" missing={CHECKS_MISSING}>
-            {(data) =>
-              data.items.length === 0 ? (
-                <p className="text-ink-soft">No rule found an issue on the pages it could judge. Rules that were not evaluated are listed under What the checks covered.</p>
+        <div className="border-t border-line">
+          <ZqView query={recommendations} label="the recommendations" missing={CHECKS_MISSING}>
+            {(list) =>
+              list.items.length ? (
+                <FixFirstList siteId={site.id} crawlId={crawl.id} items={list.items.slice(0, 5)} />
               ) : (
-                <ol className="divide-y divide-line">
-                  {data.items.slice(0, 6).map((r) => (
-                    <li key={r.ruleId} className="flex flex-wrap items-start justify-between gap-3 py-3">
-                      <div className="min-w-0">
-                        <p className="font-medium text-ink">{r.title}</p>
-                        <p className="text-[0.8125rem] text-ink-soft">
-                          {r.affected === 1 ? "1 affected" : `${formatNumber(r.affected)} affected`}
-                          {r.judged > 0 && ` of ${formatNumber(r.judged)} judged`} · {GROUP_LABEL[r.group] ?? words(r.group)}
-                          {r.newFindings > 0 && ` · ${formatNumber(r.newFindings)} new`}
-                        </p>
-                        {r.causes?.[0] && (
-                          <p className="text-[0.8125rem] text-ink-soft">
-                            {PATTERN_KIND[r.causes[0].kind]}
-                            {r.causes[0].kind === "section" && r.causes[0].value ? `: ${r.causes[0].value}` : ""}
-                            {" "}({formatNumber(r.causes[0].pages)} of {formatNumber(r.causes[0].outOf)}): one fix may cover them.
-                          </p>
-                        )}
-                      </div>
-                      <span className="flex gap-1.5">
-                        <SeverityBadge severity={r.severity} />
-                        <Badge tone={r.confidence === "confirmed" ? "info" : "neutral"}>{words(r.confidence)}</Badge>
-                      </span>
-                    </li>
-                  ))}
-                </ol>
+                <p className="px-5 py-6 text-[0.8125rem] text-ink-soft">No issues were found on the pages checked.</p>
               )
             }
           </ZqView>
         </div>
       </Card>
-      <Card>
-        <CardHeader title="Not covered by these checks" description="Each needs an integration or measurement ZoiQuest does not have for this site." />
-        <div className="px-5 pb-5">
-          <ZqView query={score} label="what is not covered" missing={CHECKS_MISSING}>
-            {(data) => (
-              <ul className="space-y-2 text-[0.8125rem]">
-                {data.unavailable.map((u) => (
-                  <li key={u.area}>
-                    <span className="font-medium text-ink">{UNAVAILABLE_AREA[u.area] ?? words(u.area)}</span>
-                    <span className="block text-ink-soft">Needs {u.needs}.</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </ZqView>
-        </div>
-      </Card>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <IssuesByCategory checks={checks} />
+        {data && <PageStatus data={data} />}
+        {data && <Indexability data={data} />}
+        {data && <Depth data={data} />}
+        {data && data.overview.responseTime.count > 0 && (
+          <BarListCard
+            title="Response time"
+            description={`Median ${ms(data.overview.responseTime.median)} · slowest ${ms(data.overview.responseTime.max)}`}
+            rows={buckets(data.overview.responseTime.buckets)}
+            unit="pages"
+          />
+        )}
+        {data && data.overview.mainTextWords.count > 0 && (
+          <BarListCard
+            title="Words of main text per page"
+            description={data.overview.mainTextWords.median === null ? undefined : `Median ${formatCount(data.overview.mainTextWords.median, "words")}`}
+            rows={buckets(data.overview.mainTextWords.buckets)}
+            unit="pages"
+          />
+        )}
+      </div>
+
+      {data ? <Snapshot site={site} crawl={crawl} data={data} /> : <WithAnalysis crawlId={crawl.id}>{() => null}</WithAnalysis>}
+      {score.data && score.data.unavailable.length > 0 && (
+        <p className="text-xs text-ink-muted">
+          Not measured by crawling: {score.data.unavailable.map((u) => UNAVAILABLE_AREA[u.area] ?? words(u.area)).join(", ")}.
+        </p>
+      )}
+    </>
+  );
+}
+
+const WITHHELD: Record<string, string> = {
+  preliminary: "Given when the crawl ends.",
+  too_little_judged: "Too little of the site could be checked for a fair score. Analyse more pages.",
+  no_coverage: "No page could be read.",
+  no_rules_counted: "No check could be judged on these pages.",
+};
+
+/** The same explanation as the PDF report's. */
+const SCORE_ABOUT =
+  "The share of checks passed, weighted by severity (critical 10, high 5, medium 3, low 1). Each check counts once, however many pages it affects, so the score counts checks, not issues: a site can score high and still have issues to fix. It is provisional: how much each check counts may still change. It is not given when too little of the site could be checked.";
+
+/** The place of a figure still being read. The dash is kept for a figure that was read and is unknown. */
+function FigureLoading({ what }: { what: string }) {
+  return (
+    <div role="status" className="mt-2">
+      <span className="sr-only">Loading {what}</span>
+      <Skeleton className="h-10 w-24" />
     </div>
   );
 }
 
-function StructureCard({ siteId, crawlId }: { siteId: string; crawlId: string }) {
-  const structure = useZq<StructureSummary>(`/crawls/${crawlId}/structure`);
+export function HealthCard({ query, titles }: { query: ZqResult<Score>; titles: Map<string, string | null> }) {
+  const score = query.data;
+  const notes = score ? scoreNotes(score, titles) : null;
   return (
-    <Card>
-      <CardHeader title="Structure" description="Click depth from the home page, over links crawlers follow.">
-        <TextLink href={crawlHref(siteId, crawlId, "/structure")}>Open structure</TextLink>
-      </CardHeader>
-      <div className="px-5 pb-5">
-        <ZqView query={structure} label="the structure" missing={CHECKS_MISSING}>
-          {(data) => (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <Stat label="Pages read" value={data.pagesRead} />
-              <Stat label="Deepest page (clicks)" value={data.depth.max} hint={data.certain ? undefined : "At most: coverage is incomplete"} />
-              <Stat
-                label={`Deeper than ${data.depth.limit} clicks`}
-                value={data.depth.deeperThanLimit}
-                hint={data.certain ? undefined : "Needs complete coverage"}
-              />
-              <Stat
-                label="No followed link from another page"
-                value={data.inbound.pagesWithoutFollowedInbound}
-                hint={data.certain ? undefined : "Needs complete coverage"}
-              />
-            </div>
-          )}
-        </ZqView>
-      </div>
+    <Card className="px-5 py-4">
+      <p className="text-[0.8125rem] font-medium text-ink-soft">{score ? scoreTitle(score.state) : "Health score"}</p>
+      {!score && query.error ? (
+        <div role="alert" className="mt-2">
+          <p className="text-sm text-ink-soft">The health score could not be loaded.</p>
+          <Button size="sm" className="mt-2" onClick={() => void query.refetch()}>
+            Try again
+          </Button>
+        </div>
+      ) : !score ? (
+        <FigureLoading what="the health score" />
+      ) : score.value !== null ? (
+        <div className="mt-2">
+          <ScoreMeter value={score.value} label={scoreTitle(score.state)} />
+          <p className="mt-2 text-xs text-ink-muted">{notes?.counted}</p>
+          {notes?.lowered && <p className="mt-1 text-xs text-ink-muted">{notes.lowered}</p>}
+          <details className="mt-1 text-xs text-ink-muted">
+            <summary className="inline-flex min-h-6 cursor-pointer items-center hover:text-ink">How the score works</summary>
+            <p className="mt-1">{SCORE_ABOUT}</p>
+          </details>
+        </div>
+      ) : (
+        <>
+          <p className="mt-2 text-2xl font-semibold text-ink-muted">Not scored</p>
+          <p className="mt-1 text-xs text-ink-muted">{WITHHELD[score.withheldReason ?? ""] ?? "Not enough evidence for a score."}</p>
+        </>
+      )}
     </Card>
+  );
+}
+
+/** One figure. Pass the read it comes from, so a figure still loading or not loaded is not shown as unknown. */
+export function Kpi({ label, value, query, sub, note, children }: { label: string; value: number | null; query?: ZqResult<unknown>; sub?: string | null; note?: string | null; children?: ReactNode }) {
+  const unread = value === null && query !== undefined && query.data === undefined;
+  return (
+    <Card className="px-5 py-4">
+      <p className="text-[0.8125rem] font-medium text-ink-soft">{label}</p>
+      {unread && query.error ? (
+        <p className="mt-2 text-sm text-ink-soft">Could not be loaded</p>
+      ) : unread ? (
+        <FigureLoading what={label.toLowerCase()} />
+      ) : (
+        <p className="mt-2 text-4xl font-semibold tracking-tight text-ink">{value === null ? <Dash /> : formatNumber(value)}</p>
+      )}
+      {sub && <p className="mt-1 text-xs text-ink-muted">{sub}</p>}
+      {note && <p className="mt-1 text-xs text-amber-deep">{note}</p>}
+      {children && <div className="mt-3">{children}</div>}
+    </Card>
+  );
+}
+
+const buckets = (rows: { label: string; pages: number }[]): BarRow[] => rows.map((b) => ({ label: b.label, value: b.pages }));
+const ms = (v: number | null) => (v === null ? "not known" : v >= 1000 ? `${(v / 1000).toFixed(1)} s` : `${formatNumber(v)} ms`);
+
+function IssuesByCategory({ checks }: { checks: Checks }) {
+  const rows = issuesByCategory(checks.rules);
+  return (
+    <BarListCard
+      title="Issues by category"
+      description="The issues found, by what the check is about."
+      rows={rows}
+      unit="issues"
+      empty={rows.length ? null : "No issues were found."}
+    />
+  );
+}
+
+const STATUS_CLASS: Record<string, { label: string; color: string }> = {
+  "2xx": { label: "OK (2xx)", color: VIZ.good },
+  "3xx": { label: "Redirect (3xx)", color: VIZ.neutral },
+  "4xx": { label: "Client error (4xx)", color: VIZ.serious },
+  "5xx": { label: "Server error (5xx)", color: VIZ.critical },
+};
+
+function PageStatus({ data }: { data: AnalysisData }) {
+  const s = data.overview.status;
+  const segments = s.classes.map((c) => ({ label: STATUS_CLASS[c.class]?.label ?? c.class, value: c.addresses, color: STATUS_CLASS[c.class]?.color ?? VIZ.neutral }));
+  return (
+    <ChartCard
+      title="Page status"
+      description={`How the site answered ${formatCount(s.answered, "URLs")}.`}
+      table={{ columns: ["Status code", "URLs"], rows: s.codes.map((c) => [String(c.status), formatNumber(c.addresses)]) }}
+      footer={s.codes.length ? s.codes.map((c) => `${c.status}: ${formatNumber(c.addresses)}`).join(" · ") : undefined}
+    >
+      {s.answered ? <SegmentedBar segments={segments} unit="URLs" label="Page status" /> : <p className="py-4 text-[0.8125rem] text-ink-muted">No URL was answered.</p>}
+    </ChartCard>
+  );
+}
+
+function Indexability({ data }: { data: AnalysisData }) {
+  const i = data.overview.indexability;
+  const rows = i.states.filter((s) => s.addresses > 0).sort((a, b) => b.addresses - a.addresses).map((s) => ({ label: INDEXABILITY[s.state] ?? words(s.state), value: s.addresses }));
+  return (
+    <BarListCard
+      title="Indexability"
+      description="Whether search engines may index each URL the crawl read."
+      rows={rows}
+      unit="URLs"
+      total={i.known}
+      empty={rows.length ? null : "No URL has a known state."}
+    />
+  );
+}
+
+function Depth({ data }: { data: AnalysisData }) {
+  const d = data.overview.depth;
+  const rows: BarRow[] = d.buckets.map((b) => ({ label: b.depth === 0 ? "Home page" : `${b.depth} click${b.depth === 1 ? "" : "s"}`, value: b.pages }));
+  if (d.notLinked) rows.push({ label: "Not linked from other pages", value: d.notLinked });
+  return (
+    <BarListCard
+      title="Click depth"
+      description="Clicks from the home page to each page. Pages 4 or more clicks deep are harder to find."
+      rows={rows}
+      unit="pages"
+      footer={depthNote(data.certain, d.exactUpTo, d.buckets.length ? Math.max(...d.buckets.map((b) => b.depth)) : null) ?? undefined}
+      empty={rows.length ? null : "No depth could be worked out."}
+    />
+  );
+}
+
+/** The most linked pages and the content's main topics: a preview of the Internal links and Content tabs. */
+function Snapshot({ site, crawl, data }: { site: Site; crawl: Crawl; data: AnalysisData }) {
+  const important = data.links.important.slice(0, 5);
+  const topics = data.content.evaluated ? topTopics(data.content.topics, 10) : [];
+  return (
+    <div className="grid gap-5 lg:grid-cols-2">
+      <Card>
+        <CardHeader title="Most linked pages" description="Pages the site links to most, so the ones it presents as most important.">
+          <TextLink href={crawlHref(site.id, crawl.id, "/structure")}>
+            Internal links <ArrowRight className="ms-1 size-3.5 rtl:rotate-180" aria-hidden />
+          </TextLink>
+        </CardHeader>
+        {important.length ? (
+          <ol className="divide-y divide-line border-t border-line text-[0.8125rem]">
+            {important.map((p) => (
+              <li key={p.url ?? p.pageId} className="flex items-center gap-3 px-5 py-2">
+                <span className="min-w-0 flex-1 truncate">
+                  {p.pageId !== null ? (
+                    <Link href={crawlHref(site.id, crawl.id, `/pages/${p.pageId}`)} className="text-cobalt-deep hover:underline">
+                      {p.title || pathOf(p.url)}
+                    </Link>
+                  ) : (
+                    pathOf(p.url)
+                  )}
+                </span>
+                <span className="shrink-0 text-ink-soft tabular-nums">
+                  {formatNumber(p.inbound)} {p.inbound === 1 ? "link" : "links"} in
+                </span>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="border-t border-line px-5 py-5 text-[0.8125rem] text-ink-muted">No links between the pages read.</p>
+        )}
+        {data.links.weak.total > 0 && (
+          <p className="border-t border-line px-5 py-3 text-[0.8125rem] text-ink-soft">
+            {formatNumber(data.links.weak.total)} indexable {data.links.weak.total === 1 ? "page has" : "pages have"} one internal link or none pointing to
+            {data.links.weak.total === 1 ? " it" : " them"}.
+          </p>
+        )}
+      </Card>
+      <Card>
+        <CardHeader title="Main topics" description="The terms the site's text is most about, and how many pages use them.">
+          <TextLink href={crawlHref(site.id, crawl.id, "/content")}>
+            Content <ArrowRight className="ms-1 size-3.5 rtl:rotate-180" aria-hidden />
+          </TextLink>
+        </CardHeader>
+        {topics.length ? (
+          <ul className="flex flex-wrap gap-2 border-t border-line px-5 py-4">
+            {topics.map((t) => (
+              <li key={t.term} className="rounded-full border border-line-strong bg-sunken px-3 py-1 text-[0.8125rem] text-ink">
+                {t.term} <span className="text-ink-muted tabular-nums">· {formatNumber(t.pages)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="border-t border-line px-5 py-5 text-[0.8125rem] text-ink-muted">
+            {data.content.evaluated ? "No recurring topic was found." : "Topics are found in English text only."}
+          </p>
+        )}
+      </Card>
+    </div>
   );
 }

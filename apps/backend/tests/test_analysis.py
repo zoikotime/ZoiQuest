@@ -4,6 +4,7 @@ are null, never zero; a failed analysis is not retried in a loop; other organiza
 
 from collections import Counter
 from datetime import UTC, datetime
+from types import SimpleNamespace
 
 from sqlalchemy import select
 
@@ -311,6 +312,41 @@ def test_insecure_resources_count_the_pages_that_load_them_and_unknown_is_not_ze
     assert insecure(site) is None
 
 
+def test_pages_with_structured_data_count_microdata_and_rdfa_and_unknown_is_not_zero():
+    """A page with JSON-LD, microdata or RDFa has structured data, each type counted once a page. A
+    page read before microdata and RDFa were recorded leaves those counts unknown, not 0."""
+    import dataclasses
+
+    from app.structure import service as structure
+    from tests.test_checks_rules import Site, _no_structured_data
+
+    def data(site) -> dict:
+        context = site.context()
+        return engine._overview(context, structure._build(context), {})["structured_data"]
+
+    def counts(site) -> tuple:
+        found = data(site)
+        return found["pages_with_structured_data"], found["pages_with_microdata"], found["pages_with_rdfa"]
+
+    site = Site()  # three pages read, each with JSON-LD
+    assert counts(site) == (3, 0, 0)
+    _no_structured_data(site)
+    assert counts(site) == (0, 0, 0)
+    product = {"microdata": 2, "rdfa": 0, "types": ["Product", "Offer"]}
+    site.set_page("/de/", signals={"structured_data": product})
+    site.set_page("/de/", signals={"json_ld": {"blocks": 1, "invalid": 0, "types": ["Product"]}})
+    assert counts(site) == (1, 1, 0)
+    assert data(site)["types"] == [{"type": "Product", "pages": 1}, {"type": "Offer", "pages": 1}]
+    assert data(site)["pages_with_json_ld"] == 1
+    for crawl_url_id, page in list(site.pages.items()):
+        if page.signals["structured_data"] != product:
+            signals = {k: v for k, v in page.signals.items() if k != "structured_data"}
+            site.pages[crawl_url_id] = dataclasses.replace(page, signals=signals)
+            break
+    assert counts(site) == (None, None, None)
+    assert data(site)["pages_with_json_ld"] == 1  # JSON-LD was recorded on every page
+
+
 def test_a_page_an_immediate_meta_refresh_sends_elsewhere_is_a_redirect_not_an_indexable_page():
     """Search engines treat an immediate meta refresh as a permanent redirect; one that waits leaves
     the page in place for its visitors first."""
@@ -357,3 +393,17 @@ def test_the_spelling_shown_for_a_term_does_not_depend_on_the_order_pages_are_re
         "communiti": "community"
     }
     assert engine.shown_spellings({"driv": Counter({"drives": 3, "driver": 3})}) == {"driv": "driver"}
+
+
+def test_the_terms_shown_for_related_pages_do_not_depend_on_the_order_of_pythons_sets():
+    # Two pages share eight terms of the same weight: the five shown are the first in alphabetical
+    # order, the same in every process, not in whatever order a set of words happens to give.
+    shared = ["kettle", "oolong", "teapot", "matcha", "brewing", "leaves", "sencha", "infusion"]
+    one = {term: 0.25 for term in shared + [f"first{i}" for i in range(8)]}
+    two = {term: 0.25 for term in shared + [f"second{i}" for i in range(8)]}
+    frequencies = Counter({term: 1 for term in one | two}) + Counter(shared)
+    nodes = {i: SimpleNamespace(page_id=i, url=f"https://tea.test/{i}", title=None) for i in (1, 2)}
+    shown = {term: term for term in frequencies}
+    related = engine._related({1: one, 2: two}, frequencies, 2, {1: 300, 2: 300}, nodes, set(), shown, {1, 2})
+    assert [item["similarity"] for item in related["items"]] == [0.5]
+    assert related["items"][0]["shared_terms"] == ["brewing", "infusion", "kettle", "leaves", "matcha"]

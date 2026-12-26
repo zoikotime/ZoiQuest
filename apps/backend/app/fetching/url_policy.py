@@ -11,6 +11,7 @@ import re
 import socket
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from functools import lru_cache
 from urllib.parse import urlsplit, urlunsplit
 
 import idna
@@ -104,7 +105,10 @@ def parse_url(raw: str) -> Target:
     return Target(scheme=scheme, host=host, port=port or ALLOWED_PORTS[scheme], path=full_path)
 
 
+@lru_cache(maxsize=4096)
 def _normalize_host(raw_host: str) -> str:
+    # Remembered per name, as the answer depends on nothing else: a crawl parses thousands of
+    # addresses on the same host. A refusal raises and so is never remembered.
     ip = _as_ip(raw_host)
     if ip is not None:
         return ip.compressed

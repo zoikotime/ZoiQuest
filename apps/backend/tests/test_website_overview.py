@@ -41,6 +41,7 @@ def test_the_overview_shows_each_site_with_its_latest_results(client, setup, set
     assert totals["high"] == sum(checked["findings"]["high"].values())
     assert analysed["latestCrawl"] is None and analysed["latestChecked"] is None  # missing, never zero
     assert [r["crawlId"] for r in body["recent"]] == [crawl["id"]]
+    assert body["recent"][0]["startedAt"] == crawl["startedAt"] is not None  # as the crawl's own page says
     assert body["publicAnalysis"]["scope"] == "local_test_sites_only"
 
     assert client.get(f"/v1/orgs/{org.id}/website/overview").status_code == 401

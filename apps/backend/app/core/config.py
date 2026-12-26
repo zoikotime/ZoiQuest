@@ -155,9 +155,11 @@ class Settings(BaseSettings):
     render_max_subrequests: int = Field(default=120, ge=0, le=1000)
     render_max_bytes: int = Field(default=25_000_000, ge=1_000_000, le=200_000_000)
 
-    # Link and image checks after a crawl (app.collection.verification), run with Crawlee: external
-    # links and images are requested once each, at most verify_max_requests per crawl, each host
-    # no more often than verify_host_delay_ms (or its robots.txt Crawl-delay, if longer).
+    # Link and image checks after a crawl (app.collection.verification), run with Crawlee: at most
+    # verify_max_requests external links and images per crawl, each tried up to twice more after a
+    # failure that may be temporary, and each other host asked no more often than verify_host_delay_ms
+    # (or its robots.txt Crawl-delay, if longer). The crawled site's own images are asked as its pages
+    # are: one at a time, at the crawl's pause.
     verify_enabled: bool = True
     verify_max_requests: int = Field(default=300, ge=0, le=5000)
     verify_concurrency: int = Field(default=6, ge=1, le=32)

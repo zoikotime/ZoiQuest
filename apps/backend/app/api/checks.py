@@ -33,6 +33,7 @@ from app.checks.schemas import (
     RuleResultOut,
     RunOut,
 )
+from app.collection import summary
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError
 from app.crawling import service as crawls
@@ -94,6 +95,7 @@ def checks(
         state=reading.checks_state(crawl, run),
         run=RunOut.of(run) if run else None,
         rules=results,
+        link_checks=summary.link_checks(session, crawl),
     )
 
 

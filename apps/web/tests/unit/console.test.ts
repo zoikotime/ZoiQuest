@@ -1,8 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { findNavItem, findSection, MOVED_PAGES, NAV_PAGES, NAVIGATION } from "@/lib/navigation";
-import { isBeyondTarget } from "@/lib/release";
+import { findNavItem, MOVED_PAGES, NAV_PAGES, NAVIGATION } from "@/lib/navigation";
 import { PENDING } from "@/lib/modules";
 import { CAPTURE_STATUSES, CAPTURE_TO_UI } from "@/lib/status";
 
@@ -10,35 +9,32 @@ describe("navigation", () => {
   it("has exactly the approved menu, in order", () => {
     expect(NAVIGATION.map((g) => [g.label, g.items.map((i) => i.label)])).toEqual([
       [null, ["Overview"]],
-      ["Core Intelligence", ["AI Search", "Search", "Website", "Backlinks", "Competitors", "Content Optimization"]],
-      ["Evidence", ["Observations", "Authority & Citations", "Question Cohorts"]],
-      ["Operate", ["Actions", "AI Missions", "Experiments & Reports"]],
-      ["Govern", ["Connections & Rights", "Account & Billing"]],
+      ["Website Intelligence", ["Analyze a website", "Websites"]],
+      [
+        "Coming soon",
+        ["Search Intelligence", "AI Search Intelligence", "Backlink Intelligence", "Competitor Intelligence", "Content Intelligence"],
+      ],
     ]);
+  });
+  it("marks every planned capability, and only those, as coming soon", () => {
+    for (const group of NAVIGATION) {
+      for (const item of group.items) expect(Boolean(item.soon), item.href).toBe(group.label === "Coming soon");
+    }
   });
   it("has a page behind every menu item, section and tab", () => {
     for (const { href } of NAV_PAGES) expect(existsSync(`app/(console)${href}/page.tsx`), href).toBe(true);
   });
-  it("sends every old address to a page in the menu", () => {
+  it("sends every old address to a page that exists", () => {
     for (const [from, to] of MOVED_PAGES) {
       expect(existsSync(`app/(console)${from}/page.tsx`), from).toBe(false);
-      expect(NAV_PAGES.map((p) => p.href), from).toContain(to);
+      expect(existsSync(`app/(console)${to}/page.tsx`), to).toBe(true);
     }
   });
-  it("finds the most specific section", () => {
-    const at = (path: string) => findSection(findNavItem(path), path)?.label;
-    expect(at("/ai-search")).toBe("Overview");
-    expect(at("/ai-search/paid/parity")).toBe("Shopping & paid");
-  });
-  it("finds the menu item for a page below it", () => {
-    expect(findNavItem("/observations/obs_201")?.label).toBe("Observations");
-  });
-});
-
-describe("release gates", () => {
-  it("treats everything after G1 as not yet available", () => {
-    expect(isBeyondTarget("G1")).toBe(false);
-    expect((["G2", "G3", "G4", "G5"] as const).every(isBeyondTarget)).toBe(true);
+  it("finds the most specific menu item for a page below it", () => {
+    expect(findNavItem("/website/sites/s1/crawls/c1/issues")?.label).toBe("Websites");
+    expect(findNavItem("/website")?.label).toBe("Analyze a website");
+    expect(findNavItem("/website/public")?.label).toBe("Analyze a website");
+    expect(findNavItem("/overview")?.label).toBe("Overview");
   });
 });
 
@@ -51,17 +47,24 @@ describe("status vocabulary", () => {
 
 describe("areas without a data source", () => {
   it("say so on their page instead of showing figures", () => {
-    for (const href of Object.keys(PENDING)) {
+    for (const [href, pending] of Object.entries(PENDING)) {
       const page = readFileSync(`app/(console)${href}/page.tsx`, "utf8");
-      expect(page, href).toContain(`<ModulePending href="${href}" />`);
+      const component = pending.features ? "CapabilityPreview" : "ModulePending";
+      expect(page, href).toContain(`<${component} href="${href}" />`);
     }
   });
-  it("cover every page in the menu that is not built yet", () => {
-    const built = (href: string) =>
-      href === "/overview" || (href.startsWith("/website") && !href.startsWith("/website/agent-traffic"));
-    for (const { href } of NAV_PAGES) {
-      if (!built(href)) expect(PENDING[href], href).toBeDefined();
+  it("are in the menu only as planned capabilities, which say what they will provide", () => {
+    for (const { href, soon } of NAVIGATION.flatMap((g) => g.items)) {
+      if (soon) expect(PENDING[href]?.features?.length, href).toBeGreaterThan(0);
+      else expect(PENDING[href], href).toBeUndefined();
     }
+    for (const { href } of NAV_PAGES) {
+      if (PENDING[href]) expect(NAVIGATION.flatMap((g) => g.items).find((i) => i.href === href)?.soon, href).toBe(true);
+    }
+  });
+  it("have a page only in the menu when they are planned capabilities", () => {
+    const soon = new Set(NAVIGATION.flatMap((g) => g.items).filter((i) => i.soon).map((i) => i.href));
+    for (const [href, pending] of Object.entries(PENDING)) expect(Boolean(pending.features), href).toBe(soon.has(href));
   });
 });
 

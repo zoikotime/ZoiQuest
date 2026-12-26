@@ -35,7 +35,7 @@ LISTED = "Addresses are compared in the crawler's normal form (fragments removed
     why="Search engines ignore sitemap entries they cannot read, and entries for another host, so those "
     "pages are not submitted.",
     detection="The sitemap lists an address that cannot be read (spaces, another scheme, an unreadable "
-    "host) or that is outside the verified site (another host, or the other form of this one).",
+    "host) or that is outside the site (another host, or the other form of this one).",
     fix="List only the site's own full addresses, such as https://example.com/page.",
     limits="The first 100 refused entries of each sitemap are shown, with the total. Sitemaps that were "
     "not read, and crawls made before refused entries were recorded, are not checked.",

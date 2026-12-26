@@ -5,6 +5,11 @@
 - "*" matches any characters and a final "$" anchors the end of the address.
 - Only the first 500 KiB are read. /robots.txt itself is always allowed.
 
+A rule can match an address only when the address begins with the rule's fixed start (its pattern
+up to the first "*"), so each question tries only those rules, found through an index of the fixed
+starts, in the order the file lists them. A site may list hundreds of rules, and a crawl and its
+checks ask about every address they find, so rules that cannot match are not tried.
+
 What happens when robots.txt cannot be read is decided by the crawler: a 4xx answer means no
 rules, while a server error, timeout or unusable redirect means nothing may be crawled.
 """
@@ -16,6 +21,7 @@ from urllib.parse import unquote
 
 PRODUCT_TOKEN = "zoiquestbot"  # noqa: S105 - the robots.txt name, not a secret
 MAX_BYTES = 512_000
+INDEX_LENGTH = 16  # how many characters of a rule's fixed start file it in the index
 _LINE = re.compile(r"^\s*([A-Za-z-]+)\s*:\s*(.*?)\s*$")
 
 
@@ -34,6 +40,11 @@ class PathPattern:
         self.pattern = pattern
         self._anchored = pattern.endswith("$")
         self._pieces = (pattern[:-1] if self._anchored else pattern).split("*")
+
+    @property
+    def fixed_start(self) -> str:
+        """What every matching path starts with: the pattern up to its first "*"."""
+        return self._pieces[0]
 
     def match(self, text: str) -> bool:
         first, pieces = self._pieces[0], self._pieces
@@ -70,6 +81,9 @@ class RobotsRules:
     crawl_delay: float | None = None
     sitemaps: list[str] = field(default_factory=list)
     group: str = "none"  # which group applied: "zoiquestbot", "*" or "none"
+    # The index of the rules' fixed starts, for the rules list it was built from (rebuilt when the
+    # list is replaced or grows).
+    _index: tuple | None = field(default=None, init=False, repr=False, compare=False)
 
     def allows(self, path: str) -> bool:
         """path is the address path with its query, starting with "/"."""
@@ -83,12 +97,33 @@ class RobotsRules:
             return None
         target = _normalize(path)
         best: Rule | None = None
-        for rule in self.rules:
+        for rule in self._candidates(target):
             if rule.regex.match(target) and (
                 best is None or rule.length > best.length or (rule.length == best.length and rule.allow)
             ):
                 best = rule
         return best
+
+    def _candidates(self, target: str) -> list[Rule]:
+        """The rules whose fixed start the target begins with, in the file's order: the only ones
+        that can match it, so trying them gives the same deciding rule as trying every rule."""
+        rules, index = self.rules, self._index
+        if index is None or index[0] is not rules or index[1] != len(rules):
+            starts: dict[str, list[int]] = {}
+            for position, rule in enumerate(rules):
+                starts.setdefault(rule.regex.fixed_start[:INDEX_LENGTH], []).append(position)
+            index = self._index = (rules, len(rules), starts)
+        starts = index[2]
+        # A start shorter than INDEX_LENGTH is filed whole, a longer one by its first INDEX_LENGTH
+        # characters: either way, under one of the target's first INDEX_LENGTH + 1 prefixes.
+        found: list[int] = []
+        for length in range(min(INDEX_LENGTH, len(target)) + 1):
+            positions = starts.get(target[:length])
+            if positions:
+                found.extend(positions)
+        if len(found) > 1:
+            found.sort()
+        return [rules[position] for position in found]
 
     def summary(self) -> dict:
         return {

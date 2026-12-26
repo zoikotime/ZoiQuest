@@ -665,7 +665,8 @@ def test_comparison_notes_partial_coverage_and_different_extractors(client, setu
     db.commit()
     body = get(client, f"{base(org)}/sites/{site.id}/comparisons").json()
     assert body["complete"] is False and len(body["notes"]) == 2
-    assert "not certain" in body["notes"][0] and "extractor versions" in body["notes"][1]
+    assert "not certain" in body["notes"][0] and "page reader changed" in body["notes"][1]
+    assert not any("extractor" in note.lower() for note in body["notes"])
     assert body["target"]["coverage"] == recorded_coverage("partial", "page_limit")
 
 

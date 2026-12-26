@@ -18,7 +18,6 @@ for (const path of PAGES) {
     await expect(alert).toContainText("Website data is not connected");
     await expect(alert).toContainText("no development identity is set");
     await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
-    await expect(page.getByText("Live data", { exact: true })).toBeVisible();
     await expect(page.getByText("Synthetic example")).toHaveCount(0);
     await expect(page.locator("main .tabular-nums")).toHaveCount(0);
 

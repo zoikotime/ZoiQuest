@@ -46,9 +46,9 @@ def _header_canonicals(page) -> list[str] | None:
     detection='The page has no <link rel="canonical">, and no canonical in its HTTP Link header. Pages '
     "with noindex are not applicable.",
     fix='Add <link rel="canonical" href="..."> naming the page\'s main address.',
-    limits="The HTTP Link header is read from extractor version 3; on pages read by older versions a "
-    "canonical sent only in the header is not seen, so such a page may be reported. A page whose content "
-    "likely needs JavaScript is not checked. A warning only.",
+    limits="On pages read before ZoiQuest recorded the HTTP Link header, a canonical sent only in that "
+    "header is not seen, so such a page may be reported. A page whose content likely needs JavaScript is "
+    "not checked. A warning only.",
 )
 def missing(context: CrawlContext, ev: Evaluation) -> None:
     for address, page in pages(
@@ -389,9 +389,9 @@ def chain(context: CrawlContext, ev: Evaluation) -> None:
     detection='The page\'s HTTP Link header has rel="canonical", and the HTML has a canonical tag naming '
     "a different address (or the header itself names different addresses).",
     fix="Send one canonical, in the header or in the HTML, or make them name the same address.",
-    limits="Read from extractor version 3; older pages are not checked. When a page answered 304 and "
-    "its stored copy did not record the header, the page is not checked. Addresses are compared in the "
-    "crawler's normal form.",
+    limits="Pages read before ZoiQuest recorded the HTTP Link header are not checked. When a page "
+    "answered 304 (not changed) and its stored copy did not record the header, it is not checked either. "
+    "Addresses are compared in the crawler's normal form.",
 )
 def header_conflict(context: CrawlContext, ev: Evaluation) -> None:
     for address, page in pages(context, ev):

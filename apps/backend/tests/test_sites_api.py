@@ -259,7 +259,7 @@ def test_preview_reports_page_signals(client, org, shop, shop_origin):
     )
     assert response.status_code == 200, response.text
     page = response.json()["page"]
-    assert (page["extractorVersion"], page["extraction"], page["markdownStatus"]) == ("3", "ok", "generated")
+    assert (page["extractorVersion"], page["extraction"], page["markdownStatus"]) == ("4", "ok", "generated")
     assert page["jsonLd"] == {
         "blocks": 2,
         "invalid": 1,

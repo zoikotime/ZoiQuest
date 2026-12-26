@@ -51,6 +51,9 @@ async function forward(request: Request, { params }: Context, method: "GET" | "P
   out.headers.set("Content-Type", response.headers.get("Content-Type") ?? "application/json");
   const requestId = response.headers.get("X-Request-ID");
   if (requestId) out.headers.set("X-Request-ID", requestId);
+  // A file the API sends for download, such as a crawl's PDF report, keeps its name.
+  const disposition = response.headers.get("Content-Disposition");
+  if (disposition?.startsWith("attachment;")) out.headers.set("Content-Disposition", disposition);
   out.headers.set("Cache-Control", "no-store");
   return out;
 }

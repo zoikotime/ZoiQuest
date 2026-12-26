@@ -4,11 +4,11 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import event, func, select
 
-from app.crawling.runner import CrawlRunner
+from app.crawling.runner import CrawlRunner, _Job
 from app.crawling.service import claim_next
-from app.db.session import _factory
+from app.db.session import _factory, get_engine
 from app.fetching.fetcher import SafeFetcher
 from app.main import create_app
 from app.models import AuditEvent, Crawl, CrawlSitemap, CrawlUrl, Site
@@ -209,6 +209,33 @@ def test_crawl_delay_and_request_spacing(client, setup, settings, db, shop):
     assert all(abs(s - 0.02) < 1e-9 for s in fake.sleeps)
 
 
+@pytest.mark.parametrize(("answer_seconds", "expected_wait"), [(0.3, 0.7), (1.5, None)])
+def test_requests_start_the_delay_apart_one_at_a_time(
+    client, setup, settings, shop, monkeypatch, answer_seconds, expected_wait
+):
+    # The delay is counted from the start of each request, as robots.txt Crawl-delay usually is: the
+    # time a site takes to answer is part of it, and a slower answer is followed at once.
+    org, site = setup
+    fake = FakeTime()
+    runner = make_runner(settings, sleep=fake.sleep, clock=fake.clock)
+    fetch = runner.fetcher.fetch
+
+    def answering_slowly(*args, **kwargs):
+        try:
+            return fetch(*args, **kwargs)
+        finally:
+            fake.now += answer_seconds
+
+    monkeypatch.setattr(runner.fetcher, "fetch", answering_slowly)
+    crawl = start(client, org, site, maxPages=4, delayMs=1000)
+    assert run_once(runner)
+    assert client.get(f"/v1/orgs/{org.id}/crawls/{crawl['id']}", headers=H).json()["status"] == "completed"
+    if expected_wait is None:
+        assert fake.sleeps == []
+    else:
+        assert fake.sleeps and all(abs(s - expected_wait) < 1e-9 for s in fake.sleeps), fake.sleeps
+
+
 # Limits
 
 
@@ -250,6 +277,64 @@ def test_discovery_and_time_limits(client, setup, settings, db):
         client, org, site, settings, runner=make_runner(settings, crawl_max_duration_minutes=0)
     )
     assert crawl["endReason"] == "time_limit"
+
+
+def test_recording_addresses_does_not_rewrite_the_crawl_for_each_one(client, setup, settings, db, shop):
+    # A sitemap of 300 addresses: each address is one statement, and the crawl's counters are
+    # written with the next batch of work, not once for every address recorded.
+    shop.state.sitemap_mode = "many"
+    org, site = setup
+    statements: list[str] = []
+
+    def seen(conn, cursor, statement, parameters, context, executemany):
+        statements.append(statement)
+
+    event.listen(get_engine(), "before_cursor_execute", seen)
+    try:
+        crawl = crawl_and_run(client, org, site, settings, maxPages=1)
+    finally:
+        event.remove(get_engine(), "before_cursor_execute", seen)
+    assert crawl["progress"]["discovered"] >= 300
+    updates = [s for s in statements if s.startswith("UPDATE crawls ")]
+    assert len(updates) < 30, len(updates)
+    assert db.get(Crawl, crawl["id"]).discovered == crawl["progress"]["discovered"]
+
+
+def test_a_link_to_an_address_already_recorded_costs_no_statement(client, setup, settings, db):
+    # Every page links to the same menu: each address is sent to the database once, however many
+    # pages link to it.
+    org, site = setup
+    statements: list[str] = []
+
+    def seen(conn, cursor, statement, parameters, context, executemany):
+        statements.append(statement)
+
+    event.listen(get_engine(), "before_cursor_execute", seen)
+    try:
+        crawl = crawl_and_run(client, org, site, settings, maxPages=8)
+    finally:
+        event.remove(get_engine(), "before_cursor_execute", seen)
+    recorded = db.scalar(select(func.count()).select_from(CrawlUrl).where(CrawlUrl.crawl_id == crawl["id"]))
+    inserts = [s for s in statements if s.startswith("INSERT INTO crawl_urls ")]
+    assert recorded > 10
+    assert len(inserts) == recorded
+
+
+def test_addresses_undone_by_a_rollback_are_recorded_again(client, setup, settings, db):
+    # The crawl remembers which addresses it recorded; a rollback can undo some, and they must be
+    # recorded again when found again.
+    org, site = setup
+    crawl_id = start(client, org, site)["id"]
+    url = site.origin + "/undone-by-a-rollback"
+    with _factory()() as session:
+        job = _Job(
+            make_runner(settings), session, None, session.get(Crawl, crawl_id), session.get(Site, site.id)
+        )
+        assert job.enqueue(url, depth=1, source="link", parent=None, link_depth=1) == 1
+        session.rollback()
+        assert job.enqueue(url, depth=1, source="link", parent=None, link_depth=1) == 1
+        session.commit()
+    assert db.scalar(select(func.count()).select_from(CrawlUrl).where(CrawlUrl.url == url)) == 1
 
 
 def test_repeated_failures_stop_the_crawl(client, setup, settings, db, shop):

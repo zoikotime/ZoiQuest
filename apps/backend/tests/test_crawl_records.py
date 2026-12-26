@@ -26,7 +26,7 @@ from app.models import (
     TechnicalRuleResult,
 )
 from app.processing import details
-from app.processing.html import process_html
+from app.processing.html import EXTRACTOR_VERSION, process_html
 from app.storage import accounting, retention
 from app.storage.content_store import BlobRef
 from tests.test_crawl_storage import (
@@ -397,7 +397,7 @@ def test_stored_pages_carry_version_3_details_and_the_link_header(
     origin = site.origin
 
     found = snapshot_for(db, body["id"], "/rec/details")
-    assert found.extractor_version == "3"
+    assert found.extractor_version == EXTRACTOR_VERSION
     signals = found.signals
     assert signals["heading_order"] == {"levels": [1, 3, 2], "total": 3}
     assert [s["state"] for s in signals["json_ld"]["states"]] == ["valid", "invalid"]
@@ -422,7 +422,7 @@ def test_a_304_keeps_the_link_header_from_the_answer_or_the_stored_copy(
     shop.state.link_on_304 = link_on_304
     second = crawl_records(client, org, site, settings, store)
     snapshot = snapshot_for(db, second["id"], "/rec/link-header")
-    assert snapshot.not_modified and snapshot.extractor_version == "3"
+    assert snapshot.not_modified and snapshot.extractor_version == EXTRACTOR_VERSION
     assert snapshot.signals["http_link"]["canonicals"] == [site.origin + "/rec/canonical-target"]
 
 
@@ -443,7 +443,7 @@ def test_a_304_on_a_copy_stored_before_the_link_header_was_recorded_leaves_it_un
     second = crawl_records(client, org, site, settings, store)
     snapshot = snapshot_for(db, second["id"], "/rec/link-header")
     assert snapshot.not_modified and snapshot.signals["http_link"] is None  # unknown, not "no header"
-    assert snapshot.extractor_version == "3"  # the page itself was read again by the current extractor
+    assert snapshot.extractor_version == EXTRACTOR_VERSION  # read again by the current extractor
 
 
 def test_entries_left_out_by_the_discovery_limit_are_counted(

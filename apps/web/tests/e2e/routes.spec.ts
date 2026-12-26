@@ -4,8 +4,13 @@ import { PENDING } from "../../lib/modules";
 import { MOVED_PAGES, NAV_PAGES } from "../../lib/navigation";
 
 // This run has no ZoiQuest API. Pages whose data source is not connected must say so and show no
-// figures; nothing anywhere may be labelled or presented as sample data.
-const ROUTES = [...NAV_PAGES.map(({ href }) => [href, href] as const), ["/observations/obs_201", "/observations"] as const, ["/ai-search/answers/a1", "/ai-search/answers"] as const];
+// figures; nothing anywhere may be labelled or presented as sample data. The menu lists the areas
+// that work and, under "Coming soon", the planned capabilities, whose pages say what they will
+// provide; the pages of areas still being built stay reachable at their addresses.
+const ROUTES = [
+  ...new Set([...NAV_PAGES.map(({ href }) => href), ...Object.keys(PENDING)]),
+].map((href) => [href, href] as const);
+ROUTES.push(["/observations/obs_201", "/observations"], ["/ai-search/answers/a1", "/ai-search/answers"]);
 
 for (const [path, module] of ROUTES) {
   test(`${path} is usable and accessible`, async ({ page, request }) => {
@@ -16,10 +21,21 @@ for (const [path, module] of ROUTES) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByText(/synthetic|sample data|example brand/i)).toHaveCount(0);
+    // No release stages, build states or test labels in the console's own frame.
+    await expect(page.getByText(/\bG[1-5]\b|in development|release stage|test data/i)).toHaveCount(0);
     await expect(page.locator("main [role=status]")).toHaveCount(0);
-    if (PENDING[module]) {
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText(PENDING[module].title);
-      await expect(page.getByRole("heading", { name: "No data yet" })).toBeVisible();
+    const pending = PENDING[module];
+    if (pending) {
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(pending.title);
+      if (pending.features) {
+        // A planned capability: what it will provide, plainly marked as not available yet.
+        await expect(page.locator("main").getByText("Coming soon", { exact: true })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "What it will provide" })).toBeVisible();
+        for (const { title } of pending.features) await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Not yet available" })).toBeVisible();
+      } else {
+        await expect(page.getByRole("heading", { name: "No data yet" })).toBeVisible();
+      }
       await expect(page.locator("main .tabular-nums")).toHaveCount(0);
     }
 
@@ -42,12 +58,26 @@ for (const [path, module] of ROUTES) {
 
 test("the overview shows what has been measured, and no figures without data", async ({ page }) => {
   await page.goto("/overview");
-  await expect(page.getByRole("link", { name: "Analyze a website" })).toHaveAttribute("href", "/website");
+  await expect(page.locator("main").getByRole("link", { name: "Analyze a website" })).toHaveAttribute("href", "/website");
   await expect(page.getByRole("alert").first()).toContainText("Website data is not connected");
-  for (const href of ["/ai-search", "/search", "/backlinks", "/competitors", "/content-optimization", "/website/agent-traffic"]) {
-    await expect(page.locator(`main a[href="${href}"]`).first()).toBeVisible();
-  }
   await expect(page.locator("main .tabular-nums")).toHaveCount(0);
+});
+
+test("the menu lists the areas that work, then the planned ones as coming soon", async ({ page }) => {
+  await page.goto("/overview");
+  const menu = page.getByRole("navigation", { name: "Main" });
+  for (const name of ["Overview", "Analyze a website", "Websites"]) await expect(menu.getByRole("link", { name })).toBeVisible();
+  const planned = menu.getByRole("group", { name: "Coming soon" });
+  const hrefs = ["/search", "/ai-search", "/backlinks", "/competitors", "/content-optimization"];
+  for (const href of hrefs) {
+    await expect(planned.locator(`a[href="${href}"]`)).toBeVisible();
+    await expect(menu.locator(`a[href="${href}"]`)).toHaveCount(1);
+  }
+  await expect(planned.getByRole("link")).toHaveCount(hrefs.length);
+  // Areas still being built, which are not planned capabilities, stay out of the menu.
+  for (const [href, pending] of Object.entries(PENDING)) {
+    if (!pending.features) await expect(menu.locator(`a[href="${href}"]`)).toHaveCount(0);
+  }
 });
 
 test("old addresses still work", async ({ page }) => {

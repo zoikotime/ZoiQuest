@@ -9,8 +9,10 @@ Only English text is analysed: other languages would need their own stop words a
 reported as not evaluated instead of giving wrong terms.
 """
 
+import functools
 import math
 import re
+import threading
 from collections import Counter
 from dataclasses import dataclass, field
 
@@ -57,7 +59,25 @@ NOT_TERMS = frozenset(_NOT_TERMS.split())
 
 def _latin(word: str) -> bool:
     """Basic Latin and the Latin letters with accents (up to Latin Extended-B)."""
-    return all(ch.isascii() or "\u00c0" <= ch <= "\u024f" for ch in word)
+    return word.isascii() or all(ch.isascii() or "\u00c0" <= ch <= "\u024f" for ch in word)
+
+
+# Distinct words whose stems are kept for every analysis in the process: a site's vocabulary is
+# usually some tens of thousands of words (a few megabytes); the least recently used go first.
+STEM_CACHE_SIZE = 65_536
+
+_local = threading.local()
+
+
+@functools.lru_cache(maxsize=STEM_CACHE_SIZE)
+def stem(word: str) -> str:
+    """A word's Snowball English stem, kept for every analysis in the process, so live results,
+    which analyse a running crawl's pages again every few seconds, stem each word once. A stemmer
+    keeps state while it works, so each thread has its own."""
+    stemmer = getattr(_local, "stemmer", None)
+    if stemmer is None:
+        stemmer = _local.stemmer = snowballstemmer.stemmer("english")
+    return stemmer.stemWord(word)
 
 
 # A page's text counts as English when its language says so, or when it declares none and at
@@ -76,17 +96,16 @@ class Terms:
 
 
 class Analyser:
-    """Splits texts into terms. One per analysis: stems are cached across its pages."""
+    """Splits texts into terms. One per analysis: it looks up the stems of its pages' words once
+    (stem keeps them for every analysis)."""
 
     def __init__(self) -> None:
-        self._stemmer = snowballstemmer.stemmer("english")
         self._stems: dict[str, str] = {}
 
     def stem(self, word: str) -> str:
         found = self._stems.get(word)
         if found is None:
-            found = self._stemmer.stemWord(word)
-            self._stems[word] = found
+            found = self._stems[word] = stem(word)
         return found
 
     def terms(self, text: str) -> Terms:
@@ -103,9 +122,12 @@ class Analyser:
                 word = word.split("'", 1)[0]
                 if len(word) < 3 or word in STOP_WORDS:
                     continue
-            stem = self.stem(word)
-            out.counts[stem] += 1
-            out.spellings.setdefault(stem, Counter())[word] += 1
+            root = self.stem(word)
+            out.counts[root] += 1
+            forms = out.spellings.get(root)
+            if forms is None:
+                forms = out.spellings[root] = Counter()
+            forms[word] += 1
         return out
 
     def stems_of(self, text: str | None) -> set[str]:

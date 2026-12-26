@@ -167,3 +167,29 @@ def test_settings_refuse_local_test_sites_in_production():
         make_settings(environment="production")
     with pytest.raises(ValueError):
         make_settings(local_test_sites={"evil.example.com": 8765})
+
+
+def test_a_host_name_is_normalized_once_however_many_addresses_use_it(monkeypatch):
+    # A sitemap can list 50,000 addresses on one host: its name is checked and encoded the first
+    # time, and the same answer is used again (it depends on nothing but the name).
+    from app.fetching import url_policy
+
+    calls = []
+    encode = url_policy.idna.encode
+
+    def counted(*args, **kwargs):
+        calls.append(args[0])
+        return encode(*args, **kwargs)
+
+    monkeypatch.setattr(url_policy.idna, "encode", counted)
+    for n in range(100):
+        assert parse_url(f"https://Once-Only.Example/page-{n}").host == "once-only.example"
+    assert calls.count("once-only.example") == 1
+
+
+def test_a_refused_host_name_is_refused_every_time():
+    for _ in range(3):
+        with pytest.raises(UrlRefused):
+            parse_url("https://bad_host!.example/")
+        with pytest.raises(UrlRefused):
+            parse_url("http://2130706433/")

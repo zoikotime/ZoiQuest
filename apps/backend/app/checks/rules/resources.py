@@ -19,7 +19,7 @@ from app.checks.rules.common import https_only, pages, version_3
     fix="Load each of them over https://, or host them on the site.",
     limits="Only the HTML as sent is read: files added by scripts, @import in CSS, and images (which have "
     "their own rule) are not counted. Whether the files load is not checked. Pages served over HTTP are "
-    "not applicable; pages read by older extractor versions are not checked.",
+    "not applicable; pages read before ZoiQuest recorded this are not checked.",
 )
 def mixed_content(context: CrawlContext, ev: Evaluation) -> None:
     for address, page in pages(context, ev, applies=https_only):

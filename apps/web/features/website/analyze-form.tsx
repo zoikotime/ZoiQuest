@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { formatNumber } from "@/lib/format";
-import { PURPOSE, publicAvailabilityText, type PublicAvailability, type StartedAnalysis } from "@/lib/website";
+import { PURPOSE, availabilityNote, type PublicAvailability, type StartedAnalysis } from "@/lib/website";
 import { crawlHref } from "./crawl-frame";
 import { useOrganization, useZqAction } from "./hooks";
 import { ActionResult, inputClass } from "./ui";
@@ -27,14 +27,8 @@ export function AnalyzeForm({ availability, compact = false }: { availability: P
   const [confirmed, setConfirmed] = useState(false);
   const start = useZqAction<{ url: string; purpose: string; confirmLawfulPurpose: boolean; maxPages: number }, StartedAnalysis>("/analyses");
   const usable = isAdmin && availability.enabled;
-  const note =
-    availability.scope === "development_public_sites"
-      ? "Development setting: real public websites can be analysed from this computer. Public analysis stays off in production until the legal review is complete."
-      : availability.scope === "local_test_sites_only"
-        ? `Development environment: only configured local test sites can be analysed. ${publicAvailabilityText(availability) ?? ""}`
-        : !availability.enabled
-          ? (publicAvailabilityText(availability) ?? "Public analysis of third-party websites is not available.")
-          : null;
+  // Said only when it limits what can be analysed here.
+  const note = availabilityNote(availability);
   return (
     <form
       aria-label="Analyze a website"
@@ -84,7 +78,7 @@ export function AnalyzeForm({ availability, compact = false }: { availability: P
       </div>
       <label className="flex items-start gap-2 text-[0.8125rem] text-ink-soft">
         <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} className="mt-0.5" disabled={!usable} />
-        I confirm the organization has a lawful purpose for this analysis, and that it does not claim to own this website.
+        I have a lawful purpose for this analysis, and I do not claim to own this website.
       </label>
       {note && (
         <p role="status" className="rounded-md bg-amber-wash px-3 py-2 text-[0.8125rem] text-amber-deep">
@@ -92,10 +86,6 @@ export function AnalyzeForm({ availability, compact = false }: { availability: P
         </p>
       )}
       {!isAdmin && <p className="text-[0.8125rem] text-ink-muted">Only an admin of the organization can start an analysis.</p>}
-      <p className="text-xs text-ink-muted">
-        ZoiQuest follows robots.txt, waits at least {formatNumber(availability.minDelayMs)} ms between requests to the site, reads only public pages,
-        and identifies itself as {availability.userAgent.split(" ")[0]}.
-      </p>
       <ActionResult error={start.error} />
     </form>
   );

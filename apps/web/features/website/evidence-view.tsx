@@ -1,11 +1,12 @@
 "use client";
 
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
 import { formatDateTime } from "@/lib/format";
-import { GROUP_LABEL, words, type Checks, type FindingDetail, type ResolutionDetail } from "@/lib/website";
+import { GROUP_LABEL, subjectText, userEvidence, words, type Checks, type FindingDetail, type ResolutionDetail } from "@/lib/website";
 import { CHECKS_MISSING, CrawlFrame, FINDING_MISSING, crawlHref } from "./crawl-frame";
 import { useZq } from "./hooks";
 import { EvidenceList, SeverityBadge, ZqView } from "./ui";
@@ -25,8 +26,7 @@ export function EvidenceView({ siteId, crawlId, id, gone }: { siteId: string; cr
     <CrawlFrame
       siteId={siteId}
       crawlId={crawlId}
-      title={gone ? "Finding that is gone" : "Finding"}
-      description="The rule, the page and the values the check observed, as stored when the crawl was checked."
+      title={gone ? "Issue that is gone" : "Issue"} detail
     >
       {() => (gone ? <GoneDetail crawlId={crawlId} id={id} /> : <FindingDetailView siteId={siteId} crawlId={crawlId} id={id} />)}
     </CrawlFrame>
@@ -41,52 +41,42 @@ function FindingDetailView({ siteId, crawlId, id }: { siteId: string; crawlId: s
       {(f) => (
         <div className="grid gap-5 xl:grid-cols-3">
           <Card className="xl:col-span-2">
-            <CardHeader title={f.title ?? f.ruleId} description={f.rule?.counts}>
+            <CardHeader title={f.title ?? words(f.ruleId.split(".").pop())} description={GROUP_LABEL[f.group ?? ""] ?? words(f.group)}>
               <SeverityBadge severity={f.severity} />
-              <Badge tone={f.kind === "error" ? "critical" : "caution"}>{f.kind === "error" ? "Error" : "Warning"}</Badge>
+              {f.kind === "warning" && <Badge tone="caution">Likely issue: check before changing</Badge>}
             </CardHeader>
             <div className="space-y-5 px-5 pb-5">
               <dl className="grid gap-x-6 gap-y-2 text-[0.8125rem] sm:grid-cols-[minmax(9rem,max-content)_1fr]">
-                <Row label="Affected">
+                <Row label={f.url ? "Page" : "Applies to"}>
                   {f.url ? (
                     <Link href={`${crawlHref(siteId, crawlId, "/pages")}?url=${encodeURIComponent(f.url)}`} className="break-all text-cobalt-deep hover:underline">
                       {f.url}
                     </Link>
                   ) : (
-                    `${words(f.subject)} (several pages)`
+                    subjectText(f.subject)
                   )}
                 </Row>
-                <Row label="Rule">
-                  <span className="font-mono">{f.ruleId}</span> · {GROUP_LABEL[f.group ?? ""] ?? words(f.group)}
-                  {f.rule?.siteWide && " · compares the whole site"}
-                </Row>
-                <Row label="Change">
-                  {f.change === "new" && `New: ${PREVIOUS[f.previousOutcome ?? "unknown"] ?? words(f.previousOutcome)}.`}
-                  {f.change === "persisting" && "Also reported by the previous crawl, unchanged."}
-                  {f.change === "changed" && "Also reported by the previous crawl, with different values."}
-                  {!f.change && "Not compared: there is no earlier checked crawl."}
-                </Row>
-                <Row label="First seen">{f.firstSeen.at ? formatDateTime(f.firstSeen.at) : "Not known"}</Row>
-                <Row label="Detected">
-                  {checks.data?.run ? `${formatDateTime(checks.data.run.finishedAt)}, rule set ${checks.data.run.rulesetVersion}` : "When this crawl was checked"}
-                </Row>
-                <Row label="Reference">
-                  <span className="font-mono text-xs">
-                    Finding {f.id} · crawl {crawlId}
-                    {checks.data?.run && ` · run ${checks.data.run.id}`}
-                  </span>
-                </Row>
+                {f.change && (
+                  <Row label="Since the last crawl">
+                    {f.change === "new" && `New: ${PREVIOUS[f.previousOutcome ?? "unknown"] ?? words(f.previousOutcome)}.`}
+                    {f.change === "persisting" && "Still there, unchanged."}
+                    {f.change === "changed" && "Still there, with different values."}
+                  </Row>
+                )}
+                {f.firstSeen.at && <Row label="First seen">{formatDateTime(f.firstSeen.at)}</Row>}
+                {checks.data?.run && <Row label="Checked">{formatDateTime(checks.data.run.finishedAt)}</Row>}
               </dl>
               <section>
-                <h3 className="mb-2 font-semibold text-ink">Evidence observed</h3>
-                <EvidenceList evidence={f.evidence} />
+                <h3 className="mb-2 font-semibold text-ink">What the crawl found</h3>
+                <EvidenceList evidence={userEvidence(f.evidence)} />
               </section>
               {f.changeDetail && Object.keys(f.changeDetail).length > 0 && (
                 <section>
                   <h3 className="mb-2 font-semibold text-ink">What changed since the previous crawl</h3>
-                  <EvidenceList evidence={f.changeDetail} />
+                  <EvidenceList evidence={userEvidence(f.changeDetail)} />
                 </section>
               )}
+              <TechnicalDetails values={{ finding: f.id, rule: f.ruleId, evidence: f.evidence, ...(f.changeDetail && { changeDetail: f.changeDetail }) }} />
             </div>
           </Card>
           <RuleCard rule={f.rule} />
@@ -111,7 +101,7 @@ function GoneDetail({ crawlId, id }: { crawlId: string; id: string }) {
       {(r) => (
         <div className="grid gap-5 xl:grid-cols-3">
           <Card className="xl:col-span-2">
-            <CardHeader title={r.title ?? r.ruleId} description="Reported by the previous crawl, not by this one.">
+            <CardHeader title={r.title ?? words(r.ruleId.split(".").pop())} description="Found by the last crawl, not by this one.">
               <SeverityBadge severity={r.severity} />
             </CardHeader>
             <div className="space-y-5 px-5 pb-5">
@@ -120,19 +110,14 @@ function GoneDetail({ crawlId, id }: { crawlId: string; id: string }) {
                 {r.reason && <span className="block text-xs text-ink-muted">Reason: {words(r.reason)}</span>}
               </p>
               <dl className="grid gap-x-6 gap-y-2 text-[0.8125rem] sm:grid-cols-[minmax(9rem,max-content)_1fr]">
-                <Row label="Affected">{r.url ? <span className="break-all">{r.url}</span> : `${words(r.subject)} (several pages)`}</Row>
-                <Row label="Rule"><span className="font-mono">{r.ruleId}</span></Row>
-                <Row label="First seen">{r.firstSeen.at ? formatDateTime(r.firstSeen.at) : "Not known"}</Row>
-                <Row label="Reference">
-                  <span className="font-mono text-xs">
-                    Gone finding {r.id} · previous crawl {r.previousCrawlId ?? "not recorded"}
-                  </span>
-                </Row>
+                <Row label={r.url ? "Page" : "Applies to"}>{r.url ? <span className="break-all">{r.url}</span> : subjectText(r.subject)}</Row>
+                {r.firstSeen.at && <Row label="First seen">{formatDateTime(r.firstSeen.at)}</Row>}
               </dl>
               <section>
                 <h3 className="mb-2 font-semibold text-ink">Evidence from the previous crawl</h3>
-                <EvidenceList evidence={r.evidence} />
+                <EvidenceList evidence={userEvidence(r.evidence)} />
               </section>
+              <TechnicalDetails values={{ finding: r.id, rule: r.ruleId, evidence: r.evidence }} />
             </div>
           </Card>
           <RuleCard rule={r.rule} />
@@ -142,20 +127,34 @@ function GoneDetail({ crawlId, id }: { crawlId: string; id: string }) {
   );
 }
 
+/** The stored evidence exactly as recorded, with its record numbers, for whoever needs to trace it. */
+function TechnicalDetails({ values }: { values: Record<string, unknown> }) {
+  return (
+    <details className="group text-[0.8125rem] text-ink-muted">
+      <summary className="inline-flex min-h-6 cursor-pointer items-center gap-1 hover:text-ink">
+        <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" aria-hidden /> Technical details
+      </summary>
+      <pre className="mt-2 max-h-96 overflow-auto rounded-md bg-sunken p-3 text-xs break-all whitespace-pre-wrap text-ink-soft">
+        {JSON.stringify(values, null, 2)}
+      </pre>
+    </details>
+  );
+}
+
 function RuleCard({ rule }: { rule: { why: string; detection: string; fix: string; limits: string } | null }) {
   return (
     <Card>
-      <CardHeader title="About this rule" />
+      <CardHeader title="About this issue" />
       <div className="space-y-3 px-5 pb-5 text-[0.8125rem]">
         {rule ? (
           <>
+            <Part title="What to do">{rule.fix}</Part>
             <Part title="Why it matters">{rule.why}</Part>
-            <Part title="How to fix it">{rule.fix}</Part>
-            <Part title="How it is detected">{rule.detection}</Part>
+            <Part title="How we checked">{rule.detection}</Part>
             <Part title="Limits">{rule.limits}</Part>
           </>
         ) : (
-          <p className="text-ink-muted">This rule is no longer in the rule set, so its description is not available.</p>
+          <p className="text-ink-muted">This check is no longer used, so its description is not available.</p>
         )}
       </div>
     </Card>

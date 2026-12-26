@@ -212,6 +212,31 @@ def test_rule_by_rule_evaluation_with_the_cache_matches_a_plain_evaluation(clien
         assert analyse(load(session, crawl_row)) == cached_analysis
 
 
+def test_an_update_summarises_each_main_text_once_for_the_rules_and_the_analysis(
+    client, setup, settings, db, monkeypatch
+):
+    """A live update evaluates the rules, then analyses, on one context: the analysis uses the main
+    texts the rules read, and is the same as an analysis on a fresh context."""
+    from app.checks import content_text
+
+    org, site = setup
+    crawl = start(client, org, site)
+    assert run_once(make_runner(settings, live_analysis_enabled=False))
+    calls: list[int] = []
+    summarize = content_text.summarize
+    monkeypatch.setattr(content_text, "summarize", lambda *a, **k: calls.append(1) or summarize(*a, **k))
+    with _factory()() as session:
+        crawl_row = session.get(Crawl, uuid.UUID(crawl["id"]))
+        fresh = analyse(load(session, crawl_row))
+        pages = len(calls)
+        assert pages > 0
+        context = load(session, crawl_row)
+        evaluate(context)
+        assert len(calls) == 2 * pages  # the rules read each page's main text once
+        assert analyse(context) == fresh
+        assert len(calls) == 2 * pages  # and the analysis did not read them again
+
+
 def test_a_late_or_older_update_never_replaces_a_newer_or_final_result(client, setup, settings, db):
     org, site = setup
     crawl = start(client, org, site, delayMs=2000)
