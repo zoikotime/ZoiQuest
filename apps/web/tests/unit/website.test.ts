@@ -87,6 +87,10 @@ describe("the API proxy", () => {
       "http://127.0.0.2:3000",
       "http://localhost.evil.example:3000",
       "http://evil.example:3000",
+      "http://127.0.0.1:3001",
+      "https://127.0.0.1:3000",
+      "http://127.0.0.1.evil.test:3000",
+      "null",
     ]) {
       expect(acceptsChange("DELETE", new Headers({ origin: other }), url), other).toBe(false);
     }
@@ -94,6 +98,7 @@ describe("the API proxy", () => {
     const named = "https://console.example/api/zq/v1/orgs/a/sites";
     expect(acceptsChange("DELETE", new Headers({ origin: "https://console.example" }), named)).toBe(true);
     expect(acceptsChange("DELETE", new Headers({ origin: "http://localhost:3000" }), named)).toBe(false);
+    expect(acceptsChange("DELETE", new Headers({ origin: "https://127.0.0.1" }), named)).toBe(false);
   });
 });
 
@@ -189,6 +194,8 @@ describe("Website Intelligence in the menu", () => {
     for (const path of ["/website/sites/s1", "/website/sites/s1/crawls/c1", "/website/sites/s1/crawls/c1/issues"]) {
       expect(findNavItem(path)?.label, path).toBe("Websites");
     }
+    expect(findNavItem("/website/public")?.label).toBe("Analyze a website");
+    expect(findNavItem("/website")?.label).toBe("Analyze a website");
   });
 });
 

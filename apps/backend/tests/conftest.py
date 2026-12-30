@@ -19,8 +19,9 @@ from dotenv import dotenv_values
 BACKEND = Path(__file__).resolve().parents[1]
 _env = dotenv_values(BACKEND / ".env")
 TEST_DB = os.environ.get("ZQ_TEST_DATABASE_URL") or _env.get("ZQ_TEST_DATABASE_URL") or ""
-if not TEST_DB.endswith("/zoiquest_test"):
-    raise SystemExit("ZQ_TEST_DATABASE_URL must point at the zoiquest_test database.")
+# Either name is a test database; two copies of the project can each test on their own.
+if not TEST_DB.endswith(("/zoiquest_test", "/zoiquest_search_test")):
+    raise SystemExit("ZQ_TEST_DATABASE_URL must point at the zoiquest_test or zoiquest_search_test database.")
 
 # Start the two local test sites before any settings are read.
 from tests.support.local_site import LocalSite  # noqa: E402

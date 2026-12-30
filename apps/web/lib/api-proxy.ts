@@ -21,7 +21,7 @@ const LOOPBACK = ["localhost", "127.0.0.1", "[::1]"];
  * address the browser used, so on this computer every loopback name on the console's port and scheme
  * is the console: one server answers them all. Any other port, scheme or host is another site.
  */
-function consoleOrigins(url: string): Set<string> {
+export function consoleOrigins(url: string): Set<string> {
   const own = new URL(url);
   const origins = new Set([own.origin]);
   if (LOOPBACK.includes(own.hostname)) {

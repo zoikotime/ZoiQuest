@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { PENDING } from "../../lib/modules";
-import { MOVED_PAGES, NAV_PAGES } from "../../lib/navigation";
+import { MOVED_PAGES, NAV_PAGES, NAVIGATION } from "../../lib/navigation";
 
 // This run has no ZoiQuest API. Pages whose data source is not connected must say so and show no
 // figures; nothing anywhere may be labelled or presented as sample data. The menu lists the areas
@@ -63,12 +63,23 @@ test("the overview shows what has been measured, and no figures without data", a
   await expect(page.locator("main .tabular-nums")).toHaveCount(0);
 });
 
+test("the console opens on the overview, and Search has its own", async ({ page }) => {
+  await page.goto("/");
+  expect(new URL(page.url()).pathname).toBe("/overview");
+  await page.goto("/search");
+  expect(new URL(page.url()).pathname).toBe("/search");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Overview");
+});
+
 test("the menu lists the areas that work, then the planned ones as coming soon", async ({ page }) => {
-  await page.goto("/overview");
+  await page.goto("/search");
   const menu = page.getByRole("navigation", { name: "Main" });
-  for (const name of ["Overview", "Analyze a website", "Websites"]) await expect(menu.getByRole("link", { name })).toBeVisible();
+  for (const { label, items } of NAVIGATION) {
+    const group = menu.getByRole("group", { name: label ?? "Overview" });
+    for (const { label: name, href } of items) await expect(group.locator(`a[href="${href}"]`).filter({ hasText: name }).first()).toBeVisible();
+  }
   const planned = menu.getByRole("group", { name: "Coming soon" });
-  const hrefs = ["/search", "/ai-search", "/backlinks", "/competitors", "/content-optimization"];
+  const hrefs = ["/ai-search", "/backlinks", "/competitors", "/content-optimization"];
   for (const href of hrefs) {
     await expect(planned.locator(`a[href="${href}"]`)).toBeVisible();
     await expect(menu.locator(`a[href="${href}"]`)).toHaveCount(1);
@@ -78,6 +89,28 @@ test("the menu lists the areas that work, then the planned ones as coming soon",
   for (const [href, pending] of Object.entries(PENDING)) {
     if (!pending.features) await expect(menu.locator(`a[href="${href}"]`)).toHaveCount(0);
   }
+});
+
+test("the menu opens the pages inside the area being used, and marks the page shown", async ({ page }) => {
+  await page.goto("/search");
+  const menu = page.getByRole("navigation", { name: "Main" });
+  await expect(menu.getByRole("link", { name: "Keyword lists" })).toHaveCount(0);
+  await menu.getByRole("link", { name: "Keyword research" }).click();
+  await expect(page).toHaveURL(/\/search\/keywords$/);
+  await menu.getByRole("link", { name: "Keyword lists" }).click();
+  await expect(page).toHaveURL(/\/search\/lists$/);
+  await expect(menu.getByRole("link", { name: "Keyword lists" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Keyword lists");
+});
+
+test("on a phone the menu opens from a button, and closes once a page is chosen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/search");
+  await page.getByRole("button", { name: "Open menu" }).click();
+  const panel = page.getByRole("dialog");
+  await panel.getByRole("link", { name: "Performance" }).click();
+  await expect(page).toHaveURL(/\/search\/performance$/);
+  await expect(panel).toHaveCount(0);
 });
 
 test("old addresses still work", async ({ page }) => {

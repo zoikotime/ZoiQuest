@@ -11,6 +11,12 @@ crawlee==1.11.9
 playwright==1.66.1
 networkx==3.6.1
 snowballstemmer==2.2.0
+# Search Intelligence: XLSX import and export (MIT), and the libraries it relies on directly
+openpyxl==3.1.5
+numpy==2.4.6
+scipy==1.17.1
+cryptography==51.0.1
+defusedxml==0.7.1
 
 # Development
 pytest==9.2.0

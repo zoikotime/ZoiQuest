@@ -575,6 +575,24 @@ export class ApiError extends Error {
   }
 }
 
+/** The error part of an answer. The details name each value the API could not accept, with the reason. */
+export interface Refusal {
+  code?: string;
+  message?: string;
+  requestId?: string | null;
+  details?: { field: string; problem: string }[];
+}
+
+const OWN_WORDS = "Value error, ";
+
+/** Why the API refused, for the person who asked: for a value it could not accept the message alone says only that the request is not valid. */
+export function refusalText(error: Refusal | null | undefined): string | undefined {
+  const details = error?.details ?? [];
+  if (details.length === 0) return error?.message;
+  const reasons = details.filter((d) => d.problem.startsWith(OWN_WORDS)).map((d) => d.problem.slice(OWN_WORDS.length));
+  return reasons.length > 0 ? reasons.join(" ") : `${error?.message} ${details.map((d) => `${d.field}: ${d.problem}`).join("; ")}.`;
+}
+
 const BASE = "/api/zq/v1";
 
 async function request<T>(method: "GET" | "POST" | "DELETE", path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
@@ -593,9 +611,9 @@ async function request<T>(method: "GET" | "POST" | "DELETE", path: string, body?
     data = null;
   }
   if (!response.ok) {
-    const error = (data as { error?: { code?: string; message?: string; requestId?: string | null } } | null)?.error;
+    const error = (data as { error?: Refusal } | null)?.error;
     throw new ApiError(
-      error?.message ?? "The ZoiQuest API did not answer as expected.",
+      refusalText(error) ?? "The ZoiQuest API did not answer as expected.",
       response.status,
       error?.code ?? "unexpected",
       error?.requestId ?? response.headers.get("X-Request-ID"),

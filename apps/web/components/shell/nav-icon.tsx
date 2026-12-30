@@ -1,6 +1,7 @@
 import {
-  Bot, CreditCard, FileCheck2, FlaskConical, Globe, KeyRound, LayoutDashboard, Link2, ListChecks, PenLine,
-  Radar, ScanSearch, Scale, Search, Sparkles, Waypoints, type LucideIcon, type LucideProps,
+  Bot, CreditCard, FileCheck2, FileText, FlaskConical, Globe, KeyRound, LayoutDashboard, Lightbulb, Link2, ListChecks,
+  ListTree, PenLine, Radar, ScanSearch, Scale, Search, Settings, Sparkles, TrendingUp, Upload, Waypoints, type LucideIcon,
+  type LucideProps,
 } from "lucide-react";
 import type { NavIcon as Name } from "@/lib/navigation";
 
@@ -21,6 +22,12 @@ const ICONS: Record<Name, LucideIcon> = {
   rights: KeyRound,
   billing: CreditCard,
   analyze: Radar,
+  import: Upload,
+  performance: TrendingUp,
+  opportunities: Lightbulb,
+  planning: ListTree,
+  reports: FileText,
+  settings: Settings,
 };
 
 /** The same icon marks an area in the menu, on the Overview and in lists. */

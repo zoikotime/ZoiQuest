@@ -21,6 +21,23 @@ from app.models.content import (
 )
 from app.models.crawl import Crawl, CrawlOptOut, CrawlSitemap, CrawlUrl
 from app.models.organization import Membership, Organization, User
+from app.models.search import (
+    SearchCluster,
+    SearchClusterMember,
+    SearchGscConnection,
+    SearchGscProperty,
+    SearchImport,
+    SearchKeyword,
+    SearchKeywordList,
+    SearchKeywordListMember,
+    SearchMetricObservation,
+    SearchOpportunity,
+    SearchPageMapping,
+    SearchPerformanceRow,
+    SearchProject,
+    SearchRun,
+    SearchTopic,
+)
 from app.models.site import OwnershipChallenge, Site
 from app.models.source_grant import SourceGrant
 
@@ -41,6 +58,21 @@ __all__ = [
     "PageLink",
     "PageRender",
     "PageSnapshot",
+    "SearchCluster",
+    "SearchClusterMember",
+    "SearchGscConnection",
+    "SearchGscProperty",
+    "SearchImport",
+    "SearchKeyword",
+    "SearchKeywordList",
+    "SearchKeywordListMember",
+    "SearchMetricObservation",
+    "SearchOpportunity",
+    "SearchPageMapping",
+    "SearchPerformanceRow",
+    "SearchProject",
+    "SearchRun",
+    "SearchTopic",
     "Site",
     "SiteUrl",
     "SourceGrant",

@@ -1,7 +1,8 @@
 """Source grants: the recorded permission to collect data from a source for one purpose.
 
 No data is collected from a source without an active grant. Owned sites get one when an admin
-authorizes a verified site. AI providers will use the same table.
+authorizes a verified site. AI providers will use the same table, and Search Console
+connections (Search Intelligence) use it with the kind search_console.
 """
 
 import uuid
@@ -19,7 +20,7 @@ DATA_CLASSES = ("C0", "C1", "C2", "C3", "C4")
 class SourceGrant(IdMixin, CreatedMixin, Base):
     __tablename__ = "source_grants"
     __table_args__ = (
-        CheckConstraint("source_kind IN ('owned_site', 'public_site')", name="source_kind"),
+        CheckConstraint("source_kind IN ('owned_site', 'public_site', 'search_console')", name="source_kind"),
         CheckConstraint("status IN ('active', 'revoked')", name="status"),
         CheckConstraint("data_class IN ('C0', 'C1', 'C2', 'C3', 'C4')", name="data_class"),
     )

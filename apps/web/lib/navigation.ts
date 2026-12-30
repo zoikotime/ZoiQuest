@@ -1,7 +1,7 @@
 export type NavIcon =
   | "overview" | "ai-search" | "search" | "website" | "backlinks" | "competitors" | "content"
   | "observations" | "authority" | "cohorts" | "actions" | "missions" | "experiments" | "rights" | "billing"
-  | "analyze";
+  | "analyze" | "import" | "performance" | "opportunities" | "planning" | "reports" | "settings";
 
 export interface NavLink {
   label: string;
@@ -18,7 +18,6 @@ export interface NavItem extends NavLink {
   soon?: boolean;
 }
 export interface NavGroup {
-  /** Null for Overview, which stands on its own. */
   label: string | null;
   items: NavItem[];
 }
@@ -38,9 +37,48 @@ export const NAVIGATION: NavGroup[] = [
     ],
   },
   {
+    label: "Search Intelligence",
+    items: [
+      { label: "Overview", href: "/search", icon: "overview" },
+      {
+        label: "Keyword research",
+        href: "/search/keywords",
+        icon: "search",
+        sections: [
+          { label: "My keywords", href: "/search/keywords" },
+          { label: "Discover keywords", href: "/search/discover" },
+          { label: "Keyword lists", href: "/search/lists" },
+          { label: "Search intent", href: "/search/intent" },
+        ],
+      },
+      { label: "Import data", href: "/search/import", icon: "import" },
+      { label: "Performance", href: "/search/performance", icon: "performance" },
+      { label: "Opportunities", href: "/search/opportunities", icon: "opportunities" },
+      {
+        label: "Content planning",
+        href: "/search/clusters",
+        icon: "planning",
+        sections: [
+          { label: "Keyword groups", href: "/search/clusters" },
+          { label: "Topics", href: "/search/topics" },
+          { label: "Page mapping", href: "/search/mapping" },
+        ],
+      },
+      {
+        label: "Reports",
+        href: "/search/reports",
+        icon: "reports",
+        sections: [
+          { label: "Reports and exports", href: "/search/reports" },
+          { label: "History", href: "/search/history" },
+        ],
+      },
+      { label: "Settings", href: "/search/settings", icon: "settings" },
+    ],
+  },
+  {
     label: "Coming soon",
     items: [
-      { label: "Search Intelligence", href: "/search", icon: "search", soon: true },
       { label: "AI Search Intelligence", href: "/ai-search", icon: "ai-search", soon: true },
       { label: "Backlink Intelligence", href: "/backlinks", icon: "backlinks", soon: true },
       { label: "Competitor Intelligence", href: "/competitors", icon: "competitors", soon: true },
@@ -73,9 +111,16 @@ export const MOVED_PAGES: [from: string, to: string][] = [
 
 const contains = (href: string, pathname: string) => pathname === href || pathname.startsWith(`${href}/`);
 
-/** The most specific menu item: a website's report belongs to Websites, not to Analyze a website. */
+/** How closely an item matches an address: the length of its longest page containing it, or 0. */
+const depth = (item: NavItem, pathname: string) =>
+  Math.max(0, ...[item, ...(item.sections ?? [])].filter((page) => contains(page.href, pathname)).map((page) => page.href.length));
+
+/**
+ * The most specific menu item. Search intent belongs to Keyword research, not to the Overview whose
+ * address it starts with; a website's report belongs to Websites, not to Analyze a website.
+ */
 export function findNavItem(pathname: string) {
-  return NAV_ITEMS.filter((item) => contains(item.href, pathname)).sort((a, b) => b.href.length - a.href.length)[0];
+  return NAV_ITEMS.filter((item) => depth(item, pathname) > 0).sort((a, b) => depth(b, pathname) - depth(a, pathname))[0];
 }
 
 /** The most specific section, so a workspace's first page is not always active. */

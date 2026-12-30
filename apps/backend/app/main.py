@@ -14,6 +14,7 @@ from app.api import (
     pages,
     public_sites,
     reports,
+    search,
     sites,
     structure,
     website,
@@ -51,6 +52,8 @@ def create_app() -> FastAPI:
     app.include_router(website.router)
     app.include_router(analysis.router)
     app.include_router(reports.router)
+    app.include_router(search.router)
+    app.include_router(search.callback_router)
     return app
 
 

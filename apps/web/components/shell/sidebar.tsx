@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { findNavItem, findSection, NAVIGATION, type NavItem } from "@/lib/navigation";
@@ -49,6 +50,9 @@ function Item({ item, active, pathname, compact, onNavigate }: { item: NavItem; 
       >
         <NavIcon name={item.icon} className="size-[1.125rem] shrink-0" strokeWidth={active ? 2.25 : 1.75} />
         <span className={compact ? "sr-only" : "flex-1 truncate"}>{item.label}</span>
+        {item.sections && !compact && (
+          <ChevronDown aria-hidden className={cn("size-3.5 shrink-0 opacity-60", !open && "-rotate-90 rtl:rotate-90")} />
+        )}
       </Link>
       {open && (
         <ul className="ms-[1.1875rem] mt-0.5 mb-1.5 space-y-0.5 border-s border-line-strong ps-2.5">

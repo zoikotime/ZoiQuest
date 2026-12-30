@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { CapabilityPreview } from "@/components/shell/capability-preview";
+import { OverviewView } from "@/features/search/overview-view";
 
-export const metadata: Metadata = { title: "Search Intelligence" };
+export const metadata: Metadata = { title: "Overview" };
 
 export default function Page() {
-  return <CapabilityPreview href="/search" />;
+  return <OverviewView />;
 }

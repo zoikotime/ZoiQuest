@@ -3,7 +3,7 @@
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { findNavItem, findSection, type NavLink } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
@@ -39,7 +39,7 @@ export function PageHeader({
             </nav>
           )}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <h1 className="text-2xl leading-8 font-semibold tracking-tight text-balance">{title}</h1>
+            <h1 className="text-2xl leading-8 font-semibold tracking-tight text-balance wrap-anywhere">{title}</h1>
             {status}
           </div>
           {description && <p className="mt-1 max-w-[70ch] text-ink-soft">{description}</p>}
@@ -67,8 +67,18 @@ function Crumb({ link, linked }: { link: NavLink; linked?: boolean }) {
 }
 
 function TabBar({ label, links, current, className }: { label: string; links: NavLink[]; current?: string; className?: string }) {
+  const bar = useRef<HTMLElement>(null);
+  // On a phone the tabs are wider than the screen: the one of the page shown comes into view. Only the
+  // row is scrolled, as scrollIntoView could move the page as well.
+  useEffect(() => {
+    const tab = bar.current?.querySelector("[aria-current]");
+    if (!bar.current || !tab) return;
+    const row = bar.current.getBoundingClientRect();
+    const shown = tab.getBoundingClientRect();
+    bar.current.scrollLeft += shown.left - row.left - (row.width - shown.width) / 2;
+  }, [current]);
   return (
-    <nav aria-label={label} className={cn("mt-5 flex gap-5 overflow-x-auto border-b border-line", className)}>
+    <nav ref={bar} aria-label={label} className={cn("mt-5 flex gap-5 overflow-x-auto border-b border-line", className)}>
       {links.map((link) => {
         const active = link.href === current;
         return (

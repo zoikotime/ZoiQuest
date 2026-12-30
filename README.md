@@ -2,7 +2,7 @@
 
 ZoiQuest shows how a brand appears in AI answers and web search, what holds it back, and what to improve first, with the evidence behind every figure. This repository holds the customer console and its backend.
 
-> **Website Intelligence shows live data from the local backend; the other areas are not built yet,** and their pages say so instead of showing figures. The console shows no synthetic data. The backend runs locally with test identities only; there is no real sign-in.
+> **Nothing on screen is made up.** The console shows what the ZoiQuest API has stored: what you enter or import, what its crawler read and, once connected, what Google Search Console measured. The planned areas (AI Search, Backlink, Competitor and Content Intelligence) say that they are not available yet and show no figures. The backend runs locally with test identities only; there is no real sign-in.
 
 ## Tech stack
 
@@ -34,7 +34,7 @@ pnpm install
 pnpm dev
 ```
 
-Open http://localhost:3000. No environment variables are needed.
+Open http://localhost:3000, which leads to the Overview. It opens without any setting; to see data, set a development identity (below).
 
 | Command | What it does |
 |---|---|
@@ -46,9 +46,9 @@ Open http://localhost:3000. No environment variables are needed.
 
 For the browser tests, `E2E_PORT` changes the port and `E2E_BROWSER_CHANNEL` changes the browser (for example `chrome`).
 
-The menu lists Overview, Website Intelligence and, under Coming soon, the planned capabilities: Search, AI Search, Backlink, Competitor and Content Intelligence. Each planned capability's page says what it will provide and what it still needs, and shows no figures.
+The menu lists Overview, Website Intelligence, Search Intelligence and, under Coming soon, the planned capabilities: AI Search, Backlink, Competitor and Content Intelligence. Each planned capability's page says what it will provide and what it still needs, and shows no figures.
 
-**Website Intelligence** (Analyze a website and Websites in the menu) shows live data from the ZoiQuest API, not synthetic examples. The console's server forwards the browser's requests to the API (`/api/zq/v1/...`; only API paths, and changes only from the console's own pages) and adds the identity, so the browser holds none. Until sign-in exists, set a development test identity when starting the console; without one the Website pages say that no data is connected and request nothing:
+**Website Intelligence** (the menu's Analyze a website and Websites, and the public analyses they lead to) shows live data from the ZoiQuest API. The console's server forwards the browser's requests to the API (`/api/zq/v1/...`; only API paths, and changes only from the console's own pages) and adds the identity, so the browser holds none. Until sign-in exists, set a development test identity when starting the console; without one the Website pages say that no data is connected and request nothing:
 
 ```
 ZQ_API_URL=http://127.0.0.1:8000 ZQ_DEV_IDENTITY=admin@zoiquest.test pnpm dev
@@ -63,6 +63,38 @@ To walk through all of this in the browser against a running API, worker and two
 3. From the project root, run `pnpm build`, then `ZQ_API_URL=<the API's address> ZQ_DEV_IDENTITY=<that identity> pnpm test:live`.
 
 The walk-through ends by analysing two real public websites from their address, `https://quotes.toscrape.com` (a site made for crawling practice) and `https://google.com`, and checking that every tab of the report is filled from the crawl. It needs internet access and the API started with `ZQ_PUBLIC_ANALYSIS_DEVELOPMENT_REAL_SITES=true`.
+
+**Search Intelligence** needs neither Website Intelligence's crawler nor Search Console. It shows live data for the same development identity. Work is kept in research projects, one for each website; the project in use is shown at the top of every page.
+
+| Menu | Pages | What it is for |
+|---|---|---|
+| Overview | | How the website does in search against the period before, the searches doing best, getting better and getting worse, the biggest opportunities, recent changes and what to do next. A figure nobody provided has no card |
+| Keyword research | My keywords, Discover keywords, Keyword lists, Search intent | Finding and keeping keywords. Each one has its own page with its figures, performance, intent, page, group and lists |
+| Import data | | Adding keywords or search performance from a CSV or Excel file: choose it (each kind has an example and an empty template), check it, import it. The check says which rows will be saved, which are left out and why, and whether the same file was imported before; nothing is saved until the last step |
+| Performance | | Clicks, impressions, CTR and average position against the period before, over time and by search, page and segment (with Search Console also by country and device), and any two periods side by side |
+| Opportunities | | Where a change may bring more visitors, each with its evidence, limits and a suggested action |
+| Content planning | Keyword groups, Topics, Page mapping | Which keywords one page can cover, which subjects they add up to and which page is meant for which keyword |
+| Reports | Reports and exports, History | Results as CSV or Excel files, and what was done: changes, imports, tasks, and two imported files compared |
+| Settings | Project, Search Console, Segments, Limits | The project and its brand names, the connection to Google, and groups of searches to look at apart |
+
+The API decides what to do next, which file or period a page opens with, what it is compared with and how a list is first ordered; the console only puts that into words. A page keeps its filters, order and open tab in its address (for example `/search/keywords?origin=import&sort=volume`), so a reload or a link brings them back.
+
+**Where the figures come from.** Keywords come from four places, and each keeps its origin: what you type; ideas generated from seed keywords (modifiers, questions and word order, labelled "Generated", never shown as search demand) and related terms already in the project; CSV or XLSX files you import; and Search Console, when it is connected. Search volume, difficulty, CPC and competition appear only when an imported file states them, with the file and its source named. Nothing is estimated, figures from different sources are never combined, and a missing figure says so instead of showing 0.
+
+**How the results are worked out.** Intent is classified by explainable English rules, which record the rules that matched and their margin; a correction by hand is never overwritten. Keyword groups ("clusters" in the API) join keywords by TF-IDF cosine similarity of their words and letter sequences, and every member shows how alike it is to its group's main keyword. Topics are generated from the groups and can be edited. Pages are mapped to keywords by hand: an address is never fetched or checked, and the page says so. Opportunities are found by stated rules, each with its evidence, source, period, thresholds, limitations and a suggested action, and no score; the rules about clicks and positions need Search Console figures.
+
+**Comparing periods.** Performance compares two periods of the linked property's Search Console data, or two imported performance files (or two periods of one file) whose stated source is the same. A figure is used only when every row in the period states it. Differences and percentages are calculated only for rows with at least the stated minimum of impressions (10 by default, and the page says so); a search or page found in one period only is shown as new or gone, never as 0; and a difference is never presented as statistically significant.
+
+**Segments** split searches into brand and non-brand, from the project's brand names, and into up to 10 named segments of your own, each a list of terms with optional exclusions. A search is in a segment when one of its terms appears in it as whole words (`segments-v1`): "acme trail shoes" is a brand search for the term "acme", "acmeshoes" is not. Nothing is guessed; a segment without a matching search says so rather than showing 0, segments that overlap are said to overlap, and today's definitions apply to every period shown. Keywords, the searches on Performance, the period comparison and exports can be filtered by segment; Performance shows each segment's figures, with the searches Search Console does not list one by one as their own line; and low-CTR findings compare brand and non-brand searches with their own kind.
+
+**Files.** Spreadsheets reach the API through the console's own upload route (`/api/search/upload`: from the console's own pages only, `application/octet-stream`, at most 5 MB, `ZQ_SEARCH_UPLOAD_MAX_BYTES`), and exports and the import templates come back through its download route (`/api/search/download`: same rule, GET, export and template addresses only). Both wait up to two minutes for the API, where the JSON route takes 64 KB and waits 30 s. XLSX files are read without running formulas or macros, a row dated in the future or before the year 2000 is left out with that reason, and exports write text so that a spreadsheet never runs it as a formula.
+
+**Google Search Console** is optional. Without a client ID, secret, return address and token key in `apps/backend/.env` (see `.env.example`), Settings shows "Not connected" and nothing calls Google. To connect a property you own, create a free OAuth client of type "Web application" in a Google Cloud project with the Search Console API turned on, add `http://localhost:3000/api/search/gsc-callback` (the console's address) as its return address, add yourself as a test user, and put the ID and secret in `.env` with a key from `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`. ZoiQuest asks for read-only access only, keeps the refresh token encrypted, writes no secret, token or sign-in code to a log, an export or the history, and syncs clicks, impressions and positions by day in the worker. Each selected property is synced once a day by itself as soon as the day is over in California (from 08:00 UTC, which in summer is an hour after midnight there), unless an admin turns its automatic sync off in Settings. A property never has two syncs queued or running, and a day is stored once however often it is retried. The worker runs waiting website crawls first, but a sync that has waited `ZQ_SEARCH_GSC_MAX_WAIT_MINUTES` (60 by default) gets a turn before the next crawl, reading up to three days a turn, so syncs cannot be put off for ever. The Overview and Performance pages show the connection's state: how far the synced days reach, a sync waiting, running or failed, the next automatic sync, and whether the project's website is inside the linked property. A Domain property covers every protocol and subdomain of its domain, a URL-prefix property only addresses that start with its own; a website outside the linked property cannot be saved. Days read before Google called their figures final are marked wherever Search Console figures are quoted (Performance and its two-period comparison, the keywords and each keyword's own chart, Discovery, Topics, Opportunities and the exports), because Google may still revise them; Google itself says which days are final, and the next sync reads the others again. Google can take two to three days to publish a day's data and leaves a day without data out of its answers, so a recent day it has no figures for is not counted as synced and never shows as a day without impressions; the next sync asks again. A row of Google's answer without its clicks or impressions stops the sync with that reason; no figure is filled in. While the Google project is in testing, Google ends the authorization after 7 days and Settings asks to connect again. All of this has been tested against a mock of Google only, not against Google's live service.
+
+To walk through Search Intelligence in the browser (it works in a research project named "Live journey ... (synthetic)" and deletes it through the console at the end, so no test data stays in the development database):
+
+1. In `apps/backend`, start the API and the worker, and create an admin test identity with `app.cli create-test-identity`.
+2. From the project root, run `pnpm build`, then `ZQ_API_URL=<the API's address> ZQ_DEV_IDENTITY=<that identity> pnpm test:live search-journey`. With `LIVE_SHOTS=<a folder>`, every page it checks is also saved there, as a desktop and a phone show it.
 
 ## Backend
 
@@ -91,6 +123,7 @@ scripts\database.ps1 start          # start | stop | status
 | `.venv\Scripts\python -m tests.support.measure --out <file>.json` | Crawls the measurement website three times against the test database and a temporary content folder, then writes timings, memory, database and storage sizes. It empties the test database before and after |
 | `.venv\Scripts\python -m tests.support.accuracy_reference --crawl <id> --out <dir>` | Checks a stored crawl's findings against an independent reference: it parses the stored HTML with the standard library and applies each rule's published detection text, then lists, per rule, the agreements and the candidate false positives and misses to review by hand. `--evidence <dir>` checks up to 5 findings per rule against the stored responses, `--export-baseline <dir>` saves every rule result and finding, and `--summarize <dir> --review <file>` gives precision and recall per rule and per site from the reviewed verdicts. It writes no page content to the repository |
 | `.venv\Scripts\python -m tests.support.measure_checks --out <file>.json` | Crawls the measurement website at three versions, times the technical checks and their API, and compares the findings of 12 rules, and the new and resolved findings between versions, with those expected from the generated pages. It empties the test database before and after |
+| `.venv\Scripts\python -m tests.support.search_benchmark 1000 5000 10000` | Clusters generated keyword sets of those sizes (synthetic, no database) and prints the time of each step and the peak memory |
 
 **Owned websites.** A site is fetched only after its owner proves control, with a file at `/.well-known/zoiquest-site-verification.txt` or a `zoiquest-site-verification` meta tag on the home page, and an admin authorizes it. Fetching allows only http and https on the standard ports, checks that every address a host resolves to is public, connects to the checked address, checks every redirect against the verified site, sends no cookies, and limits time, size and redirects. Pages are processed without a browser into Markdown, links (internal, external and site variants, with their `rel` values), images (alt text, size, `srcset`, lazy loading), headings, titles, descriptions, canonicals, `hreflang`, meta refresh, robots meta tags and the X-Robots-Tag header, Open Graph and Twitter tags, JSON-LD (each block's state: valid, invalid, empty or too large to read, and each item's types, `@context` and property names), the order of headings, scripts, stylesheets and frames an https page loads over http, links whose only content is images (and which of them have no accessible name), and the canonical and `hreflang` given in the HTTP `Link` header. JavaScript is not run at this step; an estimate of how much a page depends on it (likely, possible or unlikely, with reasons) is recorded, and it decides which pages are rendered in a browser (see Rendering and link checks). Each page records the extractor version and whether extraction and Markdown succeeded. Markdown is skipped for pages over 2 MB of HTML (`ZQ_MARKDOWN_MAX_HTML_BYTES`), and the page says so.
 
@@ -206,21 +239,25 @@ These defaults come from crawls of the generated measurement website, which is s
 
 Times on a busy computer were about twice as long. On a real website the delay sets the pace: books.toscrape.com, a site made for crawling practice, took 24.6 minutes for 1,000 pages at the default 1 s delay, 18 of them reading pages and 6.3 checking 300 of its images one at a time; the final checks and analysis took under 5 s. A site that answers slowly, or asks for a longer Crawl-delay, takes longer.
 
+**Search Intelligence API.** Under `/v1/orgs/{org}/search` are research projects (`/projects`) and, in each project, its overview (`/overview`, with the most useful next steps as codes and the latest changes, which leave out downloads, unsaved ideas and files not imported, and `/overview/performance`: the latest period with figures and the one before it, the days' trend, the largest queries and which gained or lost, or why nothing can be compared; `source`, `importId`, `days`, or `start` and `end` ask for another period), its keywords (filters and cursor paging; `sort` by a figure, the text or the date, turned round with `desc`, where `auto` puts the keywords something is known about first; adding, bulk actions, duplicates and intent corrections), lists, discovery runs, imports (stage, validate, commit, cancel; an empty template from `GET /import-template?format=csv|xlsx&kind=keywords|performance`), intent runs, clustering runs and clusters (rename, lock, members, merge, dissolve), topics, pages and their mappings with conflicts and history, opportunity runs and statuses, performance, history, runs, comparisons of two imported files (`/comparisons?base=&target=` for counts per metric and `/comparisons/rows` for each keyword and metric: added, removed, increased, decreased, unchanged, changed without a direction, or not comparable with the reason: several values in a file, different units or different sources; a difference and a percentage are calculated only between two single numbers), segments (`/segments`: brand and non-brand from the brand terms, and up to 10 named segments of at most 50 terms and 50 exclusions, which members create, change and delete; `/performance/segments` for each segment's figures in a period; a `segment` parameter, `brand`, `non_brand` or a segment's id, on the keyword list, the query table, the period comparison and their exports), comparisons of two periods of performance (`/performance/comparison?source=gsc|import&grouping=` with `base`, `target`, `baseStart`, `baseEnd`, `targetStart`, `targetEnd` and `minImpressions`, for the totals, counts and the minimum, and `/performance/comparison/rows` for each query, page, country or device: appeared, disappeared, increased, decreased, unchanged, too few impressions, impressions not stated, or not comparable with the reason; two files are compared only when their rows have the same shape, a row per query or a row per query and page, and a file's rows that cross a period's edge are left out and named; Search Console's days are Pacific Time, and a sync reads a day only once it is over there) and exports (`/exports/{kind}?format=csv|xlsx` for keywords, intent, clusters, topics, mappings, opportunities, performance, a comparison of two files, a comparison of two periods (`performance_comparison`), and a report with the first seven; an export of a table a page shows holds the rows its search and order select, with `q`, `sort` and `descending` as on the page (opportunities: `opportunityKind` and `evidenceClass`), is refused rather than cut over the export limit, and as XLSX opens with an About sheet of its source, periods, cautions and limitations). Search Console is under `/gsc` (connect, properties, select, automatic sync on or off, sync, disconnect, delete synced data); a sync also reads any days missed since the last one, so the synced days have no gap. Google's answer reaches `POST /v1/search/gsc/callback` through the console. Members read and do research work; only admins connect, sync and disconnect Search Console, delete synced data and delete projects. Every row carries its organization, the database refuses references between organizations, and another organization's project answers 404. Clustering runs of more than 2,000 keywords, imports of files with more than 5,000 rows (`ZQ_SEARCH_IMPORT_INLINE_MAX_ROWS`) and Search Console syncs go to the worker, which takes them when no crawl or check is waiting, one bounded piece at a time (a sync that has waited too long, as above, also gets a turn before the next crawl); smaller clustering runs and imports, intent, discovery, opportunities and exports run in the request. A file the worker is importing shows "Being imported" and adds nothing until all of it is in; if it cannot be completed (for example, the project's keyword limit), it goes back to waiting with the reason and can be imported again without uploading it again. Every change is audited and listed in History. Limits are settings (`ZQ_SEARCH_*`, listed in `app/search/settings.py`): 50,000 keywords a project, files of 5 MB, 50,000 rows and 50 columns, XLSX files of 800,000 filled cells (XLSX is read about ten times more slowly than CSV), 10,000 keywords a clustering run and 100,000 rows an export. Measured on a heavily loaded computer (22 December 2026): a 5,000-row file is imported in the request in 10 s; a 50,000-row CSV file is uploaded in 3 s and checked in 8 s, and the worker imports it in about 2 minutes (50,000 new keywords with 150,000 figures), or 25 s for 50,000 performance rows; a 50,000-row XLSX file of 5 columns takes 34 s to upload; an export of 50,000 keywords takes 20 to 35 s as CSV or XLSX; deleting a project of 50,000 keywords takes 15 to 25 s, within the console's 30 s limit. Comparing a 50,000-keyword file with a 48,000-keyword one (about 294,000 values) takes 2.5 s for the counts, 0.4 to 1.8 s a page of rows and about 3 s to export 50,000 rows (23 December 2026). Segments, measured on 900,090 mocked Search Console rows over 90 days (23 December 2026, with the computer heavily loaded): each segment's figures take 0.3 to 1.4 s, and 3.0 s over 90 days of 450,000 distinct queries with 12 segments, whose words are too many for the database to look for, so every query is read and matched; the non-brand query table takes 0.7 to 1.7 s; on two imported files of 49,000 rows every segment page takes under 0.8 s.
+
 ## Project structure
 
 ```
 apps/web/
-  app/          Routes. Every console page is under (console); api/zq forwards the console's
-                requests to the backend
+  app/          Routes. Every console page is under (console); api holds the console's own routes to
+                the backend
   components/   ui (controls), shell (menu, top bar, page header, the pages of planned
                 capabilities and the notice for areas not built yet), evidence (statuses and data
                 states), charts
   features/     website: Website Intelligence (overview, sites, public analysis, Analyze, and each
-                crawl's report, issues, pages, content, internal links, evidence and history)
-  lib/          API forwarding, Website Intelligence data contracts, menu, status vocabulary,
-                formatting
+                crawl's report, issues, pages, content, internal links, evidence and history);
+                search: Search Intelligence, with its own table and charts
+  lib/          API forwarding, Website and Search Intelligence data contracts, menu, planned
+                areas, status vocabulary, formatting
   public/       The draft crawler information page
-  tests/        unit, e2e (on the production build) and live (against a running backend)
+  tests/        unit, e2e (on the production build, without a backend) and live (against a running
+                backend)
 
 apps/backend/
   app/          main.py (the FastAPI app), api (routes), auth (identities, organization access),
@@ -231,14 +268,17 @@ apps/backend/
                 Crawl4AI, link and image checks with Crawlee), checks (technical rules and their
                 results), structure (click depth and links), analysis (overview, link importance,
                 content), pages (reading stored results), reports (the PDF report), storage
-                (page content on disk); worker.py runs crawls, their checks and their analyses
+                (page content on disk), search (research projects, keywords, imports, intent,
+                clustering, topics, page mapping, opportunities, Search Console, exports);
+                worker.py runs crawls, their checks and their analyses, and Search work when
+                none of those is waiting
   migrations/   Alembic database migrations
   scripts/      Local database setup, start and stop
   tests/        pytest tests, fixtures, the local test websites (also used by the console's live
                 walk-through) and the generated measurement website
 ```
 
-The console holds no data of its own: every Website figure comes from the backend through `lib/website.ts`, and areas that are not built yet show a notice instead of figures.
+The console holds no data of its own: every Website figure comes from the backend through `lib/website.ts` and every Search figure through `lib/search.ts`, and areas that are not built yet show a notice instead of figures.
 
 ## Credits
 

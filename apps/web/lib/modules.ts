@@ -68,20 +68,6 @@ export const PENDING: Record<string, PendingModule> = {
     shows: "Whether product feeds match what the checkout shows.",
     needs: "A product feed and checkout connection. None is connected yet.",
   },
-  "/search": {
-    title: "Search Intelligence",
-    shows: "How your site performs in web search: the keywords people find you with, where you rank and where you could win more visitors.",
-    needs: "A Google Search Console connection or an approved search data source. Neither is connected yet.",
-    instead: WEBSITE,
-    features: [
-      { title: "Keyword research", text: "The searches your customers make, grouped by topic." },
-      { title: "Rankings", text: "Where your pages rank for the keywords that matter to you, and how that changes." },
-      { title: "Search performance", text: "Clicks, impressions and click-through rate for each page and search." },
-      { title: "Search intent", text: "Whether each search is looking for information, a product or a particular site." },
-      { title: "Keyword opportunities", text: "Searches where new or better pages could bring you more visitors." },
-      { title: "Google Search Console", text: "Connect your Search Console account to bring in your own search data." },
-    ],
-  },
   "/website/agent-traffic": {
     title: "Verified agent traffic",
     shows: "Visits from AI crawlers and agents to the site, verified against their published addresses.",
@@ -110,7 +96,7 @@ export const PENDING: Record<string, PendingModule> = {
   "/competitors": {
     title: "Competitor Intelligence",
     shows: "How your site compares with your competitors: who they are, the searches you share and where they are ahead.",
-    needs: "Search and AI Search data for you and your competitors, which are not connected yet. Competitors' websites can already be analysed in Website Intelligence.",
+    needs: "A licensed source of your competitors' search and AI Search data. None is connected yet. Competitors' websites can already be analysed in Website Intelligence.",
     instead: { label: "Analyze a competitor's website", href: "/website" },
     features: [
       { title: "Competitor discovery", text: "The sites that compete with you for the same searches and answers." },
@@ -123,8 +109,8 @@ export const PENDING: Record<string, PendingModule> = {
   "/content-optimization": {
     title: "Content Intelligence and Optimization",
     shows: "How good your pages' content is, which topics it covers and what to improve first.",
-    needs: "Search and AI Search data, which are not connected yet. Today, each website report already checks its pages' content.",
-    instead: { label: "Open Website Intelligence", href: "/website" },
+    needs: "Your pages' content matched with your search data, which is not built yet. Each website report already checks its pages' content, and topics, page mapping and search opportunities already work in Search Intelligence.",
+    instead: { label: "See your search opportunities", href: "/search/opportunities" },
     features: [
       { title: "Content quality", text: "How complete, clear and useful each page's content is." },
       { title: "Topic coverage", text: "Which topics your site covers well, and which only in passing." },
@@ -136,13 +122,13 @@ export const PENDING: Record<string, PendingModule> = {
   "/content-optimization/opportunities": {
     title: "Content opportunities",
     shows: "Topics and questions where new or better content could be found.",
-    needs: "Search demand and AI Search data. Neither is connected yet.",
-    instead: { label: "Open Website Intelligence", href: "/website" },
+    needs: "Your pages' content matched with your search data, which is not built yet. Opportunities from your keywords and search data already work in Search Intelligence.",
+    instead: { label: "See your search opportunities", href: "/search/opportunities" },
   },
   "/observations": {
     title: "Observations",
     shows: "Every stored observation from AI answers and search, with its evidence.",
-    needs: "AI Search or Search data. Neither is connected yet.",
+    needs: "AI Search data. None is connected yet.",
   },
   "/authority-citations": {
     title: "Authority & Citations",
@@ -193,7 +179,8 @@ export const PENDING: Record<string, PendingModule> = {
   "/connections-rights": {
     title: "Connections & Rights",
     shows: "Data source connections, and the rights under which each may be used.",
-    needs: "Connections are not built yet. Website crawls record their own rights checks: robots.txt and opt-outs.",
+    needs: "One place for every connection is not built yet. Google Search Console is connected in Search Intelligence's settings, and website crawls record their own rights checks: robots.txt and opt-outs.",
+    instead: { label: "Open Search settings", href: "/search/settings" },
   },
   "/account-billing": {
     title: "Plans & capacity",

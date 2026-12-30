@@ -5,9 +5,12 @@ expires and the next worker resumes the crawl from its stored queue. While a cra
 keeps its live results (app.checks.live): the checks and analysis of the pages read so far. When a
 crawl finishes, it stops that thread, runs the technical checks on the crawl (app.checks), then
 analyses it (app.analysis), reusing the pages' text the live results read. When idle, it checks
-one finished crawl that has no current check run, or analyses one with no current analysis, and runs
-the storage clean-up (app.storage.cleanup) every
-storage_cleanup_interval_hours.
+one finished crawl that has no current check run, or analyses one with no current analysis, or does
+one piece of Search Intelligence work (app.search.jobs: a large clustering run, a large import or a
+Search Console sync slice), and runs the storage clean-up (app.storage.cleanup) every
+storage_cleanup_interval_hours. Before each crawl it queues the day's automatic Search Console
+syncs and runs one slice of each sync that has waited too long (app.search.jobs.run_due), so crawls
+go first but never hold a sync back for good.
 """
 
 import argparse
@@ -30,6 +33,7 @@ from app.crawling.service import claim_next, now
 from app.db.session import _factory
 from app.fetching.fetcher import SafeFetcher
 from app.models import Crawl, CrawlUrl
+from app.search import jobs as search_jobs
 from app.sites import opt_outs
 from app.storage.cleanup import run_scheduled
 
@@ -136,6 +140,26 @@ def check_pending(runner: CrawlRunner) -> bool:
         return False
 
 
+def search_due(runner: CrawlRunner) -> bool:
+    """Before each crawl: the day's automatic Search Console syncs are queued, and each sync that has
+    waited longer than gsc_max_wait_minutes gets one slice. A failure is logged; crawls go on."""
+    try:
+        return search_jobs.run_due(runner.sessions, runner.worker_id)
+    except Exception:
+        log.exception("Search Console scheduling failed; it is tried again before the next crawl")
+        return False
+
+
+def search_work(runner: CrawlRunner) -> bool:
+    """One piece of Search Intelligence work, only when no crawl, check or analysis is waiting. A
+    failure is logged; crawls go on. Returns True if something was done."""
+    try:
+        return search_jobs.run_next(runner.sessions, runner.worker_id)
+    except Exception:
+        log.exception("Search Intelligence work failed; it is tried again when the worker is next idle")
+        return False
+
+
 def release(runner: CrawlRunner) -> None:
     """On shutdown, hand any held crawl back at once instead of waiting for the lease to expire."""
     with runner.sessions() as session:
@@ -176,16 +200,24 @@ def main() -> None:
     log.info("Worker %s started", runner.worker_id)
     try:
         while True:
+            if not args.once:
+                search_due(runner)
             worked = run_once(runner)
             if args.once:
                 break
-            if not worked and not check_pending(runner) and not analyse_idle(runner):
+            if (
+                not worked
+                and not check_pending(runner)
+                and not analyse_idle(runner)
+                and not search_work(runner)
+            ):
                 clean_up(runner)
                 time.sleep(args.poll_seconds)
     except KeyboardInterrupt:
         log.info("Stopping")
     finally:
         release(runner)
+        search_jobs.release(runner.sessions, runner.worker_id)
 
 
 if __name__ == "__main__":
