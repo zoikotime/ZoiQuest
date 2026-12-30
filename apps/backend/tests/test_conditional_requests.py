@@ -4,13 +4,13 @@ Local test website only; all content is synthetic test data.
 """
 
 import os
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import func, select, update
 
 from app.fetching.fetcher import SafeFetcher
-from app.fetching.validators import Validators, valid_etag, valid_last_modified
+from app.fetching.validators import Validators, http_date, valid_etag, valid_last_modified
 from app.models import ContentBlob, PageLink, PageSnapshot, StorageUsage
 from app.processing.html import EXTRACTOR_VERSION
 from tests.support.coverage import recorded_coverage
@@ -103,6 +103,12 @@ def test_conditional_headers_use_http_date_format():
     headers = Validators('W/"x"', datetime(2026, 1, 1, 12, 0, tzinfo=UTC)).request_headers()
     assert headers == {"If-None-Match": 'W/"x"', "If-Modified-Since": "Thu, 01 Jan 2026 12:00:00 GMT"}
     assert Validators().request_headers() == {} and not Validators()
+
+
+def test_http_dates_are_in_gmt_whatever_time_zone_the_database_answers_in():
+    india = timezone(timedelta(hours=5, minutes=30))
+    assert http_date(datetime(2026, 1, 1, 17, 30, tzinfo=india)) == "Thu, 01 Jan 2026 12:00:00 GMT"
+    assert http_date(datetime(2026, 1, 1, 12, 0, tzinfo=UTC)) == "Thu, 01 Jan 2026 12:00:00 GMT"
 
 
 def test_validators_are_sent_only_to_the_address_they_belong_to(settings, shop, shop_origin):
@@ -203,6 +209,27 @@ def test_unchanged_pages_are_answered_304_and_reuse_the_stored_copy(client, setu
     assert second["coverage"] == first["coverage"] == recorded_coverage("complete", None)
     assert second["progress"]["pagesAnalysed"] == first["progress"]["pagesAnalysed"]
     assert second["progress"]["pagesNotModified"] == len(VALIDATED)
+
+
+def test_a_304_without_a_last_modified_date_keeps_the_stored_one(client, setup, settings, db, shop, store):
+    # A site may leave Last-Modified out of a 304; the stored date is then used, and the crawl goes on.
+    conditional_site(shop)
+    shop.state.last_modified_on_304 = False
+    org, site = setup
+    first = crawl(client, org, site, settings, store)
+    second = crawl(client, org, site, settings, store)
+    assert (second["status"], second["endReason"]) == ("completed", "finished")
+    assert second["progress"]["pagesNotModified"] == len(VALIDATED)
+    for name in ("lastmod", "both"):
+        assert row_for(db, second["id"], f"/cond/{name}").http_status == 304
+        before, after = (
+            snapshot_for(db, first["id"], f"/cond/{name}"),
+            snapshot_for(db, second["id"], f"/cond/{name}"),
+        )
+        assert after.last_modified == before.last_modified == datetime(2026, 1, 1, 12, tzinfo=UTC)
+    # The third crawl asks with the date the second one kept.
+    crawl(client, org, site, settings, store)
+    assert asked(sent(shop, "/cond/lastmod")[2]) == {"if-modified-since": "Thu, 01 Jan 2026 12:00:00 GMT"}
 
 
 def test_changed_pages_are_stored_beside_the_old_copy(client, setup, settings, db, shop, store):

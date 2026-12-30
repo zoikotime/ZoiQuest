@@ -32,8 +32,13 @@ class Validators:
         if self.etag is not None:
             headers["If-None-Match"] = self.etag
         if self.last_modified is not None:
-            headers["If-Modified-Since"] = format_datetime(self.last_modified.astimezone(UTC), usegmt=True)
+            headers["If-Modified-Since"] = http_date(self.last_modified)
         return headers
+
+
+def http_date(value: datetime) -> str:
+    """An HTTP date, always in GMT. A date read from the database is in the database's time zone."""
+    return format_datetime(value.astimezone(UTC), usegmt=True)
 
 
 def valid_etag(value: str | None) -> str | None:

@@ -1,13 +1,17 @@
 """Website Intelligence overview: every owned and public site of the organization with its latest crawl
 and latest checked crawl (findings by severity and the health score), totals, and recent crawls. One
 request for the console's overview and site list. Members can read it; it is limited to the
-organization."""
+organization.
+
+A crawl that was stopped, or broken by an error of ours, before it read any page says nothing about its
+site: it never replaces the site's last results, and is never shown as zero issues. The recent crawls
+still list it."""
 
 import uuid
 from datetime import datetime
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.api.sites import _access
@@ -25,6 +29,18 @@ from app.sites.schemas import Schema, SiteOut
 router = APIRouter(prefix="/v1/orgs/{org_id}", tags=["website"])
 
 RECENT = 10
+
+# Ended, for a reason that is not the site's, before any page was read or had failed (coverage "none" with
+# addresses completed: it only met a redirect). Any other failed crawl is kept: that a site cannot be
+# reached is a result.
+_SAYS_NOTHING = and_(
+    or_(
+        Crawl.status == "cancelled",
+        func.coalesce(Crawl.end_reason, "").in_(("error", "not_authorized")),
+    ),
+    Crawl.failed == 0,
+    or_(Crawl.completed == 0, func.coalesce(Crawl.coverage, "") == "none"),
+)
 
 
 class CrawlBriefOut(Schema):
@@ -146,10 +162,11 @@ def overview(
     items: list[SiteOverviewOut] = []
     critical = high = active = 0
     for site in sites:
+        # The newest crawl, passing over ones that say nothing unless the site has no other.
         latest = session.scalar(
             select(Crawl)
             .where(Crawl.site_id == site.id, Crawl.organization_id == org)
-            .order_by(Crawl.created_at.desc())
+            .order_by(_SAYS_NOTHING, Crawl.created_at.desc())
             .limit(1)
         )
         run = session.scalar(
@@ -159,6 +176,7 @@ def overview(
                 TechnicalCheckRun.site_id == site.id,
                 TechnicalCheckRun.organization_id == org,
                 TechnicalCheckRun.status == "completed",
+                ~_SAYS_NOTHING,
             )
             .order_by(Crawl.created_at.desc())
             .limit(1)

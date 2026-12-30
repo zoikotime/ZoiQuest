@@ -36,7 +36,6 @@ import logging
 import time
 from collections.abc import Callable, Iterable
 from datetime import UTC, datetime, timedelta
-from email.utils import format_datetime
 from typing import NoReturn
 from urllib.parse import urljoin
 
@@ -56,7 +55,7 @@ from app.crawling.review import Resource, supporting_resources
 from app.crawling.robots import RobotsRules
 from app.fetching.fetcher import REDIRECT_STATUSES, FetchResult, SafeFetcher, ScopeCheck
 from app.fetching.url_policy import Target, UrlRefused, parse_url
-from app.fetching.validators import Validators, read_validators, valid_etag
+from app.fetching.validators import Validators, http_date, read_validators, valid_etag
 from app.models import (
     ContentBlob,
     Crawl,
@@ -1275,7 +1274,7 @@ class _Job:
         if not valid_etag(headers.get("etag")) and previous.etag:
             headers["etag"] = previous.etag
         if not headers.get("last-modified") and previous.last_modified:
-            headers["last-modified"] = format_datetime(previous.last_modified, usegmt=True)
+            headers["last-modified"] = http_date(previous.last_modified)
         result.headers = headers
         result.outcome, result.message = "ok", "Not modified; the stored copy was used."
         result.body, result.from_stored_copy, result.stored_status = body, True, previous.http_status

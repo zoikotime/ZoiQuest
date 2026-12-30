@@ -203,6 +203,8 @@ class SiteState:
     version: int = 1
     # Whether /rec/link-header repeats its Link header when it answers 304.
     link_on_304: bool = True
+    # Whether the conditional pages repeat Last-Modified when they answer 304 (a site may leave it out).
+    last_modified_on_304: bool = True
     # What /.well-known/tdmrep.json answers: "none" (404), "paths" (reserves /products/), "all"
     # (reserves every page), "error" (500), "html" (an HTML page) or "invalid" (broken JSON).
     # home_mode "tdm" links to pages that reserve their rights by header or meta tag, a page that
@@ -393,6 +395,8 @@ class LocalSite:
                 if name == "always-304":
                     unchanged = True
                 if unchanged:
+                    if not state.last_modified_on_304:
+                        headers.pop("Last-Modified", None)
                     self._send(304, headers=headers)
                     return True
                 body_links = "<a href='/cond/child'>child</a>"
