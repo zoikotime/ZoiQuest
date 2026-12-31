@@ -403,7 +403,7 @@ test("a project, from its first keyword ideas to exports", async ({ page }) => {
   });
 
   await test.step("the Overview counts what was done, and a reload keeps it", async () => {
-    await fromMenu(page, "Overview", "Overview");
+    await fromMenu(page, "Search overview", "Overview");
     await page.reload();
     const figures = page.getByRole("region", { name: "Key figures" });
     await expect(figures.getByText("Keywords tracked")).toBeVisible();

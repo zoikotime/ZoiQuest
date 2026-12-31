@@ -117,6 +117,7 @@ ZQ_API_PORT=$ApiPort
 ZQ_CONSOLE_PORT=$ConsolePort
 ZQ_DEV_IDENTITY=admin@zoiquest.test
 "@
-[IO.File]::WriteAllText($envFile, $content, $noBom)
+# With a line break at the end, so a setting added later starts on a line of its own.
+[IO.File]::WriteAllText($envFile, "$content`n", $noBom)
 
 Write-Host "Done. The cluster is running on 127.0.0.1:$Port. Stop it with: scripts\database.ps1 stop"

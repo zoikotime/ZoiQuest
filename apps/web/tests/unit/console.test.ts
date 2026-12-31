@@ -10,7 +10,7 @@ describe("navigation", () => {
     expect(NAVIGATION.map((g) => [g.label, g.items.map((i) => i.label)])).toEqual([
       [null, ["Overview"]],
       ["Website Intelligence", ["Analyze a website", "Websites"]],
-      ["Search Intelligence", ["Overview", "Keyword research", "Import data", "Performance", "Opportunities", "Content planning", "Reports", "Settings"]],
+      ["Search Intelligence", ["Search overview", "Keyword research", "Import data", "Performance", "Opportunities", "Content planning", "Reports", "Settings"]],
       ["Coming soon", ["AI Search Intelligence", "Backlink Intelligence", "Competitor Intelligence", "Content Intelligence"]],
     ]);
   });
@@ -46,7 +46,7 @@ describe("navigation", () => {
     expect(at("/overview")).toEqual(["Overview", undefined]);
     expect(findNavItem("/overview")?.href).toBe("/overview");
     expect(findNavItem("/search")?.href).toBe("/search");
-    expect(at("/search")).toEqual(["Overview", undefined]);
+    expect(at("/search")).toEqual(["Search overview", undefined]);
     expect(at("/search/keywords/k1")).toEqual(["Keyword research", "My keywords"]);
     expect(at("/search/lists")).toEqual(["Keyword research", "Keyword lists"]);
     expect(at("/search/mapping")).toEqual(["Content planning", "Page mapping"]);

@@ -39,7 +39,7 @@ export const NAVIGATION: NavGroup[] = [
   {
     label: "Search Intelligence",
     items: [
-      { label: "Overview", href: "/search", icon: "overview" },
+      { label: "Search overview", href: "/search", icon: "overview" },
       {
         label: "Keyword research",
         href: "/search/keywords",
@@ -116,8 +116,8 @@ const depth = (item: NavItem, pathname: string) =>
   Math.max(0, ...[item, ...(item.sections ?? [])].filter((page) => contains(page.href, pathname)).map((page) => page.href.length));
 
 /**
- * The most specific menu item. Search intent belongs to Keyword research, not to the Overview whose
- * address it starts with; a website's report belongs to Websites, not to Analyze a website.
+ * The most specific menu item. Search intent belongs to Keyword research, not to the Search overview
+ * whose address it starts with; a website's report belongs to Websites, not to Analyze a website.
  */
 export function findNavItem(pathname: string) {
   return NAV_ITEMS.filter((item) => depth(item, pathname) > 0).sort((a, b) => depth(b, pathname) - depth(a, pathname))[0];

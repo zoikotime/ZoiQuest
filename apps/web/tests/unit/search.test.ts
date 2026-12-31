@@ -236,7 +236,7 @@ describe("Search Intelligence words and figures", () => {
 
   it("puts every Search page under its own place in the Search Intelligence menu", () => {
     const at = (path: string) => [findNavItem(path)?.group, findNavItem(path)?.label, findSection(findNavItem(path), path)?.label];
-    expect(at("/search")).toEqual(["Search Intelligence", "Overview", undefined]);
+    expect(at("/search")).toEqual(["Search Intelligence", "Search overview", undefined]);
     expect(at("/search/keywords")).toEqual(["Search Intelligence", "Keyword research", "My keywords"]);
     expect(at("/search/keywords/3f1c")).toEqual(["Search Intelligence", "Keyword research", "My keywords"]);
     expect(at("/search/discover")).toEqual(["Search Intelligence", "Keyword research", "Discover keywords"]);

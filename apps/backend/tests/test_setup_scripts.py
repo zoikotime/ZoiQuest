@@ -80,6 +80,8 @@ def test_setup_makes_a_database_and_settings_that_work_as_they_are(project):
     assert (settings.local_directory, settings.content_root) == (home / "files", home / "files" / "content")
     assert (services.api_port, services.console_port) == (8123, 3123)
     assert services.dev_identity == "admin@zoiquest.test"
+    # It ends with a line break, so a setting added at the end gets a line of its own.
+    assert env.read_bytes()[-1:] == b"\n"
     # Both databases answer, for a role without rights over the cluster.
     for url, name in ((settings.database_url, "zoiquest_dev"), (settings.test_database_url, "zoiquest_test")):
         assert ask(url, "SELECT current_database()") == name
