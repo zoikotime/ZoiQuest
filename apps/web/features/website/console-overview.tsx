@@ -2,55 +2,71 @@
 
 import { Radar } from "lucide-react";
 import Link from "next/link";
-import { PageHeader } from "@/components/shell/page-header";
+import { useId } from "react";
+import { EmptyState } from "@/components/evidence/states";
+import { PageArea } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { isActive, type WebsiteOverview } from "@/lib/website";
+import { latestFirst, stillChanging, type WebsiteOverview } from "@/lib/website";
 import { crawlHref } from "./crawl-frame";
 import { useZq } from "./hooks";
 import { SiteCard } from "./site-cards";
-import { CrawlStatusBadge, ModeBadge, ZqView } from "./ui";
+import { CrawlStatusBadge, ModeBadge, TextLink, ZqView } from "./ui";
 
-/** The organization's overview: its websites' health and issues, and what ran recently. */
-export function ConsoleOverview() {
-  const overview = useZq<WebsiteOverview>("/website/overview", (d) => d.sites.some((s) => s.latestCrawl && isActive(s.latestCrawl.status)));
+/** How many websites the Overview shows. The rest are a click away. */
+const SHOWN = 4;
+
+/** The organization's websites on the Overview: their issues and health, and what ran recently. */
+export function WebsiteArea() {
+  const overview = useZq<WebsiteOverview>("/website/overview", stillChanging);
+  const heading = useId();
+  const analyze = (
+    <Button asChild variant="primary">
+      <Link href="/website">
+        <Radar aria-hidden /> Analyze a website
+      </Link>
+    </Button>
+  );
   return (
-    <>
-      <PageHeader
-        title="Overview"
-        description="The health of the websites you analyse, and what to fix first."
-        actions={
-          <Button asChild variant="primary">
-            <Link href="/website">
-              <Radar aria-hidden /> Analyze a website
-            </Link>
-          </Button>
-        }
-      />
-      <ZqView query={overview} label="the overview">
+    // Before the first website, the area itself starts with this button.
+    <PageArea title="Website Intelligence" actions={overview.data?.sites.length === 0 ? undefined : analyze}>
+      <ZqView narrow query={overview} label="your websites">
         {(data) =>
           data.sites.length === 0 ? (
-            <Welcome />
+            <EmptyState
+              title="No website analysed yet"
+              reason="Enter any website address. ZoiQuest reads its pages, checks them and shows what to fix, with the evidence for every issue."
+              actions={analyze}
+            />
           ) : (
             <>
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid gap-3 min-[22rem]:grid-cols-2 sm:gap-4">
                 <Figure label="Websites" value={data.sites.length} sub={`${formatNumber(data.totals.public)} public · ${formatNumber(data.totals.owned)} your own`} />
                 <Figure label="Critical issues" value={data.totals.critical} tone={data.totals.critical ? "critical" : undefined} sub="In each site's latest report" />
                 <Figure label="High issues" value={data.totals.high} sub="In each site's latest report" />
                 <Figure label="Analyses running" value={data.totals.crawlsActive} sub={data.totals.crawlsActive ? "Reports fill in as they run" : "None right now"} />
               </div>
-              <section aria-labelledby="sites-heading" className="space-y-3">
-                <h2 id="sites-heading" className="text-[0.9375rem] font-semibold text-ink">Your websites</h2>
-                <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                  {data.sites.map((s) => (
-                    <li key={s.site.id} className="flex">
-                      <SiteCard site={s} />
-                    </li>
-                  ))}
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-x-4">
+                  <h3 id={heading} className="text-[0.9375rem] font-semibold text-ink">Your websites</h3>
+                  {data.sites.length > SHOWN && (
+                    <span className="text-[0.8125rem]">
+                      <TextLink href="/website/sites">{`See all ${formatNumber(data.sites.length)} websites`}</TextLink>
+                    </span>
+                  )}
+                </div>
+                <ul aria-labelledby={heading} className="grid gap-4 sm:grid-cols-2">
+                  {latestFirst(data.sites)
+                    .slice(0, SHOWN)
+                    .map((s) => (
+                      <li key={s.site.id} className="flex min-w-0">
+                        <SiteCard site={s} />
+                      </li>
+                    ))}
                 </ul>
-              </section>
+              </div>
               {data.recent.length > 0 && (
                 <Card>
                   <CardHeader title="Recent analyses" />
@@ -76,7 +92,7 @@ export function ConsoleOverview() {
           )
         }
       </ZqView>
-    </>
+    </PageArea>
   );
 }
 

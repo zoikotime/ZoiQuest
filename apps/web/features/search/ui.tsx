@@ -208,16 +208,16 @@ export function Move({ value, className }: { value: Movement | null; className?:
   );
 }
 
-/** Headline figures side by side: two to a line, the last of an odd number across it, and all on one line where there is room. */
-export function KpiGrid({ children }: { children: ReactNode }) {
+/** Headline figures side by side: two to a line, the last of an odd number across it, and all on one line where there is room. `narrow`: never more than two. */
+export function KpiGrid({ narrow, children }: { narrow?: boolean; children: ReactNode }) {
   const count = Children.toArray(children).length;
   return (
     <div
       className={cn(
         "grid gap-3 min-[22rem]:grid-cols-2 sm:gap-4",
         count % 2 === 1 && "min-[22rem]:*:last:col-span-2",
-        count === 3 && "xl:grid-cols-3 xl:*:last:col-span-1",
-        count === 4 && "xl:grid-cols-4",
+        !narrow && count === 3 && "xl:grid-cols-3 xl:*:last:col-span-1",
+        !narrow && count === 4 && "xl:grid-cols-4",
       )}
     >
       {children}
@@ -597,9 +597,7 @@ export function BackLink({ href, children }: { href: string; children: ReactNode
   );
 }
 
-/** An item of a menu that opens from a button. */
-export const MENU_ITEM =
-  "flex min-h-9 cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-[0.8125rem] text-ink outline-none data-highlighted:bg-cobalt-wash [&_svg]:size-4 [&_svg]:shrink-0";
+export { MENU_ITEM } from "@/components/ui/overlay";
 
 /** The cells of the tables the pages write themselves, in the console's table style. */
 export const TABLE = {

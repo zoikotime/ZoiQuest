@@ -1,6 +1,8 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSyncExternalStore } from "react";
+import { chosenOrganization, onPageShown, storedOrganizationId } from "@/lib/organization";
 import { ApiError, api } from "@/lib/website";
 import { useApiConfigured } from "./api-context";
 
@@ -16,7 +18,7 @@ const NOT_CONFIGURED = new ApiError(
   null,
 );
 
-/** The signed-in identity and its first organization, which Website Intelligence works in. */
+/** The signed-in identity and the organizations it belongs to. */
 export function useMe() {
   const configured = useApiConfigured();
   const query = useQuery<Me>({
@@ -31,9 +33,11 @@ export function useMe() {
   return { data: query.data, error: query.error, isPending: query.isPending, refetch: query.refetch };
 }
 
+/** The organization this tab shows, which every page reads from and writes to. */
 export function useOrganization() {
   const me = useMe();
-  const organization = me.data?.organizations[0] ?? null;
+  const chosen = useSyncExternalStore(onPageShown, storedOrganizationId, () => null);
+  const organization = chosenOrganization(me.data?.organizations ?? [], chosen);
   return { me, organization, isAdmin: organization?.role === "admin" };
 }
 

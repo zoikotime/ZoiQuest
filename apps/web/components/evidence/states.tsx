@@ -12,12 +12,12 @@ export function Skeleton({ className }: { className?: string }) {
   return <div aria-hidden className={cn("animate-pulse rounded bg-line/70", className)} />;
 }
 
-/** StatusSkeleton: keeps the page frame and never shows zeros. */
-export function StatusSkeleton({ label }: { label: string }) {
+/** StatusSkeleton: keeps the page frame and never shows zeros. `narrow` stands in for one area of a page. */
+export function StatusSkeleton({ label, narrow }: { label: string; narrow?: boolean }) {
   return (
     <div role="status" className="space-y-5">
       <span className="sr-only">{label}</span>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className={cn("grid gap-4 sm:grid-cols-2", !narrow && "xl:grid-cols-4")}>
         {[0, 1, 2, 3].map((i) => (
           <Card key={i} className="space-y-4 p-5">
             <Skeleton className="h-3 w-28" />
@@ -26,16 +26,18 @@ export function StatusSkeleton({ label }: { label: string }) {
           </Card>
         ))}
       </div>
-      <div className="grid gap-5 xl:grid-cols-3">
-        <Card className="space-y-6 p-5 xl:col-span-2">
-          <Skeleton className="h-4 w-56" />
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="space-y-2.5">
-              <Skeleton className="h-3 w-32" />
-              <Skeleton className="h-7 w-full" />
-            </div>
-          ))}
-        </Card>
+      <div className={cn("grid gap-5", !narrow && "xl:grid-cols-3")}>
+        {!narrow && (
+          <Card className="space-y-6 p-5 xl:col-span-2">
+            <Skeleton className="h-4 w-56" />
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="space-y-2.5">
+                <Skeleton className="h-3 w-32" />
+                <Skeleton className="h-7 w-full" />
+              </div>
+            ))}
+          </Card>
+        )}
         <Card className="space-y-5 p-5">
           <Skeleton className="h-4 w-36" />
           {[0, 1, 2, 3].map((i) => (

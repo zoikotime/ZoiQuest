@@ -2,7 +2,9 @@
 
 ZoiQuest shows how a brand appears in AI answers and web search, what holds it back, and what to improve first, with the evidence behind every figure. This repository holds the customer console and its backend.
 
-> **Nothing on screen is made up.** The console shows what the ZoiQuest API has stored: what you enter or import, what its crawler read and, once connected, what Google Search Console measured. The planned areas (AI Search, Backlink, Competitor and Content Intelligence) say that they are not available yet and show no figures. The backend runs locally with test identities only; there is no real sign-in.
+> **Nothing on screen is made up.** The console shows what the ZoiQuest API has stored: what you enter or import, what its crawler read and, once connected, what Google Search Console measured. The planned areas (AI Search, Backlink, Competitor and Content Intelligence) say that they are not available yet and show no figures.
+>
+> **Not ready for real customers.** There is no sign-in yet, and no way to invite people or change their roles. The console works as one test identity, set on the computer that runs it, so whoever can open the console has that identity's rights. Use it on one computer only: started with `scripts\services.ps1`, it answers that computer alone. In production the API refuses test identities, so nobody can use it there until sign-in exists.
 
 ## Tech stack
 
@@ -27,31 +29,56 @@ The console only displays results. Rights checks, calculations and customer data
 
 ## Install and start
 
-You need Node.js 24 or later and pnpm 12 (`npm install -g pnpm`). Run these from the project root:
+These steps lead from a fresh copy of this repository to the running application, on Windows. You need:
 
-```
+- Node.js 24 or later, pnpm 12 (`npm install -g pnpm`) and Python 3.11;
+- PostgreSQL 18. ZoiQuest uses its programs only: it makes a database cluster of its own and leaves every other one alone;
+- Microsoft Edge, which reads the pages that need JavaScript (or Chrome, with `ZQ_RENDER_BROWSER_CHANNEL=chrome`);
+- a D: drive with more than 15 GB free, or another drive (see below). With less, no crawl starts.
+
+In PowerShell, from the project root:
+
+```powershell
 pnpm install
-pnpm dev
+pnpm build
+cd apps\backend
+py -3.11 -m venv .venv
+.venv\Scripts\python -m pip install --no-cache-dir --require-hashes -r requirements.lock
+scripts\setup-database.ps1      # makes and starts the database, and writes the settings to .env
+.venv\Scripts\python -m alembic upgrade head
+.venv\Scripts\python -m app.cli create-test-identity --email admin@zoiquest.test
+scripts\services.ps1 start      # the API, both workers and the console
 ```
 
-Open http://localhost:3000, which leads to the Overview. It opens without any setting; to see data, set a development identity (below).
+Then open http://127.0.0.1:3000. `scripts\services.ps1 stop` ends these programs and `scripts\database.ps1 stop` the database; next time, `scripts\services.ps1 start` is enough.
+
+- **PowerShell says that running scripts is disabled:** allow it for the open window with `Set-ExecutionPolicy -Scope Process RemoteSigned`.
+- **Another drive:** name the folders, for example `scripts\setup-database.ps1 -DataDir E:\ZoiQuest\database -LogDir E:\ZoiQuest\database-logs -LocalDir E:\ZoiQuest\files`. A second copy of the project on the same computer also needs ports of its own: add `-Port 5435 -ApiPort 8001 -ConsolePort 3001`. `-Bin` says where PostgreSQL's programs are, when not in `C:\Program Files\PostgreSQL\18\bin`.
+- **To analyse real websites**, add the line `ZQ_PUBLIC_ANALYSIS_DEVELOPMENT_REAL_SITES=true` to `apps\backend\.env`, then stop and start the programs. It is for development only (see Public Website Analysis).
+- **For the backend tests**, prepare the test database once: `.venv\Scripts\python -m alembic -x db=test upgrade head`.
+
+The commands below run in the project root:
 
 | Command | What it does |
 |---|---|
-| `pnpm dev` | Runs the app for development |
-| `pnpm build`, then `pnpm start` | Runs the production version |
+| `pnpm dev -H 127.0.0.1` | Runs the console for development, on port 3000 |
+| `pnpm build`, then `pnpm start -H 127.0.0.1` | Runs the production version. Without `-H 127.0.0.1`, both also answer other computers in the network |
 | `pnpm typecheck`, `pnpm lint`, `pnpm test` | Type check, lint and unit tests |
-| `pnpm build`, then `pnpm test:e2e` | Browser and accessibility tests on port 3100. They use Microsoft Edge |
-| `pnpm build`, then `pnpm test:live` | Walks through Website Intelligence against a running API (see below), on port 3200 |
+| `pnpm build`, then `pnpm test:e2e` | Browser and accessibility tests on ports 3100 and 3101. They use Microsoft Edge |
+| `pnpm build`, then `pnpm test:live` | Walks through both parts of ZoiQuest against a running API and workers (see below), on port 3200 |
 
-For the browser tests, `E2E_PORT` changes the port and `E2E_BROWSER_CHANNEL` changes the browser (for example `chrome`).
+For the browser tests, `E2E_PORT` changes the first port (the second is the next one) and `E2E_BROWSER_CHANNEL` the browser (for example `chrome`).
 
 The menu lists Overview, Website Intelligence, Search Intelligence and, under Coming soon, the planned capabilities: AI Search, Backlink, Competitor and Content Intelligence. Each planned capability's page says what it will provide and what it still needs, and shows no figures.
 
-**Website Intelligence** (the menu's Analyze a website and Websites, and the public analyses they lead to) shows live data from the ZoiQuest API. The console's server forwards the browser's requests to the API (`/api/zq/v1/...`; only API paths, and changes only from the console's own pages) and adds the identity, so the browser holds none. Until sign-in exists, set a development test identity when starting the console; without one the Website pages say that no data is connected and request nothing:
+The **Overview** has a section for each part: Website Intelligence (the websites, their critical and high issues, those analysed last and the recent analyses) and Search Intelligence (the project's clicks, impressions, average position and keywords, and what to do next). Each loads by itself, so when one cannot be read, the other still shows its figures, and a part without data leads to its first step.
 
-```
-ZQ_API_URL=http://127.0.0.1:8000 ZQ_DEV_IDENTITY=admin@zoiquest.test pnpm dev
+The top bar names the **organization** being shown. A person who belongs to several changes it there, and the console opens the other one's Overview. The browser keeps the choice for each tab, and a new tab starts with the one chosen last. The choice only says what to ask for: the API checks the membership and the role on every request, and answers "not found" for a record of any other organization. To try it, give the test identity a second organization: `app.cli create-test-identity --email admin@zoiquest.test --org "Second organization"`.
+
+**Website Intelligence** (the menu's Analyze a website and Websites, and the public analyses they lead to) shows live data from the ZoiQuest API. The console's server forwards the browser's requests to the API (`/api/zq/v1/...`; only API paths, and changes only from the console's own pages) and adds the identity, so the browser holds none. Until sign-in exists, the console needs a development test identity. `scripts\services.ps1` gives it the one in `.env`; `pnpm dev` and `pnpm start` need it set first. Without one the pages say that no data is connected and request nothing:
+
+```powershell
+$env:ZQ_API_URL = "http://127.0.0.1:8000"; $env:ZQ_DEV_IDENTITY = "admin@zoiquest.test"; pnpm dev -H 127.0.0.1
 ```
 
 `ZQ_API_URL` defaults to `http://127.0.0.1:8000`. On Analyze a website an admin enters a website's address and clicks **Analyze website**: the site is added as a public analysis (never as the organization's own) and crawled at once, and its report opens and fills in as the crawl, its checks and its analysis finish. The report has tabs: Overview (the health score or why it was not scored, the issues found, what to fix first, and charts of the pages' answers, issues by category, indexability, click depth, response times, text length, the most linked pages and the main topics), Issues (one recommendation for each check that found issues, the most important first, with examples of the pages it covers and any likely shared cause; every issue with its evidence; and the issues gone since the last crawl), Pages, Content, Internal links, All checks (every rule's result, and how many links to other sites and images were checked and what they answered) and History. An issue's raw values, record numbers and versions are kept apart, under its Technical details. Once the analysis has finished, **Download PDF report** saves the report as a PDF. Analysing real websites from the console needs `ZQ_PUBLIC_ANALYSIS_DEVELOPMENT_REAL_SITES=true` in the API's environment (development only; see Public Website Analysis). For a site the organization owns, an admin adds it under Websites, publishes the ownership token, has it checked, authorizes crawling and starts a crawl. Each of its crawls has the same report. A site's page shows its crawl history, and two crawls can be compared. Public analyses are listed apart from owned sites and never show ownership steps.
@@ -59,10 +86,12 @@ ZQ_API_URL=http://127.0.0.1:8000 ZQ_DEV_IDENTITY=admin@zoiquest.test pnpm dev
 To walk through all of this in the browser against a running API, website worker and two local test websites (it adds sites and crawls to the development database):
 
 1. In `apps/backend`, run `.venv\Scripts\python -m tests.support.journey_site`, and start the API and the website worker with `ZQ_LOCAL_TEST_SITES={"shop.test": 18791, "public.test": 18792}`.
-2. Create a new admin test identity with `app.cli create-test-identity` (a new one each time, since a site is added once per organization).
-3. From the project root, run `pnpm build`, then `ZQ_API_URL=<the API's address> ZQ_DEV_IDENTITY=<that identity> pnpm test:live`.
+2. Create a new admin test identity with `app.cli create-test-identity` and a new organization, named with `--org` (new ones each time, since a site is added once per organization).
+3. From the project root, run `pnpm build`, set `ZQ_API_URL` to the API's address and `ZQ_DEV_IDENTITY` to that identity, then run `pnpm test:live website-journey`.
 
-The walk-through ends by analysing two real public websites from their address, `https://quotes.toscrape.com` (a site made for crawling practice) and `https://google.com`, and checking that every tab of the report is filled from the crawl. It needs internet access and the API started with `ZQ_PUBLIC_ANALYSIS_DEVELOPMENT_REAL_SITES=true`.
+`pnpm test:live overview-journey` walks through the Overview and the organization menu in the same way: it analyses a local test website and imports search figures in one organization, and checks that the other shows none of it. Its identity needs two new organizations: run step 2 twice, with the same `--email` and another `--org`. Both walk-throughs analyse a test website as a public one, which one database allows three times in 24 hours for each website (`ZQ_PUBLIC_MAX_CRAWLS_PER_HOST_PER_DAY`).
+
+The website walk-through ends by analysing two real public websites from their address, `https://quotes.toscrape.com` (a site made for crawling practice) and `https://google.com`, and checking that every tab of the report is filled from the crawl. It needs internet access and the API started with `ZQ_PUBLIC_ANALYSIS_DEVELOPMENT_REAL_SITES=true`.
 
 **Search Intelligence** needs neither Website Intelligence's crawler nor Search Console. It shows live data for the same development identity. Work is kept in research projects, one for each website; the project in use is shown at the top of every page.
 
@@ -94,26 +123,15 @@ The API decides what to do next, which file or period a page opens with, what it
 To walk through Search Intelligence in the browser (it works in a research project named "Live journey ... (synthetic)" and deletes it through the console at the end, so no test data stays in the development database):
 
 1. In `apps/backend`, start the API and the Search worker, and create an admin test identity with `app.cli create-test-identity`.
-2. From the project root, run `pnpm build`, then `ZQ_API_URL=<the API's address> ZQ_DEV_IDENTITY=<that identity> pnpm test:live search-journey`. With `LIVE_SHOTS=<a folder>`, every page it checks is also saved there, as a desktop and a phone show it.
+2. From the project root, run `pnpm build`, set `ZQ_API_URL` and `ZQ_DEV_IDENTITY` as above, then run `pnpm test:live search-journey`. With `LIVE_SHOTS=<a folder>`, every page it checks is also saved there, as a desktop and a phone show it.
 
 ## Backend
 
-The backend needs Python 3.11 and its own PostgreSQL database. On Windows, from `apps/backend`:
-
-```
-py -3.11 -m venv .venv
-.venv\Scripts\python -m pip install --no-cache-dir --require-hashes -r requirements.lock
-scripts\setup-database.ps1          # once: creates a local database cluster and writes .env
-scripts\database.ps1 start          # start | stop | status
-.venv\Scripts\python -m alembic upgrade head
-.venv\Scripts\python -m alembic -x db=test upgrade head
-.venv\Scripts\python -m app.cli create-test-identity --email admin@zoiquest.test
-scripts\services.ps1 start          # everything: start | stop | status
-```
+Install and start, above, sets up the backend. Its scripts are in `apps/backend/scripts` and take `start`, `stop` or `status`: `services.ps1` for everything, `database.ps1` for the database alone.
 
 `services.ps1 start` starts the database, the API, both workers and the console, as far as they are not running yet, and waits until each is ready. The console has to be built first (`pnpm build` in the project root). It refuses to start on a database that is not at the newest migration, or on a port another program uses. A program that crashes is started again. `services.ps1 stop` asks each program to end: a request is finished, and a job is handed back and goes on after the next start. The database is left running. `services.ps1 status` shows what runs, how much memory it uses and what the workers do. Name programs to start or stop only those: `api`, `website-worker`, `search-worker`, `console`. Logs are in `run` in `ZQ_LOCAL_DIRECTORY`; the ports and the console's test identity are settings (`ZQ_API_PORT`, `ZQ_CONSOLE_PORT`, `ZQ_DEV_IDENTITY`). For a program in a window of its own, run `.venv\Scripts\python -m uvicorn app.main:app --port 8000`, `-m app.worker` or `-m app.search.worker` (with `--once`, a worker does one job and exits).
 
-`setup-database.ps1` uses an existing PostgreSQL 18 installation's programs and creates a separate cluster that listens on this computer only. The settings are in `.env.example`. Requests name a test identity in the `X-ZoiQuest-Test-User` header; production refuses test identities. API documentation is at http://localhost:8000/docs outside production.
+`setup-database.ps1` uses an existing PostgreSQL 18 installation's programs and creates a separate cluster that listens on this computer only. It generates the passwords and writes them, with the folders and ports, to `.env` only. `.env.example` explains the settings. Requests name a test identity in the `X-ZoiQuest-Test-User` header; production refuses test identities. API documentation is at http://localhost:8000/docs outside production.
 
 | Command (from `apps/backend`) | What it does |
 |---|---|

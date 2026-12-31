@@ -53,12 +53,15 @@ export function ZqView<T>({
   label,
   children,
   missing,
+  narrow,
 }: {
   query: ZqResult<T>;
   label: string;
   children: (data: T) => ReactNode;
   /** A 409 the API sends for a known not-yet state, such as checks not run: shown as missing data. */
   missing?: (error: ApiError) => { title: string; reason: string } | null;
+  /** One area of a page, whose placeholder is narrower than a page's. */
+  narrow?: boolean;
 }) {
   if (query.error) {
     const error = query.error;
@@ -76,7 +79,7 @@ export function ZqView<T>({
       />
     );
   }
-  if (query.isPending || query.data === undefined) return <StatusSkeleton label={`Loading ${label}`} />;
+  if (query.isPending || query.data === undefined) return <StatusSkeleton label={`Loading ${label}`} narrow={narrow} />;
   return <>{children(query.data)}</>;
 }
 

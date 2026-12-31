@@ -2,38 +2,10 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useOrganization, useZq, type ZqResult } from "@/features/website/hooks";
 import { aboutDeleted, download, exportName, type Project } from "@/lib/search";
 import { api, query } from "@/lib/website";
-
-// The research project the Search pages show is kept in this browser, so it stays the same from page
-// to page and after a reload. It is only a choice of view: the API checks access on every request.
-const STORAGE_KEY = "zq.search.project";
-const CHANGED = "zq-search-project";
-
-function subscribe(onChange: () => void) {
-  window.addEventListener("storage", onChange);
-  window.addEventListener(CHANGED, onChange);
-  return () => {
-    window.removeEventListener("storage", onChange);
-    window.removeEventListener(CHANGED, onChange);
-  };
-}
-
-export function useStoredProjectId() {
-  return useSyncExternalStore(
-    subscribe,
-    () => window.localStorage.getItem(STORAGE_KEY),
-    () => null,
-  );
-}
-
-export function storeProjectId(id: string | null) {
-  if (id) window.localStorage.setItem(STORAGE_KEY, id);
-  else window.localStorage.removeItem(STORAGE_KEY);
-  window.dispatchEvent(new Event(CHANGED));
-}
 
 export interface ProjectState {
   projects: ZqResult<{ items: Project[] }>;

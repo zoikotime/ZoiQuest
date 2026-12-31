@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { formatDateTime, formatNumber } from "@/lib/format";
-import { isActive, type Challenge, type Mode, type PublicAvailability, type Site, type SiteOverview, type WebsiteOverview } from "@/lib/website";
+import { stillChanging, type Challenge, type Mode, type PublicAvailability, type Site, type SiteOverview, type WebsiteOverview } from "@/lib/website";
 import { AnalyzeForm } from "./analyze-form";
 import { Welcome } from "./console-overview";
 import { siteHref } from "./crawl-frame";
@@ -16,10 +16,8 @@ import { challengeKey } from "./site-view";
 import { SitesTable } from "./site-cards";
 import { ActionResult, CrawlStatusBadge, SiteStatusBadge, TextLink, WebsiteFrame, ZqView, inputClass } from "./ui";
 
-const activeSites = (data: WebsiteOverview) => data.sites.some((s) => s.latestCrawl && isActive(s.latestCrawl.status));
-
 export function OverviewView() {
-  const overview = useZq<WebsiteOverview>("/website/overview", activeSites);
+  const overview = useZq<WebsiteOverview>("/website/overview", stillChanging);
   const availability = useZq<PublicAvailability>("/public-analysis");
   return (
     <WebsiteFrame title="Analyze a website" description="Enter any website to see its health, its issues and what to fix first.">
@@ -52,7 +50,7 @@ export function OverviewView() {
 
 /** Websites: owned sites and public analyses in separate lists, and adding a site the organization owns. */
 export function SitesView() {
-  const overview = useZq<WebsiteOverview>("/website/overview", activeSites);
+  const overview = useZq<WebsiteOverview>("/website/overview", stillChanging);
   return (
     <WebsiteFrame title="Websites" description="Your own websites, and the public websites you have analysed.">
       <ZqView query={overview} label="the websites">

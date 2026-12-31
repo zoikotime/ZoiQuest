@@ -35,7 +35,7 @@ import { SummaryKpi } from "./summary-kpi";
 import { TrendCard } from "./trend-chart";
 import { Kpi, KpiGrid, Move, Placeholder, SearchView, Welcome } from "./ui";
 
-type Measured = Extract<PerformanceSummary, { available: true }>;
+export type Measured = Extract<PerformanceSummary, { available: true }>;
 
 /** How the website does in search, what changed, where the opportunities are and what to do next. */
 export function OverviewView() {
@@ -145,23 +145,24 @@ function Start({ data }: { data: Overview }) {
   );
 }
 
-function Figures({ data, measured }: { data: Overview; measured: Measured | null }) {
+/** The project's headline figures. `brief`: for the console's Overview, which leads to the pages behind them with one link. */
+export function Figures({ data, measured, brief }: { data: Overview; measured: Measured | null; brief?: boolean }) {
   const { keywords, mapping, clusters, opportunities } = data;
   // A figure no row states has nothing behind it, so it has no card.
   const shown = measured ? (["clicks", "impressions", "position"] as const).filter((metric) => measured.totals.stated[metric] > 0) : [];
   const withPage = `${formatNumber(mapping.mappedKeywords)} of them ${mapping.mappedKeywords === 1 ? "has" : "have"} a page chosen`;
   return (
-    <KpiGrid>
+    <KpiGrid narrow={brief}>
       {shown.map((metric) => (
         <SummaryKpi
           key={metric}
           summary={measured!}
           metric={metric}
-          href={`/search/performance?sort=${metric}`}
+          href={brief ? undefined : `/search/performance?sort=${metric}`}
           linkLabel={metric === "position" ? "See the best positions" : `See searches by ${metric}`}
         />
       ))}
-      <Kpi label="Keywords tracked" help="The keywords saved in this project." value={formatNumber(keywords.total)} sub={measured ? withPage : undefined} href="/search/keywords" linkLabel="See your keywords" />
+      <Kpi label="Keywords tracked" help="The keywords saved in this project." value={formatNumber(keywords.total)} sub={measured ? withPage : undefined} href={brief ? undefined : "/search/keywords"} linkLabel="See your keywords" />
       {/* Until there are performance figures, how far the research has come takes their place. */}
       {!measured && (
         <Kpi
@@ -169,7 +170,7 @@ function Figures({ data, measured }: { data: Overview; measured: Measured | null
           help="Keywords for which you chose the page of your website that should be found."
           value={formatNumber(mapping.mappedKeywords)}
           sub={`of ${formatNumber(keywords.total)}`}
-          href="/search/mapping"
+          href={brief ? undefined : "/search/mapping"}
           linkLabel={mapping.mappedKeywords > 0 ? "See the pages" : "Choose a page"}
         />
       )}
@@ -179,19 +180,19 @@ function Figures({ data, measured }: { data: Overview; measured: Measured | null
           help="Keywords with similar words, which one page can often cover together."
           value={formatNumber(clusters.clusters)}
           sub={clusters.unclustered > 0 ? `${formatCount(clusters.unclustered, "keywords")} in no group` : "Every keyword is in a group"}
-          href="/search/clusters"
+          href={brief ? undefined : "/search/clusters"}
           linkLabel="See the groups"
         />
       )}
       {!measured && opportunities.open > 0 && (
-        <Kpi label="Opportunities to review" help="Places where a change may bring more visitors, each with its evidence." value={formatNumber(opportunities.open)} href="/search/opportunities" linkLabel="Review them" />
+        <Kpi label="Opportunities to review" help="Places where a change may bring more visitors, each with its evidence." value={formatNumber(opportunities.open)} href={brief ? undefined : "/search/opportunities"} linkLabel="Review them" />
       )}
     </KpiGrid>
   );
 }
 
 /** The steps that help the project most, the first one ready to click. */
-function NextSteps({ steps, className }: { steps: NextStep[]; className?: string }) {
+export function NextSteps({ steps, className }: { steps: NextStep[]; className?: string }) {
   const shown = steps.flatMap((step) => {
     const words = nextStepWords(step);
     return words ? [{ code: step.code, ...words }] : [];

@@ -98,6 +98,10 @@ export function PopoverPanel({
   );
 }
 
+/** An item of a menu that opens from a button. */
+export const MENU_ITEM =
+  "flex min-h-9 cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-[0.8125rem] text-ink outline-none data-highlighted:bg-cobalt-wash [&_svg]:size-4 [&_svg]:shrink-0";
+
 /** Extra help only. Nothing essential may live in a tooltip. */
 export function Hint({ content, children }: { content: ReactNode; children: ReactNode }) {
   return (

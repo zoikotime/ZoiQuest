@@ -131,6 +131,12 @@ export interface SiteOverview {
   } | null;
 }
 
+/** When a site was last analysed, or added if it never was. */
+const lastSeen = ({ site, latestCrawl }: SiteOverview) => Date.parse(latestCrawl ? (latestCrawl.finishedAt ?? latestCrawl.createdAt) : site.createdAt);
+
+/** The sites added or analysed last, first. */
+export const latestFirst = (sites: SiteOverview[]) => [...sites].sort((a, b) => lastSeen(b) - lastSeen(a));
+
 export interface Availability {
   enabled: boolean;
   /** development_public_sites: a development setting allows real public sites on this machine only. */
@@ -806,6 +812,18 @@ export function depthNote(certain: boolean, exactUpTo: number | null | undefined
 }
 
 export const isActive = (status: string) => ["queued", "running", "paused", "cancelling"].includes(status);
+
+// The final checks follow a crawl's end within moments, or minutes later when the worker has to wait for its turn.
+const RESULTS_WITHIN_MS = 10 * 60_000;
+
+/** Whether a site's latest crawl still runs, or has just ended and its results are about to come. */
+export function awaitsResults({ latestCrawl: crawl, latestChecked: checked }: SiteOverview, now = Date.now()) {
+  if (!crawl || isActive(crawl.status)) return Boolean(crawl);
+  return checked?.crawlId !== crawl.id && crawl.finishedAt !== null && now - Date.parse(crawl.finishedAt) < RESULTS_WITHIN_MS;
+}
+
+/** Whether lists of websites have to be read again soon. */
+export const stillChanging = ({ sites }: WebsiteOverview) => sites.some((site) => awaitsResults(site));
 
 // The report in words. The same definitions and texts as the PDF report (app/reports/pdf.py).
 

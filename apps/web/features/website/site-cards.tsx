@@ -6,7 +6,7 @@ import { VIZ } from "@/components/charts/segmented-bar";
 import { Card } from "@/components/ui/card";
 import { formatDate, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { isActive, scoreOutOf, type SiteOverview } from "@/lib/website";
+import { awaitsResults, scoreOutOf, type SiteOverview } from "@/lib/website";
 import { crawlHref, siteHref } from "./crawl-frame";
 import { CrawlStatusBadge, Dash, ModeBadge } from "./ui";
 
@@ -21,7 +21,7 @@ const issuesOf = (s: SiteOverview, severity: string) => {
 /** A site's health score, or why there is none, in a few words. */
 export function HealthValue({ site, size = "md" }: { site: SiteOverview; size?: "md" | "lg" }) {
   const checked = site.latestChecked;
-  if (!checked) return <span className="text-[0.8125rem] text-ink-muted">{site.latestCrawl && isActive(site.latestCrawl.status) ? "Analysing" : "Not checked"}</span>;
+  if (!checked) return <span className="text-[0.8125rem] text-ink-muted">{awaitsResults(site) ? "Analysing" : "Not checked"}</span>;
   const value = checked.score.value;
   if (value === null) return <span className="text-[0.8125rem] text-ink-muted">Not scored</span>;
   const color = value >= 80 ? VIZ.good : value >= 50 ? VIZ.warning : VIZ.critical;

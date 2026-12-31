@@ -52,6 +52,7 @@ CLAUDE.local.md
 # Private project documents: kept on local computers only
 /docs/
 /CLAUDE.md
+/DEVELOPMENT_PROGRESS.md
 /PROJECT_STATUS.md
 /IMPLEMENTATION_PLAN.md
 /DECISIONS_AND_BLOCKERS.md

@@ -3,7 +3,7 @@
 import { Check as Tick, ChevronDown, FolderOpen, FolderPlus, Settings2 } from "lucide-react";
 import Link from "next/link";
 import { DropdownMenu } from "radix-ui";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -11,17 +11,22 @@ import { Drawer } from "@/components/ui/overlay";
 import { useOrganization, useZq } from "@/features/website/hooks";
 import { ActionResult } from "@/features/website/ui";
 import { formatCount } from "@/lib/format";
+import { onProjectChosen, storedProjectId, storeProjectId } from "@/lib/organization";
 import type { Project } from "@/lib/search";
-import { ProjectContext, storeProjectId, useProject, useSearchAction, useStoredProjectId } from "./hooks";
+import { ProjectContext, useProject, useSearchAction } from "./hooks";
 import { Choice, CountryChoice, Details, Field, LANGUAGES, MENU_ITEM, Placeholder, QueryError, TextInput } from "./ui";
 
-/** Loads the organization's research projects and keeps the one chosen in this browser. */
+/** Loads the organization's research projects and keeps the one chosen in this browser, so it stays the same from page to page. */
 export function ProjectProvider({ children }: { children: ReactNode }) {
+  const { organization } = useOrganization();
   const projects = useZq<{ items: Project[] }>("/search/projects");
-  const stored = useStoredProjectId();
+  const stored = useSyncExternalStore(onProjectChosen, () => organization && storedProjectId(organization.id), () => null);
   const items = projects.data?.items ?? [];
   const project = items.find((p) => p.id === stored) ?? items[0] ?? null;
-  return <ProjectContext.Provider value={{ projects, project, select: storeProjectId }}>{children}</ProjectContext.Provider>;
+  const select = (id: string | null) => {
+    if (organization) storeProjectId(organization.id, id);
+  };
+  return <ProjectContext.Provider value={{ projects, project, select }}>{children}</ProjectContext.Provider>;
 }
 
 /**

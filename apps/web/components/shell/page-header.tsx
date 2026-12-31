@@ -3,7 +3,7 @@
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { findNavItem, findSection, type NavLink } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
@@ -50,6 +50,20 @@ export function PageHeader({
       {item?.sections && <TabBar label={`${item.label} sections`} links={item.sections} current={section?.href} className="xl:hidden" />}
       {section?.tabs && <TabBar label={`${section.label} pages`} links={section.tabs} current={pathname} />}
     </div>
+  );
+}
+
+/** One of the areas a page brings together: its name, its main action and its content. */
+export function PageArea({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
+  const heading = useId();
+  return (
+    <section aria-labelledby={heading} className="min-w-0 space-y-4">
+      <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 id={heading} className="text-lg font-semibold tracking-tight">{title}</h2>
+        {actions}
+      </div>
+      {children}
+    </section>
   );
 }
 
