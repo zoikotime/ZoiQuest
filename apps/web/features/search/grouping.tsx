@@ -1,11 +1,12 @@
 "use client";
 
-import { Boxes, LoaderCircle } from "lucide-react";
+import { Boxes, LoaderCircle, Square } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ActionResult } from "@/features/website/ui";
 import { formatCount, formatDateTime, formatNumber } from "@/lib/format";
 import type { ClusterRunSummary, Run, SearchSettings } from "@/lib/search";
+import { waitingText } from "@/lib/waiting";
 import { useProjectPath, useProjectQuery, useSearchAction, useSearchQuery } from "./hooks";
 import { Details, Notice } from "./ui";
 
@@ -61,16 +62,23 @@ export function GroupKeywords({ active, label = "Group my keywords" }: { active:
 
 /** While keywords are grouped in the background, or after the last try failed. */
 export function GroupingState({ items, active }: { items: Run[]; active: Run | null }) {
+  const stop = useSearchAction();
   if (active) {
     return (
-      <div role="status">
-        <Notice className="flex items-start gap-2.5 bg-cobalt-wash text-cobalt-deep">
-          <LoaderCircle className="mt-0.5 size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
-          <span>
-            {active.status === "queued" ? "Waiting to group" : "Grouping"} {formatCount(Number(active.params.keywords ?? 0), "keywords")} in the background, since {formatDateTime(active.createdAt)}. This page
-            updates by itself.{active.status === "queued" && " It starts when the background worker is free."}
+      <div className="space-y-2">
+        <Notice className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 bg-cobalt-wash text-cobalt-deep">
+          <span role="status" className="flex min-w-0 flex-1 basis-72 items-start gap-2.5">
+            <LoaderCircle className="mt-0.5 size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
+            <span>
+              {active.status === "queued" ? "Waiting to group" : "Grouping"} {formatCount(Number(active.params.keywords ?? 0), "keywords")} in the background, since {formatDateTime(active.createdAt)}. This
+              page updates by itself. {waitingText("search", active)}
+            </span>
           </span>
+          <Button size="sm" variant="ghost" disabled={stop.isPending} onClick={() => stop.mutate({ path: `/runs/${active.id}/cancel` })}>
+            <Square aria-hidden /> Stop
+          </Button>
         </Notice>
+        <ActionResult error={stop.error} />
       </div>
     );
   }

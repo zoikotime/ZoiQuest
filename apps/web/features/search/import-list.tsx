@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { TextLink } from "@/features/website/ui";
 import { formatCount, formatDateTime, formatNumber } from "@/lib/format";
-import type { ImportRun } from "@/lib/search";
+import { inBackground, type ImportRun } from "@/lib/search";
 import { EmptyNote, ImportBadge } from "./ui";
 
 const SHOWN = 5;
@@ -55,7 +55,7 @@ export function ImportList({ imports, current, onOpen, few }: { imports: ImportR
   );
 }
 
-const openWord = (item: ImportRun) => (item.status === "staged" ? "Continue" : item.status === "importing" ? "Follow" : "Details");
+const openWord = (item: ImportRun) => (item.status === "staged" ? "Continue" : inBackground(item) ? "Follow" : "Details");
 
 function outcome(item: ImportRun): ReactNode {
   const rows = item.rowCount === null ? "" : `. ${formatCount(item.rowCount, "rows")}`;

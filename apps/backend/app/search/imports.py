@@ -6,10 +6,14 @@
    invalid and duplicate rows and the keywords already in the project, with the first invalid rows
    and their reasons.
 3. Commit: the same checks, then keywords are added, every metric value is kept as its own row with the
-   file, row and stated source, and performance figures are stored apart from Search Console's. A file
-   of up to import_inline_max_rows rows is imported in the request; a larger one is queued for the
-   worker (app.search.jobs), which imports it in one transaction while the import shows "importing".
-   If it cannot be completed, it goes back to waiting with the reason.
+   file, row and stated source, and performance figures are stored apart from Search Console's.
+
+What takes long is done by the Search worker (app.search.jobs), so the API stays free to answer:
+- A workbook of more than xlsx_inline_max_bytes unpacked shows "reading" until its table is read.
+- The rows of a file of more than import_inline_max_rows are checked while validate answers "checking";
+  the same request asked again gives the result.
+- Such a file is imported in one transaction while it shows "importing". If that cannot be completed, or
+  a user stops it, the file goes back to waiting with the reason, and nothing from it was saved.
 
 Values are kept as the file states them and labelled as imported: ZoiQuest does not verify them. A
 cell that cannot be read as the field's kind of value makes the row invalid; it is never guessed or
@@ -21,26 +25,30 @@ import re
 import time
 import uuid
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth.identity import OrgAccess
+from app.core.bell import ring
 from app.core.errors import ApiError
 from app.models import (
     SearchImport,
+    SearchKeyword,
     SearchKeywordList,
     SearchMetricObservation,
     SearchPerformanceRow,
     SearchProject,
     SearchRun,
 )
+from app.models.search import IMPORT_HELPERS
 from app.search import keywords as kw
-from app.search.common import audit, copy_rows, iso, mistyped_year, not_found, now
+from app.search.common import KEY_SHARE, audit, copy_rows, iso, mistyped_year, not_found, now, waits
 from app.search.files import (
     STAGED_MAGIC,
     ErrorValue,
@@ -48,12 +56,14 @@ from app.search.files import (
     Formula,
     Table,
     TooLong,
+    check_file,
     pack_table,
     read_table,
     unpack_table,
     write_csv,
     write_xlsx,
 )
+from app.search.lease import Hold
 from app.search.schemas import IMPORT_FIELDS, ImportCommit, web_address
 from app.search.settings import get_search_settings
 from app.search.text import url_hash
@@ -179,7 +189,7 @@ def out_import(row: SearchImport) -> dict:
         "delimiter": row.delimiter,
         "sheetName": row.sheet_name,
         "status": row.status,
-        "rowCount": row.row_count,
+        "rowCount": row.row_count if row.header else None,  # unknown until the file has been read
         "header": row.header,
         "suggestedMapping": row.suggested_mapping,
         "columnMapping": row.column_mapping,
@@ -210,85 +220,117 @@ def _same_file(session: Session, row: SearchImport) -> list[dict]:
     return [{"id": str(i), "fileName": name, "committedAt": iso(at)} for i, name, at in found]
 
 
-def expire_staged(session: Session) -> int:
-    """Staged files past their day are dropped; the import's record stays, marked expired."""
-    result = session.execute(
-        update(SearchImport)
-        .where(SearchImport.status == "staged", SearchImport.expires_at < now())
-        .values(status="expired", staged_file=None)
+def _end_helpers(session: Session, import_ids: list[uuid.UUID]) -> None:
+    """Removes the worker's jobs that prepare these files. A worker at one of them saves nothing."""
+    session.execute(
+        delete(SearchRun).where(SearchRun.import_id.in_(import_ids), SearchRun.kind.in_(IMPORT_HELPERS))
     )
-    return result.rowcount or 0
+
+
+def expire_staged(session: Session) -> int:
+    """Files past their day are dropped; the import's record stays, marked expired."""
+    expired = session.scalars(
+        update(SearchImport)
+        .where(SearchImport.status.in_(("reading", "staged")), SearchImport.expires_at < now())
+        .values(status="expired", staged_file=None)
+        .returning(SearchImport.id)
+    ).all()
+    if expired:
+        _end_helpers(session, list(expired))
+    return len(expired)
+
+
+def _event(session: Session, row: SearchImport, action: str, detail: dict, outcome: str) -> None:
+    """In the project's history, under the name of the person who uploaded the file."""
+    session.flush()
+    audit(
+        session,
+        None,
+        action,
+        organization_id=row.organization_id,
+        actor_user_id=row.uploaded_by,
+        project_id=row.project_id,
+        target_type="search_import",
+        target_id=row.id,
+        detail={"fileName": row.file_name, "bytes": row.byte_size} | detail,
+        outcome=outcome,
+    )
+
+
+def _refuse(session: Session, row: SearchImport, reason: str) -> None:
+    """A file that cannot be read: its record keeps the reason, and nothing of the file is kept."""
+    row.status = "failed"
+    row.staged_file = None
+    row.expires_at = None
+    row.error = reason[:500]
+    session.add(row)
+    _event(session, row, "import.refused", {"reason": reason[:200]}, "refused")
+
+
+def _keep(session: Session, row: SearchImport, table: Table, packed: bytes) -> None:
+    """A file that was read: its table waits to be imported."""
+    row.status = "staged"
+    row.staged_file = packed
+    row.file_format = table.file_format
+    row.encoding = table.encoding
+    row.delimiter = table.delimiter
+    row.sheet_name = table.sheet_name
+    row.header = table.header
+    row.sample = [[_plain(c) for c in r] for r in table.rows[:SAMPLE_ROWS]]
+    row.row_count = len(table.rows)
+    row.suggested_mapping = suggest_mapping(table.header)
+    row.result = {"warnings": table.warnings}
+    row.expires_at = now() + timedelta(hours=get_search_settings().import_staged_hours)
+    session.add(row)
+    _event(session, row, "import.staged", {"rows": len(table.rows), "format": table.file_format}, "succeeded")
 
 
 def stage(session: Session, access: OrgAccess, project: SearchProject, file_name: str, data: bytes) -> dict:
     settings = get_search_settings()
     name = re.sub(r"[\x00-\x1f\\/]", "_", file_name).strip()[:200] or "upload"
-    digest = hashlib.sha256(data).hexdigest()
-    try:
-        table = read_table(name, data, settings)
-    except FileRefused as refused:
-        failed = SearchImport(
-            organization_id=project.organization_id,
-            project_id=project.id,
-            uploaded_by=access.principal.user.id,
-            file_name=name,
-            file_sha256=digest,
-            byte_size=len(data),
-            file_format="xlsx" if data.startswith(b"PK") else "csv",
-            status="failed",
-            error=str(refused)[:500],
-        )
-        session.add(failed)
-        session.flush()
-        audit(
-            session,
-            access,
-            "import.refused",
-            project_id=project.id,
-            target_type="search_import",
-            target_id=failed.id,
-            detail={"fileName": name, "bytes": len(data), "reason": str(refused)[:200]},
-            outcome="refused",
-        )
-        session.commit()
-        raise ApiError(422, "file_refused", str(refused)) from None
     row = SearchImport(
         organization_id=project.organization_id,
         project_id=project.id,
         uploaded_by=access.principal.user.id,
         file_name=name,
-        file_sha256=digest,
+        file_sha256=hashlib.sha256(data).hexdigest(),
         byte_size=len(data),
-        file_format=table.file_format,
-        encoding=table.encoding,
-        delimiter=table.delimiter,
-        sheet_name=table.sheet_name,
-        status="staged",
-        staged_file=pack_table(table),
-        header=table.header,
-        sample=[[_plain(c) for c in r] for r in table.rows[:SAMPLE_ROWS]],
-        row_count=len(table.rows),
-        suggested_mapping=suggest_mapping(table.header),
-        result={"warnings": table.warnings},
-        expires_at=now() + timedelta(hours=settings.import_staged_hours),
+        file_format="xlsx" if data.startswith(b"PK") else "csv",
     )
+    try:
+        file_format, unpacked = check_file(name, data, settings)
+        if file_format == "xlsx" and unpacked > settings.xlsx_inline_max_bytes:
+            _read_later(session, row, data, unpacked)
+        else:
+            table = read_table(name, data, settings)
+            _keep(session, row, table, pack_table(table))
+    except FileRefused as refused:
+        _refuse(session, row, str(refused))
+        session.commit()
+        raise ApiError(422, "file_refused", str(refused)) from None
+    session.commit()
+    return import_detail(session, row)
+
+
+def _read_later(session: Session, row: SearchImport, data: bytes, unpacked: int) -> None:
+    """A large workbook is kept as it is, for the worker to read."""
+    row.status = "reading"
+    row.staged_file = data
+    row.expires_at = now() + timedelta(hours=get_search_settings().import_staged_hours)
     session.add(row)
     session.flush()
-    audit(
-        session,
-        access,
-        "import.staged",
-        project_id=project.id,
-        target_type="search_import",
-        target_id=row.id,
-        detail={"fileName": name, "bytes": len(data), "rows": len(table.rows), "format": table.file_format},
+    session.add(
+        SearchRun(
+            organization_id=row.organization_id,
+            project_id=row.project_id,
+            import_id=row.id,
+            kind="import_read",
+            status="queued",
+            params={"unpackedBytes": unpacked},
+            requested_by=row.uploaded_by,
+        )
     )
-    session.commit()
-    return out_import(row) | {
-        "sample": row.sample,
-        "warnings": table.warnings,
-        "sameFile": _same_file(session, row),
-    }
+    ring(session, "search")
 
 
 def get_import(session: Session, project: SearchProject, import_id: uuid.UUID) -> SearchImport:
@@ -300,33 +342,33 @@ def get_import(session: Session, project: SearchProject, import_id: uuid.UUID) -
     return row
 
 
-def import_detail(session: Session, project: SearchProject, row: SearchImport) -> dict:
+def _out_job(session: Session, run: SearchRun) -> dict:
+    """A worker's job for a file: how far it is, and what a waiting one waits for."""
+    return {
+        "id": str(run.id),
+        "status": run.status,
+        "attempts": run.attempts,
+        "queuedAt": iso(run.created_at),
+        "startedAt": iso(run.started_at),
+        "note": run.error,
+    } | waits(session, run)
+
+
+def import_detail(session: Session, row: SearchImport) -> dict:
     detail = out_import(row) | {
         "sample": row.sample,
         "warnings": (row.result or {}).get("warnings", []),
         "invalidRows": row.invalid_rows,
         "sameFile": _same_file(session, row),
     }
-    if row.status == "importing":
-        # A project has at most one import waiting for the worker or running (a unique index).
+    if row.status in ("reading", "importing"):
+        # A file has at most one job waiting for the worker or running (a unique index).
         run = session.scalar(
             select(SearchRun).where(
-                SearchRun.project_id == project.id,
-                SearchRun.kind == "import",
-                SearchRun.status.in_(("queued", "running")),
+                SearchRun.import_id == row.id, SearchRun.status.in_(("queued", "running"))
             )
         )
-        detail["run"] = (
-            {
-                "status": run.status,
-                "attempts": run.attempts,
-                "queuedAt": iso(run.created_at),
-                "startedAt": iso(run.started_at),
-                "note": run.error,
-            }
-            if run is not None
-            else None
-        )
+        detail["run"] = _out_job(session, run) if run is not None else None
     return detail
 
 
@@ -343,10 +385,12 @@ def list_imports(session: Session, project: SearchProject) -> list[dict]:
 
 
 def cancel(session: Session, access: OrgAccess, project: SearchProject, row: SearchImport) -> dict:
+    session.refresh(row, with_for_update=KEY_SHARE)
     if row.status == "importing":
-        raise ApiError(409, "importing", "The file is being imported; it can no longer be cancelled.")
-    if row.status != "staged":
+        raise ApiError(409, "importing", "The file is being imported. Stop the import first.")
+    if row.status not in ("reading", "staged"):
         raise ApiError(409, "not_staged", "Only a file waiting to be imported can be cancelled.")
+    _end_helpers(session, [row.id])
     row.status = "cancelled"
     row.staged_file = None
     audit(
@@ -567,7 +611,10 @@ def check_mapping(header: list[str], body: ImportCommit) -> None:
         )
 
 
-def check_rows(project: SearchProject, table: Table, body: ImportCommit) -> Checked:
+def check_rows(
+    project: SearchProject, table: Table, body: ImportCommit, check: Callable[[], None] | None = None
+) -> Checked:
+    """Checks every row. check is called now and then, and may raise to end it."""
     settings = get_search_settings()
     check_mapping(table.header, body)
     mapping = body.column_mapping
@@ -582,6 +629,8 @@ def check_rows(project: SearchProject, table: Table, body: ImportCommit) -> Chec
             checked.invalid.append({"row": number, "field": field_name, "reason": reason})
 
     for number, cells in zip(table.row_numbers, table.rows, strict=True):
+        if check is not None and number % 1000 == 0:
+            check()
 
         def cell(name: str, row: list = cells):
             return row[mapping[name]] if name in mapping else None
@@ -708,6 +757,8 @@ def check_rows(project: SearchProject, table: Table, body: ImportCommit) -> Chec
 def _waiting(row: SearchImport) -> None:
     """Refuses a file that is not waiting to be imported. (A waiting file always has its table: the
     database checks it.)"""
+    if row.status == "reading":
+        raise ApiError(409, "reading", "This file is still being read. Try again when that is done.")
     if row.status == "importing":
         raise ApiError(409, "importing", "This file is already being imported.")
     if row.status != "staged":
@@ -743,24 +794,100 @@ def _keys(checked: Checked) -> list[tuple[str, str, str]]:
     return list({(v["prepared"].normalized, v["country"], v["language"]) for v in checked.valid})
 
 
-def validate(session: Session, project: SearchProject, row: SearchImport, body: ImportCommit) -> dict:
-    _waiting(row)
-    checked = check_rows(project, _table(row), body)
+def _is_large(row: SearchImport) -> bool:
+    """Whether the file's rows are the worker's work: the console's server waits at most 30 s."""
+    return (row.row_count or 0) > get_search_settings().import_inline_max_rows
+
+
+def _check(
+    session: Session,
+    project: SearchProject,
+    row: SearchImport,
+    body: ImportCommit,
+    check: Callable[[], None] | None = None,
+) -> dict:
+    checked = check_rows(project, _table(row), body, check)
     keys = _keys(checked)
     existing = len(kw.find_keys(session, project.id, keys))
     return _summary(checked, existing, len(keys)) | {"invalid": checked.invalid[:200]}
 
 
+def validate(
+    session: Session, access: OrgAccess, project: SearchProject, row: SearchImport, body: ImportCommit
+) -> dict:
+    _waiting(row)
+    if not _is_large(row):
+        return _check(session, project, row, body)
+    check_mapping(row.header or [], body)
+    return _check_in_worker(session, access, project, row, body)
+
+
+def _keywords_as_of(session: Session, project_id: uuid.UUID) -> list:
+    """Differs once keywords were added to the project or removed from it."""
+    count, latest = session.execute(
+        select(func.count(), func.max(SearchKeyword.created_at)).where(SearchKeyword.project_id == project_id)
+    ).one()
+    return [count, iso(latest)]
+
+
+def _check_in_worker(
+    session: Session, access: OrgAccess, project: SearchProject, row: SearchImport, body: ImportCommit
+) -> dict:
+    """Asks the worker to check a large file, or gives its answer to the same request. One check is kept
+    for a file, the latest asked for; it is made again once the project's keywords have changed."""
+    choices = body.model_dump(mode="json", by_alias=True)
+    session.refresh(row, with_for_update=KEY_SHARE)  # two requests at once make one check
+    _waiting(row)
+    run = session.scalar(
+        select(SearchRun)
+        .where(SearchRun.import_id == row.id, SearchRun.kind == "import_check")
+        .with_for_update(**KEY_SHARE)
+    )
+    if run is None:
+        run = SearchRun(
+            organization_id=project.organization_id,
+            project_id=project.id,
+            import_id=row.id,
+            kind="import_check",
+        )
+        session.add(run)
+    elif run.params.get("commit") == choices:
+        if run.status in ("queued", "running"):
+            session.commit()
+            return {"checking": True, "run": _out_job(session, run)}
+        if run.status == "failed":
+            session.delete(run)
+            session.commit()
+            raise ApiError(
+                503, "check_failed", "The file could not be checked. Try again; the worker log has details."
+            )
+        if run.summary.get("keywordsAsOf") == _keywords_as_of(session, project.id):
+            result = run.summary["result"]
+            session.commit()
+            return result
+    # A new check, or the file's check with other choices: a worker still at the old one loses it.
+    run.status = "queued"
+    run.params = {"commit": choices}
+    run.requested_by = access.principal.user.id
+    run.summary = {}
+    run.error = run.started_at = run.finished_at = run.lease_owner = None
+    run.lease_expires_at = now()  # waits from now
+    run.attempts = 0
+    ring(session, "search")
+    session.commit()
+    return {"checking": True, "run": _out_job(session, run)}
+
+
 def commit(
     session: Session, access: OrgAccess, project: SearchProject, row: SearchImport, body: ImportCommit
 ) -> dict:
-    """Imports a waiting file in the request, or queues it for the worker when it has more than
-    import_inline_max_rows rows: the console's server waits at most 30 s for an answer."""
-    session.refresh(row, with_for_update=True)  # one commit at a time for a file
+    """Imports a waiting file in the request, or queues it for the worker when it is large."""
+    session.refresh(row, with_for_update=KEY_SHARE)  # one commit at a time for a file
     _waiting(row)
     check_mapping(row.header or [], body)
     keyword_list = kw.get_list(session, project, body.list_id) if body.list_id else None
-    if (row.row_count or 0) > get_search_settings().import_inline_max_rows:
+    _end_helpers(session, [row.id])
+    if _is_large(row):
         return _queue(session, access, project, row, body)
     return _apply(session, project, row, body, keyword_list, access.principal.user.id)
 
@@ -778,6 +905,7 @@ def _queue(
     run = SearchRun(
         organization_id=project.organization_id,
         project_id=project.id,
+        import_id=row.id,
         kind="import",
         status="queued",
         params={"importId": str(row.id), "commit": body.model_dump(mode="json", by_alias=True)},
@@ -802,9 +930,12 @@ def _queue(
         target_id=row.id,
         detail={"fileName": row.file_name, "rows": row.row_count, "runId": str(run.id)},
     )
+    ring(session, "search")
     session.commit()
-    return import_detail(session, project, row)
+    return import_detail(session, row)
 
+
+COPY_ROWS = 20_000  # written at a time
 
 # Each value is its own row: the column order of the COPY below.
 OBSERVATION_COLUMNS = (
@@ -849,11 +980,13 @@ def _apply(
     keyword_list: SearchKeywordList | None,
     user_id: uuid.UUID | None,
     run: SearchRun | None = None,
+    hold: Hold | None = None,
 ) -> dict:
     """Imports a waiting file: its keywords, then every metric value and performance figure with its
     row and stated source. One transaction, which also completes the worker's run when there is one."""
     started = time.perf_counter()
-    checked = check_rows(project, _table(row), body)
+    look = hold.check if hold is not None else lambda: None
+    checked = check_rows(project, _table(row), body, look)
     if not checked.valid:
         raise ApiError(422, "nothing_valid", "No row of the file is valid with this column mapping.")
     items = [
@@ -866,7 +999,9 @@ def _apply(
         )
         for v in checked.valid
     ]
+    look()
     inserted = kw.insert_keywords(session, project, items, user_id)
+    look()
     collected = now()
     observations: list[tuple] = []
     performance: list[tuple] = []
@@ -911,11 +1046,15 @@ def _apply(
                     figures.get("ctr_reported"),
                 )
             )
-    # COPY: 15,000 metric values took 4.3 s as INSERT statements and 1.4 s this way (measured).
-    if observations:
-        copy_rows(session, SearchMetricObservation.__tablename__, OBSERVATION_COLUMNS, observations)
-    if performance:
-        copy_rows(session, SearchPerformanceRow.__tablename__, PERFORMANCE_COLUMNS, performance)
+    # COPY: 15,000 metric values took 4.3 s as INSERT statements and 1.4 s this way (measured). In pieces,
+    # because 150,000 take 5 s, too long without a look at whether the job was stopped.
+    for table, columns, rows in (
+        (SearchMetricObservation.__tablename__, OBSERVATION_COLUMNS, observations),
+        (SearchPerformanceRow.__tablename__, PERFORMANCE_COLUMNS, performance),
+    ):
+        for start in range(0, len(rows), COPY_ROWS):
+            copy_rows(session, table, columns, rows[start : start + COPY_ROWS])
+            look()
     listed = 0
     if keyword_list is not None:
         listed = kw.add_to_list(session, keyword_list, list(set(inserted.ids.values())), user_id)
@@ -924,6 +1063,8 @@ def _apply(
         "addedToList": listed,
         "listId": str(keyword_list.id) if keyword_list else None,
     }
+    if hold is not None:
+        hold.confirm(session)
     row.status = "committed"
     row.staged_file = None
     row.error = None
@@ -965,38 +1106,88 @@ def _apply(
         },
     )
     session.commit()
-    return import_detail(session, project, row)
+    return import_detail(session, row)
 
 
 # The worker's part -------------------------------------------------------------------------------
 
 
-def _run_import_id(run: SearchRun) -> uuid.UUID | None:
-    try:
-        return uuid.UUID(str((run.params or {}).get("importId")))
-    except ValueError:
-        return None
+def _file(session: Session, run: SearchRun, status: str) -> SearchImport | None:
+    """The file a job is about, if it still is in that state. Not locked: only the job's own end, or a
+    user who ends the job first, changes it meanwhile (app.search.lease)."""
+    return session.scalar(
+        select(SearchImport)
+        .where(
+            SearchImport.id == run.import_id,
+            SearchImport.organization_id == run.organization_id,
+            SearchImport.project_id == run.project_id,
+            SearchImport.status == status,
+        )
+        .execution_options(populate_existing=True)
+    )
 
 
-def execute(session: Session, run: SearchRun) -> None:
+def _done(session: Session, run: SearchRun) -> None:
+    session.execute(delete(SearchRun).where(SearchRun.id == run.id))
+
+
+def read(session: Session, run: SearchRun, hold: Hold) -> None:
+    """Reads a workbook that was too large for its upload request. Commits. The file then waits to be
+    imported, or failed with the reason, as after a request that reads it. The job is not kept."""
+    row = _file(session, run, "reading")
+    if row is not None:
+        data = bytes(row.staged_file)
+        session.commit()  # no database connection is held while the workbook is read
+        try:
+            table = read_table(row.file_name, data, get_search_settings(), hold.check)
+        except FileRefused as refused:
+            hold.confirm(session)
+            _refuse(session, row, str(refused))
+        else:
+            packed = pack_table(table)
+            hold.confirm(session)
+            _keep(session, row, table, packed)
+    _done(session, run)
+    session.commit()
+
+
+def unreadable(session: Session, run: SearchRun) -> None:
+    """Ends the reading of a workbook that failed again and again. Commits."""
+    session.execute(
+        select(SearchImport.id).where(SearchImport.id == run.import_id).with_for_update(**KEY_SHARE)
+    )
+    row = _file(session, run, "reading")
+    if row is not None:
+        _refuse(session, row, "The workbook could not be read. Save it again as .xlsx or CSV.")
+    _done(session, run)
+    session.commit()
+
+
+def check(session: Session, run: SearchRun, hold: Hold) -> None:
+    """Checks the rows of a large file. Commits. The answer stays with the job until it is asked for."""
+    row = _file(session, run, "staged")
+    project = session.get(SearchProject, run.project_id)
+    if row is None or project is None:
+        _done(session, run)
+        session.commit()
+        return
+    as_of = _keywords_as_of(session, project.id)  # first: one added meanwhile makes the answer old
+    result = _check(session, project, row, ImportCommit.model_validate(run.params["commit"]), hold.check)
+    hold.confirm(session)
+    run.status = "completed"
+    run.summary = {"keywordsAsOf": as_of, "result": result}
+    run.finished_at = now()
+    run.error = run.lease_owner = run.lease_expires_at = None
+    session.commit()
+
+
+def execute(session: Session, run: SearchRun, hold: Hold) -> None:
     """Imports a queued file (app.search.jobs). Commits. A file that cannot be imported (no valid row,
     the project's keyword limit, a deleted list) goes back to waiting with the reason, and can be
     imported again without uploading it again."""
-    import_id = _run_import_id(run)
-    row = None
-    if import_id is not None:
-        row = session.scalar(
-            select(SearchImport)
-            .where(
-                SearchImport.id == import_id,
-                SearchImport.organization_id == run.organization_id,
-                SearchImport.project_id == run.project_id,
-            )
-            .with_for_update()
-            .execution_options(populate_existing=True)
-        )
-    project = session.get(SearchProject, run.project_id) if run.project_id else None
-    if row is None or project is None or row.status != "importing":
+    row = _file(session, run, "importing")
+    project = session.get(SearchProject, run.project_id)
+    if row is None or project is None:
         release(session, run, "The file is no longer waiting to be imported.")
         return
     try:
@@ -1009,7 +1200,7 @@ def execute(session: Session, run: SearchRun) -> None:
                 raise ApiError(
                     409, "list_deleted", "The keyword list chosen for the import was deleted."
                 ) from None
-        _apply(session, project, row, body, keyword_list, run.requested_by, run)
+        _apply(session, project, row, body, keyword_list, run.requested_by, run, hold)
     except ApiError as refused:
         session.rollback()
         release(session, run, refused.message)
@@ -1018,17 +1209,15 @@ def execute(session: Session, run: SearchRun) -> None:
 def release(session: Session, run: SearchRun, message: str) -> None:
     """Ends a queued import that could not be completed: the run fails and the file goes back to
     waiting, with the reason. Commits."""
-    import_id = _run_import_id(run)
-    if import_id is not None:
-        session.execute(
-            update(SearchImport)
-            .where(
-                SearchImport.id == import_id,
-                SearchImport.organization_id == run.organization_id,
-                SearchImport.status == "importing",
-            )
-            .values(status="staged", error=message[:500])
+    session.execute(
+        update(SearchImport)
+        .where(
+            SearchImport.id == run.import_id,
+            SearchImport.organization_id == run.organization_id,
+            SearchImport.status == "importing",
         )
+        .values(status="staged", error=message[:500])
+    )
     session.execute(
         update(SearchRun)
         .where(SearchRun.id == run.id, SearchRun.status.in_(("queued", "running")))
@@ -1044,7 +1233,7 @@ def release(session: Session, run: SearchRun, message: str) -> None:
         actor_user_id=run.requested_by,
         project_id=run.project_id,
         target_type="search_import",
-        target_id=import_id,
+        target_id=run.import_id,
         detail={"runId": str(run.id), "error": message[:200]},
         outcome="failed",
     )

@@ -14,7 +14,12 @@ from sqlalchemy.orm import Session
 from app.audit import record
 from app.auth.identity import OrgAccess, require_admin
 from app.core.errors import ApiError
+from app.core.turns import waits_for
 from app.models import SearchProject, SearchRun
+
+# with_for_update(**KEY_SHARE), FOR NO KEY UPDATE: a row's lock that others changing it wait for, while
+# rows that refer to it can be written. A plain lock would wait until a running import ends, and block it.
+KEY_SHARE = {"key_share": True}
 
 
 def now() -> datetime:
@@ -42,6 +47,13 @@ def get_project(session: Session, access: OrgAccess, project_id: uuid.UUID) -> S
     if project is None:
         raise not_found()
     return project
+
+
+def waits(session: Session, run: SearchRun) -> dict:
+    """What a job that could start now waits for (app.core.turns.waits_for). Nothing for any other: one
+    that has started or ended, or a sync postponed to a later time (its lease time is "not before")."""
+    postponed = run.lease_expires_at is not None and run.lease_expires_at > now()
+    return waits_for(session, "search") if run.status == "queued" and not postponed else {}
 
 
 def admin_only(access: OrgAccess) -> None:

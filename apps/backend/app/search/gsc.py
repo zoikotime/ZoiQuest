@@ -12,16 +12,15 @@ Connection
 
 Sync
 - The worker reads one day at a time for each grouping (totals, queries, pages, countries, devices,
-  and query with page), up to gsc_rows_per_day rows each, a few days per slice so crawls keep their
+  and query with page), up to gsc_rows_per_day rows each, a few days per slice so other jobs keep their
   turn. The most recent days are read again on every sync, because Google keeps adding late data.
   A sync also reads the days missed since the last one, so the synced days have no gap.
 - Every selected property is synced automatically once a day (schedule_daily), once the day is over
   in California, unless an admin turned that off for it. One sync of a property waits or runs at a
   time (a unique index), and each Search Console day is queued at most once (auto_sync_day, checked
   and set while the property's row is locked).
-- Crawls go first: the worker does Search work when no crawl or check is waiting. A sync that has
-  waited gsc_max_wait_minutes gets one slice before the next crawl all the same (app.search.jobs), so
-  it is never put off for longer than that wait plus one crawl already running.
+- The Search worker does the job that has waited longest, and a sync waits again after each slice. One
+  that has waited gsc_max_wait_minutes gets its slice before the others (app.search.jobs).
 - A day is replaced in one transaction, after checking that the worker still holds the run: a retry
   or a second worker never stores a day twice.
 - Usage limits and server errors postpone the slice, and an access token that ran out is renewed; a
@@ -50,7 +49,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth.identity import OrgAccess, Principal, org_access, require_admin
+from app.core.bell import ring
 from app.core.errors import ApiError
+from app.core.turns import waits_for
 from app.models import (
     SearchGscConnection,
     SearchGscProperty,
@@ -60,7 +61,7 @@ from app.models import (
     SearchRun,
     SourceGrant,
 )
-from app.search.common import audit, iso, now
+from app.search.common import audit, iso, now, waits
 from app.search.settings import GSC_SCOPE, SearchSettings, get_search_settings
 from app.search.text import normalize, url_hash
 
@@ -792,6 +793,7 @@ def request_sync(session: Session, access: OrgAccess, property_id: uuid.UUID, da
         target_id=run.id,
         detail={"propertyId": str(prop.id), "start": start.isoformat(), "end": end.isoformat()},
     )
+    ring(session, "search")
     session.commit()
     return out_sync(run)
 
@@ -1127,6 +1129,9 @@ def sync_slice(session: Session, run: SearchRun) -> str:
         if run is None:
             return "lost"
         return _postpone(session, run, 120, "Google could not be reached; the sync continues later.")
+    run = _still_held(session, run_id, holder)  # not when the sync was stopped after its last day
+    if run is None:
+        return "lost"
     if day > end:
         # The same clock as request_sync: the oldest day kept is the oldest a sync may read.
         cutoff = last_complete_day(now()) - timedelta(days=settings.gsc_retention_days - 1)
@@ -1214,6 +1219,21 @@ def out_sync(run: SearchRun) -> dict:
         if run.status == "queued" and run.lease_expires_at is not None and run.lease_expires_at > now()
         else None,
     }
+
+
+def waiting_message(session: Session) -> str:
+    """Why a sync that is due has not started."""
+    wait = waits_for(session, "search")
+    if wait["waitingFor"] == "worker":
+        return "The Search worker is not running at the moment. The sync starts by itself once it is."
+    if wait["waitingFor"] == "memory":
+        if "website" in wait["busyModules"]:
+            return "Waiting for memory: a website analysis is running. The sync starts by itself."
+        return "Waiting for free memory. The sync starts by itself."
+    return (
+        "Waiting for its turn. Other Search jobs may go first, for at most "
+        f"{get_search_settings().gsc_max_wait_minutes} minutes plus the job already running."
+    )
 
 
 def status_summary(session: Session, organization_id: uuid.UUID) -> dict:
@@ -1304,7 +1324,7 @@ def overview(session: Session, access: OrgAccess) -> dict:
             }
             for p in props
         ],
-        "syncs": [out_sync(r) for r in syncs],
+        "syncs": [out_sync(r) | waits(session, r) for r in syncs],
         "limits": {
             "initialDays": settings.gsc_initial_days,
             "resyncDays": settings.gsc_resync_days,
@@ -1471,10 +1491,7 @@ def health(session: Session, organization_id: uuid.UUID, project: SearchProject)
             reason = active.error or "the sync was postponed."
             message = f"Waiting: {reason} Next attempt at {iso(active.lease_expires_at)}."
         else:
-            message = (
-                "Waiting for the worker. Crawls go first, for at most "
-                f"{settings.gsc_max_wait_minutes} minutes plus a crawl already running."
-            )
+            message = waiting_message(session)
         state = "waiting"
     elif last_failed is not None:
         state, message = (

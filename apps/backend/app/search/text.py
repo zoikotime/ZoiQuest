@@ -1,8 +1,11 @@
 """Keyword text: normalization, tokens, variant keys, and TF-IDF vectors with cosine similarity.
 
-Everything here is deterministic and runs locally (numpy and scipy). Normalization keeps accents and
+Everything here is deterministic and runs locally (numpy and scipy, imported where they are used: they
+take 40 MB, and most processes never compare keywords). Normalization keeps accents and
 inner punctuation ("c++", "node.js", "covid-19") because they change what is searched for.
 """
+
+from __future__ import annotations
 
 import hashlib
 import math
@@ -10,9 +13,10 @@ import re
 import unicodedata
 from collections import Counter
 from collections.abc import Iterable, Sequence
+from typing import TYPE_CHECKING
 
-import numpy as np
-from scipy import sparse
+if TYPE_CHECKING:
+    from scipy import sparse
 
 MAX_KEYWORD_CHARS = 300
 
@@ -146,6 +150,9 @@ class Vectors:
     (1 - CHAR_SHARE) x word cosine + CHAR_SHARE x character cosine."""
 
     def __init__(self, texts: Sequence[str], language: str) -> None:
+        import numpy as np
+        from scipy import sparse
+
         counted = [features(t, language) for t in texts]
         vocabulary: dict[str, int] = {}
         df: Counter = Counter()
@@ -182,6 +189,8 @@ class Vectors:
     def shared_matrix(self) -> sparse.csr_matrix:
         """The same vectors without features only one keyword has: they cannot add to any similarity
         between two keywords, so dropping them leaves every cosine unchanged and the products smaller."""
+        import numpy as np
+
         keep = np.array([self.df[name] > 1 for name in self.vocabulary], dtype=bool)
         return self.matrix[:, np.flatnonzero(keep)].tocsr()
 
@@ -198,6 +207,8 @@ def matrix_neighbours(
     matrix: sparse.csr_matrix, threshold: float, limit: int = 50, block: int = 512
 ) -> list[list[tuple[int, float]]]:
     """The same search on any matrix of unit-length rows (keywords, or cluster centroids)."""
+    import numpy as np
+
     transposed = matrix.T.tocsc()
     n = matrix.shape[0]
     found: list[list[tuple[int, float]]] = [[] for _ in range(n)]

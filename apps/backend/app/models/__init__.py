@@ -40,6 +40,7 @@ from app.models.search import (
 )
 from app.models.site import OwnershipChallenge, Site
 from app.models.source_grant import SourceGrant
+from app.models.worker import WorkerTurn
 
 __all__ = [
     "AuditEvent",
@@ -83,4 +84,5 @@ __all__ = [
     "TechnicalFindingResolution",
     "TechnicalRuleResult",
     "User",
+    "WorkerTurn",
 ]

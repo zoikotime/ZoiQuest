@@ -25,14 +25,14 @@ import math
 import re
 import zipfile
 import zlib
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
-from openpyxl import load_workbook
-from openpyxl.utils import get_column_letter
-
 from app.search.settings import SearchSettings
+
+# openpyxl is imported where it is used: it takes 10 MB, and most processes never open a workbook.
 
 
 class FileRefused(Exception):
@@ -82,13 +82,24 @@ def detect_format(file_name: str, data: bytes) -> str:
     return "csv"
 
 
-def read_table(file_name: str, data: bytes, settings: SearchSettings) -> Table:
+def check_file(file_name: str, data: bytes, settings: SearchSettings) -> tuple[str, int]:
+    """The checks that need none of the file's cells. Returns its format and its size once unpacked."""
     if not data:
         raise FileRefused("The file is empty.")
     if len(data) > settings.upload_max_bytes:
         raise FileRefused(f"The file is larger than {settings.upload_max_bytes // (1024 * 1024)} MB.")
     if detect_format(file_name, data) == "xlsx":
-        return _read_xlsx(data, settings)
+        return "xlsx", check_zip(data, settings)
+    return "csv", len(data)
+
+
+def read_table(
+    file_name: str, data: bytes, settings: SearchSettings, check: Callable[[], None] | None = None
+) -> Table:
+    """Reads a file into a table. A workbook takes long: check is called now and then, and may raise."""
+    file_format, _ = check_file(file_name, data, settings)
+    if file_format == "xlsx":
+        return _read_xlsx(data, settings, check)
     return _read_csv(data, settings)
 
 
@@ -175,7 +186,8 @@ def _read_csv(data: bytes, settings: SearchSettings) -> Table:
     return _finish("csv", rows, settings, encoding=encoding, delimiter=delimiter, warnings=warnings)
 
 
-def check_zip(data: bytes, settings: SearchSettings) -> None:
+def check_zip(data: bytes, settings: SearchSettings) -> int:
+    """Refuses a workbook that is not safe to open. Returns how large it is unpacked."""
     try:
         archive = zipfile.ZipFile(io.BytesIO(data))
         infos = archive.infolist()
@@ -195,10 +207,12 @@ def check_zip(data: bytes, settings: SearchSettings) -> None:
         raise FileRefused("This file is not a valid XLSX workbook.")
     if any(i.flag_bits & 0x1 for i in infos):
         raise FileRefused("Encrypted workbooks are not accepted. Remove the password and try again.")
+    return unpacked
 
 
-def _read_xlsx(data: bytes, settings: SearchSettings) -> Table:
-    check_zip(data, settings)
+def _read_xlsx(data: bytes, settings: SearchSettings, check: Callable[[], None] | None) -> Table:
+    from openpyxl import load_workbook
+
     try:
         workbook = load_workbook(
             io.BytesIO(data), read_only=True, data_only=False, keep_links=False, keep_vba=False
@@ -218,6 +232,8 @@ def _read_xlsx(data: bytes, settings: SearchSettings) -> Table:
         rows: list[tuple[int, list]] = []
         filled = 0
         for number, row in enumerate(sheet.iter_rows(), start=1):
+            if check is not None and number % 1000 == 0:
+                check()
             cells = []
             for cell in row:
                 kind = getattr(cell, "data_type", None)
@@ -408,6 +424,8 @@ def _cell_text(value) -> str:
 
 
 def write_xlsx(sheets: list[tuple[str, list[str], list[list]]]) -> bytes:
+    from openpyxl.utils import get_column_letter
+
     names = _sheet_names([title for title, _, _ in sheets])
     strings: dict[str, int] = {}
     references = 0

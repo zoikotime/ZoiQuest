@@ -172,6 +172,7 @@ ROUTES: list[tuple[str, str, object, str]] = [
     ("GET", "/projects/{project_id}/history", None, ""),
     ("GET", "/projects/{project_id}/history/overview", None, ""),
     ("GET", "/projects/{project_id}/runs", None, ""),
+    ("POST", "/runs/{run_id}/cancel", None, ""),
     *[
         ("GET", f"/projects/{{project_id}}/exports/{kind}", None, query)
         for kind, query in (
@@ -460,7 +461,7 @@ def test_the_sweep_covers_every_search_route():
     # A file still staged is named {staged_id} here, so the routes can name the committed one too.
     swept = {(m, p.replace("{staged_id}", "{import_id}")) for m, p, _, _ in ROUTES if "/exports/" not in p}
     assert swept | exports == registered
-    assert len(registered) == 80
+    assert len(registered) == 81
     assert {p.rsplit("/", 1)[1] for m, p, _, _ in ROUTES if "/exports/" in p} == set(EXPORT_KINDS)
 
 

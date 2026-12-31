@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { CircleCheck, Download, FileUp } from "lucide-react";
+import { CircleCheck, Download, FileUp, Square } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -16,8 +16,11 @@ import {
   METRIC_LABEL,
   download,
   importKind,
+  inBackground,
+  isChecking,
   uploadImport,
   type Cell,
+  type CheckUnderWay,
   type ImportCheck,
   type ImportKind,
   type ImportRun,
@@ -25,6 +28,7 @@ import {
   type SearchSettings,
 } from "@/lib/search";
 import { cn } from "@/lib/utils";
+import { waitingText } from "@/lib/waiting";
 import { api } from "@/lib/website";
 import { SearchFrame } from "./frame";
 import { useAddress, useProject, useProjectPath, useProjectQuery, useSearchAction, useSearchQuery } from "./hooks";
@@ -58,7 +62,7 @@ export function ImportView() {
   const address = useAddress();
   const importId = address.get("import") || null;
   const kind: ImportKind = address.get("kind") === "performance" ? "performance" : "keywords";
-  const imports = useProjectQuery<{ items: ImportRun[] }>("/imports", (data) => data.items.some((item) => item.status === "importing"));
+  const imports = useProjectQuery<{ items: ImportRun[] }>("/imports", (data) => data.items.some(inBackground));
   const [discarded, setDiscarded] = useState<string | null>(null);
   const open = (id: string | null) => {
     address.set({ import: id });
@@ -259,7 +263,7 @@ function ChooseFile({
                 <li>At most {formatNumber(limits.maxColumns)} columns. An Excel file may have {formatNumber(limits.xlsxMaxCells)} filled cells; for more, save it as CSV.</li>
                 <li>Formulas are never calculated: save their results as values first. Files with macros or a password are refused.</li>
                 <li>An uploaded file waits {formatNumber(limits.stagedHours)} hours for you to import it, then it is removed.</li>
-                <li>Files of more than {formatNumber(limits.inlineMaxRows)} rows are imported in the background, so you can go on working.</li>
+                <li>Large Excel files, and files of more than {formatNumber(limits.inlineMaxRows)} rows, are read, checked and imported in the background, so you can go on working.</li>
               </ul>
             </Details>
           )}
@@ -272,8 +276,8 @@ function ChooseFile({
 // Step 2 -------------------------------------------------------------------------------------------
 
 function OpenImport({ importId, chosen, onClose, onDiscarded }: { importId: string; chosen: ImportKind; onClose: () => void; onDiscarded: (fileName: string) => void }) {
-  // While the worker imports the file, the page asks for its state every few seconds.
-  const run = useProjectQuery<ImportRun>(`/imports/${importId}`, (data) => data.status === "importing");
+  // While the worker reads or imports the file, the page asks for its state every few seconds.
+  const run = useProjectQuery<ImportRun>(`/imports/${importId}`, inBackground);
   return (
     <SearchView
       query={run}
@@ -283,8 +287,8 @@ function OpenImport({ importId, chosen, onClose, onDiscarded }: { importId: stri
       {(data) =>
         data.status === "staged" ? (
           <CheckFile data={data} chosen={chosen} onDiscarded={() => onDiscarded(data.fileName)} />
-        ) : data.status === "importing" ? (
-          <Importing data={data} onClose={onClose} />
+        ) : inBackground(data) ? (
+          <Underway data={data} onClose={onClose} onDiscarded={() => onDiscarded(data.fileName)} />
         ) : (
           <Finished data={data} onClose={onClose} />
         )
@@ -325,16 +329,19 @@ function CheckFile({ data, chosen, onDiscarded }: { data: ImportRun; chosen: Imp
   // The check writes nothing. The first one runs by itself; after a change, only when asked for, and a
   // file can be imported only with the choices that were checked.
   const [asked, setAsked] = useState(complete ? choices : null);
-  const check = useQuery<ImportCheck, Error>({
+  const check = useQuery<ImportCheck | CheckUnderWay, Error>({
     queryKey: ["search-import-check", organization?.id, project?.id, data.id, asked],
-    queryFn: () => api.post<ImportCheck>(`/orgs/${organization!.id}/search/projects/${project!.id}/imports/${data.id}/validate`, asked),
+    queryFn: () => api.post<ImportCheck | CheckUnderWay>(`/orgs/${organization!.id}/search/projects/${project!.id}/imports/${data.id}/validate`, asked),
     enabled: asked !== null && Boolean(organization && project),
     retry: false,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
+    // The worker checks a large file: the same request asked again gives its result.
+    refetchInterval: (query) => (isChecking(query.state.data) && !query.state.error ? 2000 : false),
   });
   const fresh = asked !== null && JSON.stringify(asked) === JSON.stringify(choices);
-  const checked = fresh ? check.data : undefined;
+  const checked = fresh && check.data && !isChecking(check.data) ? check.data : undefined;
+  const checking = check.isFetching || (fresh && !check.error && isChecking(check.data));
   const same = data.sameFile?.[0];
   const left = data.header.map((name, i) => ({ name: columnName(name, i), i })).filter(({ i }) => !Object.values(mapping).includes(i));
 
@@ -475,8 +482,10 @@ function CheckFile({ data, chosen, onDiscarded }: { data: ImportRun; chosen: Imp
 
         <section aria-labelledby="check-heading" aria-live="polite" className="space-y-3">
           <h3 id="check-heading" className="text-sm font-medium text-ink">What will be imported</h3>
-          {check.isFetching ? (
-            <p role="status" className="text-ink-soft">Checking {formatCount(data.rowCount ?? 0, "rows")}…</p>
+          {checking ? (
+            <p role="status" className="text-ink-soft">
+              Checking {formatCount(data.rowCount ?? 0, "rows")}… {isChecking(check.data) && waitingText("search", check.data.run)}
+            </p>
           ) : checked ? (
             <CheckResult check={checked} />
           ) : fresh && check.error ? null : (
@@ -493,8 +502,8 @@ function CheckFile({ data, chosen, onDiscarded }: { data: ImportRun; chosen: Imp
           <ActionResult error={(fresh ? check.error : null) ?? list.error ?? commit.error ?? cancel.error} />
           <div className="flex flex-wrap items-center gap-2">
             {!checked && (
-              <Button variant="primary" disabled={!complete || check.isFetching} onClick={() => (fresh ? void check.refetch() : setAsked(choices))}>
-                {check.isFetching ? "Checking…" : asked ? "Check again" : "Check the file"}
+              <Button variant="primary" disabled={!complete || checking} onClick={() => (fresh ? void check.refetch() : setAsked(choices))}>
+                {checking ? "Checking…" : asked ? "Check again" : "Check the file"}
               </Button>
             )}
             {checked && (
@@ -599,21 +608,46 @@ function LeftOut({ rows, total }: { rows: InvalidRow[]; total: number }) {
 
 // Step 3 -------------------------------------------------------------------------------------------
 
-function Importing({ data, onClose }: { data: ImportRun; onClose: () => void }) {
+/** A large file while the worker reads or imports it. */
+function Underway({ data, onClose, onDiscarded }: { data: ImportRun; onClose: () => void; onDiscarded: () => void }) {
+  const path = useProjectPath();
+  const end = useSearchAction();
   const run = data.run;
+  const reading = data.status === "reading";
+  const since = run?.status === "running" && run.startedAt ? formatDateTime(run.startedAt) : null;
+  const what = reading ? "The file" : formatCount(data.rowCount ?? 0, "rows");
+  const verb = reading ? "is" : "are";
   return (
     <Card>
       <div className="px-5 pt-4"><Steps current={1} /></div>
       <div className="space-y-3 px-5 py-5 text-[0.8125rem]">
-        <h2 className="text-lg font-semibold wrap-anywhere text-ink">Importing {data.fileName}</h2>
+        <h2 className="text-lg font-semibold wrap-anywhere text-ink">
+          {reading ? "Reading" : "Importing"} {data.fileName}
+        </h2>
         <p role="status">
-          {run?.status === "running" && run.startedAt
-            ? `${formatCount(data.rowCount ?? 0, "rows")} are being imported since ${formatDateTime(run.startedAt)}.`
-            : `${formatCount(data.rowCount ?? 0, "rows")} are waiting for their turn in the background.`}
+          {since ? `${what} ${verb} being ${reading ? "read" : "imported"} since ${since}.` : `${what} ${verb} waiting in the background. ${waitingText("search", run) ?? ""}`}
         </p>
-        <p className="text-ink-soft">You can leave this page; the import goes on. Its keywords and figures appear all at once when it is done.</p>
+        <p className="text-ink-soft">
+          {reading
+            ? "You can leave this page. Once the file is read, you match its columns and see what will be saved."
+            : "You can leave this page; the import goes on. Its keywords and figures appear all at once when it is done."}
+        </p>
         {run?.note && <Notice tone="caution">{run.note}</Notice>}
-        <Button onClick={onClose}>Import another file</Button>
+        <ActionResult error={end.error} />
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={onClose}>Import another file</Button>
+          {reading ? (
+            <Button variant="ghost" disabled={end.isPending} onClick={() => end.mutate({ path: path(`/imports/${data.id}/cancel`) }, { onSuccess: onDiscarded })}>
+              Discard this file
+            </Button>
+          ) : (
+            run && (
+              <Button variant="ghost" disabled={end.isPending} onClick={() => end.mutate({ path: `/runs/${run.id}/cancel` })}>
+                <Square aria-hidden /> Stop the import
+              </Button>
+            )
+          )}
+        </div>
       </div>
     </Card>
   );

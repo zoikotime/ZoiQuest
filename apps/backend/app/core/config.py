@@ -109,9 +109,18 @@ class Settings(BaseSettings):
     # its next page above the second, after one attempt to free memory.
     worker_memory_warn_bytes: int = 350_000_000
     worker_memory_pause_bytes: int = 500_000_000
+    # The background workers of one computer share its memory (app.core.turns). When there is not enough
+    # for two jobs at once, they take turns of this length. The reserve stays free for other programs. A
+    # total limits what the workers use together; without one, the memory that is free decides.
+    worker_turn_seconds: int = Field(default=300, ge=1, le=3600)
+    worker_memory_reserve_mb: int = Field(default=150, ge=0)
+    worker_memory_total_mb: int | None = Field(default=None, ge=1)
     # Database connections per process: kept, and extra ones opened only while needed.
     database_pool_size: int = Field(default=2, ge=1)
     database_max_overflow: int = Field(default=3, ge=0)
+    # How long to wait for a free one. The console waits 30 seconds for an answer; before that, a request
+    # that got none can still say that ZoiQuest is busy.
+    database_pool_timeout_seconds: int = Field(default=10, ge=1)
 
     # Site ownership proof.
     challenge_valid_hours: int = 72

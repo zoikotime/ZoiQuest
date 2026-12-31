@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/evidence/states";
 import { Button } from "@/components/ui/button";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { waitingText } from "@/lib/waiting";
 import { COVERAGE_REASON, isActive, stageBar, type Crawl, type Live, type Site } from "@/lib/website";
 import { useOrganization, useZq, useZqAction } from "./hooks";
 import { ActionResult, CrawlStatusBadge, ModeBadge, WebsiteFrame, ZqView } from "./ui";
@@ -225,12 +226,13 @@ export function CrawlStages({ crawl }: { crawl: Crawl }) {
     },
     { label: "Finishing the analysis", state: finishing, detail: null, share: finishing === "active" ? 0.5 : 0 },
   ];
+  const waiting = waitingText("website", crawl.waiting, crawl.status !== "queued");
   return (
     <section aria-label="Progress" className="rounded-card border border-line bg-surface px-5 py-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-          <LoaderCircle className="size-4 animate-spin text-cobalt" aria-hidden />
-          {crawl.status === "paused" ? "Paused" : crawl.status === "cancelling" ? "Cancelling" : "Analysis in progress"}
+          <LoaderCircle className={cn("size-4 text-cobalt", !waiting && "animate-spin")} aria-hidden />
+          {crawl.status === "paused" ? "Paused" : crawl.status === "cancelling" ? "Cancelling" : waiting ? "Waiting" : "Analysis in progress"}
         </p>
         <span className="flex gap-2">
           {isAdmin && active && crawl.status !== "cancelling" && (
@@ -245,6 +247,7 @@ export function CrawlStages({ crawl }: { crawl: Crawl }) {
           )}
         </span>
       </div>
+      {waiting && <p role="status" className="mt-1 text-[0.8125rem] text-ink-soft">{waiting}</p>}
       <ol className="mt-3 grid gap-3 sm:grid-cols-3">
         {stages.map((stage, i) => {
           const bar = stageBar(stage.state, stage.share);

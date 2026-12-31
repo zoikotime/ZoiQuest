@@ -9,6 +9,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { ActionResult } from "@/features/website/ui";
 import { formatCount, formatDate, formatDateTime, formatNumber } from "@/lib/format";
 import { GSC_STATUS, PROPERTY_KIND, SYNC_ASKED, accessText, askedSyncText, gscProblemText, syncText, type GscOverview, type GscProperty, type GscSync, type Project } from "@/lib/search";
+import { waitingText } from "@/lib/waiting";
 import { useSearchAction, useSearchQuery } from "./hooks";
 import { ADMIN_ONLY, ConfirmByName, DANGER, Details, Fact, Facts, Folded, MENU_ITEM, Notice, RunBadge, SearchView } from "./ui";
 
@@ -138,7 +139,7 @@ function NotSetUp() {
             Create an OAuth client of the type “Web application”. Its return address is this console&apos;s own address followed by <code className="wrap-anywhere">/api/search/gsc-callback</code>.
           </li>
           <li>Put the client ID, its secret, the return address and a token key in the API&apos;s local environment file. The example file next to it names each one.</li>
-          <li>Restart the API and the worker, then come back to this page to connect.</li>
+          <li>Restart the API and the Search worker, then come back to this page to connect.</li>
         </ol>
       </Details>
     </>
@@ -240,7 +241,7 @@ function Website({ property, data, project, busy, run, onSync }: { property: Gsc
   const current = syncs.find(inProgress);
   const failed = !current && syncs[0]?.status === "failed" ? syncs[0] : null;
   const canSync = selected && available && data.connection?.status === "active";
-  const first = property.syncedThrough ? "" : " Its first sync starts within a minute while the background worker is running.";
+  const first = property.syncedThrough ? "" : " Its first sync starts within a minute while the Search worker is running.";
 
   const use = () => {
     const link = () => run(`/projects/${project!.id}`, { gscPropertyId: property.id }, `${project!.name} now uses ${site}.${first}`);
@@ -261,6 +262,7 @@ function Website({ property, data, project, busy, run, onSync }: { property: Gsc
         ]
       : []),
     ...(admin && !selected && available && project ? [{ label: "Sync it without using it here", onSelect: () => run(`${path}/select`, { selected: true }, `${site} is now synced once a day.${first}`) }] : []),
+    ...(admin && current ? [{ label: "Stop the sync under way", onSelect: () => run(`/runs/${current.id}/cancel`, {}, `The sync of ${site} was stopped. The days already read are kept.`) }] : []),
     ...(used ? [{ label: "Stop using it for this project", onSelect: () => run(`/projects/${project!.id}`, { clear: ["gscPropertyId"] }, `${project!.name} no longer uses ${site}. Its figures are kept.`) }] : []),
     ...(admin && selected ? [{ label: "Stop syncing it…", onSelect: () => setStopping(true) }] : []),
   ];
@@ -293,7 +295,7 @@ function Website({ property, data, project, busy, run, onSync }: { property: Gsc
                 ? `${formatNumber(current.progress.daysDone ?? 0)} of ${formatNumber(current.progress.daysTotal)} days read so far`
                 : current.notBefore
                   ? `Waiting until ${formatDateTime(current.notBefore)}`
-                  : "Waiting for the background worker"}
+                  : (waitingText("search", current) ?? "Waiting for the Search worker")}
             </p>
           )}
           {failed && <p className="pt-1 text-rose-deep">The last sync failed. {failed.error}</p>}
@@ -365,9 +367,9 @@ function SyncRules({ data }: { data: GscOverview }) {
         A sync of a longer period also reads any day missed since the last sync, so the synced days have no gap. While it works back through earlier days, they count as synced only once it reaches the days already synced.
       </li>
       <li>
-        Website crawls go first, but a sync that has waited {formatNumber(schedule.maxWaitMinutes)} minutes gets a turn before the next crawl and reads a few days each turn. A website has only one sync waiting or running at a time.
+        A sync reads a few days each turn, and other Search tasks may go between two turns, but one that has waited {formatNumber(schedule.maxWaitMinutes)} minutes goes first. A website has only one sync waiting or running at a time.
       </li>
-      <li>Syncs happen only while the background worker is running.</li>
+      <li>Syncs happen only while the Search worker is running.</li>
       <li>
         Up to {formatNumber(limits.rowsPerDay)} rows a day are read for each grouping, and figures older than {formatNumber(limits.retentionDays)} days are not kept.
       </li>

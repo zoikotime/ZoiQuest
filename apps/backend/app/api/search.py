@@ -28,6 +28,7 @@ from app.search import (
     gsc,
     imports,
     intent,
+    jobs,
     keywords,
     mapping,
     opportunities,
@@ -511,7 +512,8 @@ async def upload_import(
     session: Session = Depends(get_session),
 ) -> dict:
     """The file's bytes as application/octet-stream, its name in X-ZoiQuest-File-Name (URL-encoded).
-    The body is read in pieces and refused as soon as it passes the size limit."""
+    The body is read in pieces and refused as soon as it passes the size limit. A large workbook is
+    answered with the status "reading": the Search worker reads it."""
     limit = get_search_settings().upload_max_bytes
     if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/octet-stream":
         raise ApiError(415, "unsupported_media_type", "Send the file as application/octet-stream.")
@@ -521,6 +523,7 @@ async def upload_import(
     name = unquote(request.headers.get(FILE_NAME_HEADER, ""))[:300]
     if not name.strip():
         raise ApiError(422, "file_name_required", f"Send the file's name in the {FILE_NAME_HEADER} header.")
+    await run_in_threadpool(session.commit)  # no database connection is held while the file arrives
     data = bytearray()
     async for piece in request.stream():
         data.extend(piece)
@@ -539,7 +542,7 @@ def import_detail(
     session: Session = Depends(get_session),
 ) -> dict:
     project = get_project(session, access, project_id)
-    return imports.import_detail(session, project, imports.get_import(session, project, import_id))
+    return imports.import_detail(session, imports.get_import(session, project, import_id))
 
 
 @router.post("/projects/{project_id}/imports/{import_id}/validate")
@@ -551,7 +554,7 @@ def validate_import(
     session: Session = Depends(get_session),
 ) -> dict:
     project = get_project(session, access, project_id)
-    return imports.validate(session, project, imports.get_import(session, project, import_id), body)
+    return imports.validate(session, access, project, imports.get_import(session, project, import_id), body)
 
 
 @router.post("/projects/{project_id}/imports/{import_id}/commit")
@@ -652,11 +655,7 @@ def clustering_runs(
     project_id: uuid.UUID, access: OrgAccess = Depends(_access), session: Session = Depends(get_session)
 ) -> dict:
     project = get_project(session, access, project_id)
-    active = clustering.active_run(session, project.id)
-    return {
-        "items": clustering.runs(session, project),
-        "active": clustering.out_run(active) if active else None,
-    }
+    return {"items": clustering.runs(session, project), "active": clustering.out_active(session, project)}
 
 
 @router.post("/projects/{project_id}/clustering/runs", status_code=201)
@@ -1127,6 +1126,14 @@ def history_overview(
     project_id: uuid.UUID, access: OrgAccess = Depends(_access), session: Session = Depends(get_session)
 ) -> dict:
     return reports.overview(session, access, get_project(session, access, project_id))
+
+
+@router.post("/runs/{run_id}/cancel")
+def stop_run(
+    run_id: uuid.UUID, access: OrgAccess = Depends(_access), session: Session = Depends(get_session)
+) -> dict:
+    """Stops a grouping, a large import or a sync, waiting or running. Only an admin stops a sync."""
+    return jobs.stop(session, access, run_id)
 
 
 @router.get("/projects/{project_id}/runs")

@@ -21,6 +21,7 @@ import {
   ORIGIN_LABEL,
   RUN_STATUS,
   activityText,
+  inBackground,
   intentLabel,
   type Activity,
   type MetricTerm,
@@ -319,7 +320,7 @@ export function RunBadge({ status }: { status: string }) {
 }
 
 export function ImportBadge({ status }: { status: string }) {
-  const tone: Tone = status === "committed" ? "positive" : status === "failed" ? "critical" : status === "staged" || status === "importing" ? "info" : "neutral";
+  const tone: Tone = status === "committed" ? "positive" : status === "failed" ? "critical" : status === "staged" || inBackground({ status }) ? "info" : "neutral";
   return <Badge tone={tone}>{IMPORT_STATUS[status] ?? status}</Badge>;
 }
 

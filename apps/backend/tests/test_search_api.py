@@ -9,8 +9,9 @@ import pytest
 from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
 from openpyxl import load_workbook
-from sqlalchemy import select
+from sqlalchemy import event, select
 
+from app.db.session import get_engine
 from app.main import create_app
 from app.models import AuditEvent, SearchKeyword
 from app.search.settings import get_search_settings
@@ -1003,6 +1004,27 @@ def test_exported_files_call_keyword_groups_what_the_pages_call_them(client, org
     words = [*book.sheetnames, *(str(cell.value) for sheet in book for cell in sheet[1])]
     words += [str(value) for row in book["About"].iter_rows(values_only=True) for value in row]
     assert [w for w in words if "cluster" in w.lower()] == []
+
+
+def test_a_projects_figures_are_looked_up_within_its_organization(client, org, project):
+    """Their table holds every organization's figures and has no index by project. Without the
+    organization, each request would read all of them."""
+    statements: list[str] = []
+
+    def seen(connection, cursor, statement, *_) -> None:
+        statements.append(statement)
+
+    event.listen(get_engine(), "before_cursor_execute", seen)
+    try:
+        assert client.get(url(org, project, "/overview"), headers=as_user(MEMBER)).status_code == 200
+        assert (
+            client.post(url(org, project, "/opportunities/runs"), headers=as_user(MEMBER)).status_code == 201
+        )
+    finally:
+        event.remove(get_engine(), "before_cursor_execute", seen)
+    reads = [s for s in statements if "FROM search_metric_observations" in s]
+    assert len(reads) == 2
+    assert all("search_metric_observations.organization_id = " in s for s in reads)
 
 
 def test_overview_counts_and_missing_sources(client, org, project):

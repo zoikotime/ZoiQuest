@@ -158,8 +158,9 @@ class CrawlRunner:
         self.sleep = sleep
         self.clock = clock
         self._store = store
-        # Called after each page is committed, such as to wake the crawl's live results
-        # (app.checks.live). It must return at once and not raise.
+        # Called between two pages, once a page is committed: it wakes the crawl's live results
+        # (app.checks.live), and returns when the crawl may go on (app.crawling.sharing). It must not
+        # raise, and when it takes long, it must renew this worker's hold on the crawl.
         self.on_page_stored: Callable[[], None] | None = None
 
     @property

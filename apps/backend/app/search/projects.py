@@ -307,7 +307,8 @@ def overview(session: Session, access: OrgAccess, project: SearchProject) -> dic
     with_metrics = (
         session.scalar(
             select(func.count(distinct(SearchMetricObservation.keyword_id))).where(
-                SearchMetricObservation.project_id == pid
+                SearchMetricObservation.organization_id == project.organization_id,  # its index
+                SearchMetricObservation.project_id == pid,
             )
         )
         or 0

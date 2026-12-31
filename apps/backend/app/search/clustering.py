@@ -25,12 +25,12 @@ import uuid
 from collections import defaultdict
 from datetime import timedelta
 
-import numpy as np
 from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth.identity import OrgAccess
+from app.core.bell import ring
 from app.core.errors import ApiError
 from app.models import (
     AuditEvent,
@@ -45,7 +45,8 @@ from app.models import (
     User,
 )
 from app.search import text as kt
-from app.search.common import audit, escape_like, iso, latest_run, not_found, now
+from app.search.common import audit, escape_like, iso, latest_run, not_found, now, waits
+from app.search.lease import Hold, RunLost
 from app.search.performance import linked_property, window
 from app.search.settings import get_search_settings
 
@@ -112,6 +113,8 @@ def request(session: Session, access: OrgAccess, project: SearchProject, thresho
         target_id=run.id,
         detail={"threshold": threshold, "keywords": count},
     )
+    if count > INLINE_MAX:
+        ring(session, "search")
     session.commit()
     if count <= INLINE_MAX:
         run.status = "running"
@@ -121,7 +124,9 @@ def request(session: Session, access: OrgAccess, project: SearchProject, thresho
         run.attempts = 1
         session.commit()
         try:
-            execute(session, run)
+            execute(session, run, Hold(None, run))
+        except RunLost:
+            session.rollback()  # stopped meanwhile
         except Exception:
             log.exception("Clustering run %s failed", run.id)
             session.rollback()
@@ -171,6 +176,8 @@ def group(
 ) -> tuple[list[tuple[int, list[tuple[int, float]]]], kt.Vectors]:
     """Lead-keyword grouping. Returns (lead, [(member, similarity to lead), ...]) per cluster, the
     lead included with similarity 1."""
+    import numpy as np
+
     vectors = kt.Vectors(texts, language)
     found = kt.neighbours(vectors, threshold, NEIGHBOUR_LIMIT)
     order = sorted(
@@ -204,9 +211,11 @@ def group(
     return [(lead, members) for lead, members in leads.items()], vectors
 
 
-def execute(session: Session, run: SearchRun) -> None:
+def execute(session: Session, run: SearchRun, hold: Hold) -> None:
     """Does one clustering run to the end: carries locked clusters over, clusters the other keywords,
-    generates topics and keeps the last runs. Commits."""
+    generates topics and keeps the last runs. Commits, unless the run was stopped meanwhile."""
+    import numpy as np
+
     from app.search import topics
 
     started = time.perf_counter()
@@ -291,6 +300,7 @@ def execute(session: Session, run: SearchRun) -> None:
     for language, items in sorted(languages.items()):
         if len(items) < 2:
             continue
+        hold.check()
         items.sort(key=lambda k: k.normalized)
         texts = [k.normalized for k in items]
         groups, vectors = group(texts, language, threshold, [impressions.get(t, 0) for t in texts])
@@ -326,10 +336,12 @@ def execute(session: Session, run: SearchRun) -> None:
                     }
                 )
             vectors_by_cluster[cluster_id] = (language, [m for m, _ in members], vectors, texts)
+    hold.check()
     for start in range(0, len(cluster_rows), 2000):
         session.execute(insert(SearchCluster), cluster_rows[start : start + 2000])
     for start in range(0, len(member_rows), 5000):
         session.execute(insert(SearchClusterMember), member_rows[start : start + 5000])
+    hold.check()
     topic_summary = topics.generate(session, project, run, cluster_rows, vectors_by_cluster)
     clustered = len({m["keyword_id"] for m in member_rows})
     stability = _stability(session, previous, member_rows) if previous is not None else None
@@ -347,6 +359,7 @@ def execute(session: Session, run: SearchRun) -> None:
         "stability": stability,
         "seconds": round(time.perf_counter() - started, 2),
     }
+    hold.confirm(session)
     run.status = "completed"
     run.summary = summary
     run.progress = {}
@@ -402,7 +415,7 @@ def prune(session: Session, project_id: uuid.UUID) -> None:
         .where(
             SearchRun.project_id == project_id,
             SearchRun.kind == "clustering",
-            SearchRun.status.in_(("completed", "failed")),
+            SearchRun.status.in_(("completed", "failed", "cancelled")),
         )
         .order_by(SearchRun.created_at.desc())
         .offset(keep)
@@ -428,6 +441,12 @@ def out_run(run: SearchRun) -> dict:
         "startedAt": iso(run.started_at),
         "finishedAt": iso(run.finished_at),
     }
+
+
+def out_active(session: Session, project: SearchProject) -> dict | None:
+    """The grouping that waits or runs, if any, and what a waiting one waits for."""
+    run = active_run(session, project.id)
+    return out_run(run) | waits(session, run) if run is not None else None
 
 
 def runs(session: Session, project: SearchProject, limit: int = 30) -> list[dict]:
@@ -469,11 +488,11 @@ def list_clusters(
 ) -> dict:
     run = _run_for(session, project, run_id)
     latest = latest_run(session, project.id, "clustering")
-    active = active_run(session, project.id)
+    active = out_active(session, project)
     base = {
         "run": out_run(run) if run else None,
         "latestRunId": str(latest.id) if latest else None,
-        "activeRun": out_run(active) if active else None,
+        "activeRun": active,
         "editable": run is not None and latest is not None and run.id == latest.id and active is None,
     }
     if run is None:

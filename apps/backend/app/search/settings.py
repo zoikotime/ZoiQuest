@@ -37,17 +37,19 @@ class SearchSettings(BaseSettings):
     import_max_cell_chars: int = 2_000
     import_staged_hours: int = Field(default=24, ge=1)
     import_invalid_rows_kept: int = 1_000
-    # A file with more rows is imported by the worker, not in the request: the console's server waits
-    # at most 30 s for an answer, and a 50,000-row file takes longer than that (measured).
+    # A file with more rows is checked and imported by the Search worker, not in the request: the console's
+    # server waits at most 30 s for an answer, and a 50,000-row file takes longer than that (measured).
     import_inline_max_rows: int = Field(default=5_000, ge=1)
     # An XLSX file is a zip: refuse one that would unpack to more than this, or compresses suspiciously.
     xlsx_max_unpacked_bytes: int = 50 * 1024 * 1024
     xlsx_max_ratio: int = 100
     xlsx_max_parts: int = 1_000
+    # One that unpacks to more than this is read by the Search worker, not in its upload request: reading
+    # takes about half a second for each MB (measured), and keeps the API from answering others meanwhile.
+    xlsx_inline_max_bytes: int = Field(default=2_000_000, ge=0)
     # Filled cells an XLSX file may hold (about 50,000 rows of 16 columns). openpyxl reads about 12,000
     # cells a second on a busy computer (50,000 rows of 15 columns took 64 s, measured), ten times
-    # slower than CSV, and the console's upload route waits at most 120 s. A larger table can be
-    # imported as CSV.
+    # slower than CSV. A larger table can be imported as CSV.
     xlsx_max_cells: int = Field(default=800_000, ge=1)
 
     project_max_keywords: int = Field(default=50_000, ge=1)
@@ -60,8 +62,9 @@ class SearchSettings(BaseSettings):
 
     export_max_rows: int = Field(default=100_000, ge=1)
 
-    # Worker runs: a lease long enough for one slice; a run is failed after this many attempts.
-    run_lease_seconds: int = Field(default=300, ge=30)
+    # The Search worker's jobs: how long one stays with a worker that no longer renews its hold, because it
+    # was stopped; a job is failed after this many attempts.
+    run_lease_seconds: int = Field(default=120, ge=30)
     run_max_attempts: int = Field(default=3, ge=1)
 
     # Google Search Console. Without a client ID and secret the integration shows "not connected".
@@ -84,8 +87,8 @@ class SearchSettings(BaseSettings):
     gsc_request_pause_ms: int = Field(default=200, ge=0)
     gsc_retention_days: int = Field(default=490, ge=30)  # about 16 months, as Search Console keeps
     gsc_pending_minutes: int = Field(default=10, ge=1)
-    # Crawls go first, but a waiting sync is given one slice once it has waited this long, crawls or
-    # not. A crawl already running is never interrupted, so the longest wait is this plus one crawl.
+    # The job that has waited longest goes first, but a sync that has waited this long is given one slice
+    # before the others.
     gsc_max_wait_minutes: int = Field(default=60, ge=5, le=1440)
 
     @model_validator(mode="after")

@@ -1,11 +1,16 @@
 """One error shape for every response: {"error": {"code", "message", "requestId"}}."""
 
+import logging
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import TimeoutError as NoFreeConnection
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.request_id import current_request_id
+
+log = logging.getLogger("zoiquest.api")
 
 
 class ApiError(Exception):
@@ -43,5 +48,12 @@ def install_error_handlers(app: FastAPI) -> None:
         code = "not_found" if exc.status_code == 404 else "http_error"
         message = "Not found." if exc.status_code == 404 else str(exc.detail)
         return JSONResponse(_body(code, message), status_code=exc.status_code)
+
+    @app.exception_handler(NoFreeConnection)
+    async def _busy(_: Request, exc: NoFreeConnection) -> JSONResponse:
+        # Every database connection stayed in use for as long as a request waits for one.
+        log.warning("No database connection was free: %s", exc)
+        body = _body("busy", "ZoiQuest is busy at the moment. Try again in a few seconds.")
+        return JSONResponse(body, status_code=503, headers={"Retry-After": "5"})
 
     # Unexpected errors are turned into this shape by RequestIdMiddleware, which keeps the request ID.

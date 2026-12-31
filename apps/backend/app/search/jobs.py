@@ -1,73 +1,142 @@
-"""Search Intelligence work done by the existing worker (app.worker): clustering runs and imports too
-large for a request, and Search Console syncs.
+"""Search Intelligence's queue: the jobs done by the Search worker (app.search.worker).
 
-The worker calls run_next only when no crawl and no check is waiting, and each call does one
-bounded piece: one clustering run (at most cluster_max_keywords keywords, measured at about 13
-seconds for 10,000), one import (at most import_max_rows rows, measured at about 2 minutes for 50,000
-new keywords with three figures each on a busy computer) or one sync slice of a few days. So Search
-work never holds a crawl back for longer than one piece, and crawls are taken first.
+- Reading an uploaded workbook, and checking a file's rows, when they take too long for a request.
+- Importing a file into a project: at most import_max_rows rows, measured at about 10 seconds for 50,000
+  new keywords with three figures each, and up to 2 minutes on a busy computer.
+- Grouping a project's keywords: at most cluster_max_keywords, about 5 seconds for 10,000.
+- Search Console syncs, a few days a slice.
 
-Before every crawl, and on every idle pass, the worker calls run_due. It queues the day's automatic
-Search Console syncs (gsc.schedule_daily, at most once a minute), then runs one slice of every sync
-that has waited longer than gsc_max_wait_minutes, crawls waiting or not. So a stream of crawls can
-delay a sync but never stop it: the longest wait is gsc_max_wait_minutes plus the crawl already
-running (crawl_max_duration_minutes at most). A sync handed back after a slice, or postponed by
-Google's limits, waits from that time again, so the crawls always get their turn too.
+The job that has waited longest goes first. A sync handed back after a slice waits from then on, so it
+lets the others through between two slices. All the same, a sync never waits longer than
+gsc_max_wait_minutes behind them: run_due gives each one that has a slice. schedule_due queues the day's
+automatic syncs (gsc.schedule_daily), at most once a minute.
 
-Runs are claimed with FOR UPDATE SKIP LOCKED and a lease, the same way crawls are. A run whose
-worker stopped is taken again when its lease expires; after run_max_attempts attempts it fails.
-A queued run's lease time, when set, means "not before": a rate-limited sync waits until then.
+Jobs are claimed with FOR UPDATE SKIP LOCKED and a lease, the same way crawls are (app.search.lease). A
+job whose worker stopped is taken again when its lease expires; after run_max_attempts attempts it
+fails. A queued job's lease time, when set, means "not before": a rate-limited sync waits until then.
+
+A user can stop a grouping, an import or a sync, waiting or running (stop). A stopped grouping or import
+leaves everything as it was, and a stopped import's file waits to be imported again. A stopped sync
+keeps the days it has read.
 """
 
 import logging
 import time
+import uuid
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import and_, func, or_, select, update
+from sqlalchemy import and_, case, func, or_, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.models import SearchRun
+from app.auth.identity import OrgAccess, require_admin
+from app.core.background import Every
+from app.core.errors import ApiError
+from app.models import SearchImport, SearchRun
 from app.search import clustering, gsc, imports
-from app.search.common import audit, now
+from app.search.common import KEY_SHARE, audit, not_found, now
+from app.search.lease import Hold, RunLost
 from app.search.settings import get_search_settings
 
 log = logging.getLogger("zoiquest.search.jobs")
 
-WORKER_KINDS = ("clustering", "gsc_sync", "import")
+WORKER_KINDS = ("clustering", "gsc_sync", "import", "import_read", "import_check")
+STOPPABLE = ("clustering", "gsc_sync", "import")
 EXPIRY_EVERY_SECONDS = 600
 SCHEDULE_EVERY = timedelta(minutes=1)
+RENEW_SECONDS = 2  # and so how soon a worker learns that its job was stopped
 _last_expiry = 0.0
 _last_schedule: datetime | None = None  # on the application's clock, so tests can move it
 
+# What a job needs in memory at most, this program's own part included, in MB (measured).
+BASE_MB = 125
+SYNC_MB = 200
+PER_KEYWORD_MB = 0.017  # grouping
+PER_ROW_MB = 0.0038  # importing or checking
+PER_UNPACKED_MB = 6.0  # reading a workbook, for each MB it has unpacked
 
-def claim(session: Session, worker_id: str, waited_since: datetime | None = None) -> SearchRun | None:
-    """Claims the oldest run that is due. With waited_since, only a Search Console sync that has been
-    due since then or earlier: one that has waited too long behind crawls."""
-    settings = get_search_settings()
-    moment = now()
-    if waited_since is None:
-        kinds = WORKER_KINDS
-        due = or_(
+
+@dataclass(frozen=True)
+class Due:
+    """The job to do next, and the memory it needs."""
+
+    kind: str
+    needs_mb: int
+
+
+def needs_mb(kind: str, *, keywords: int = 0, rows: int = 0, unpacked: int = 0) -> int:
+    if kind == "gsc_sync":
+        return SYNC_MB
+    extra = keywords * PER_KEYWORD_MB + rows * PER_ROW_MB + unpacked / 1_000_000 * PER_UNPACKED_MB
+    return round(BASE_MB + extra)
+
+
+# The queue ----------------------------------------------------------------------------------------
+
+
+def _waiting_since():
+    return func.coalesce(SearchRun.lease_expires_at, SearchRun.created_at)
+
+
+def _due(moment: datetime, waited_since: datetime | None):
+    """Which jobs may start, or with waited_since, which syncs have been due since then or earlier. A
+    running job is one whose worker has stopped: its lease has run out."""
+    if waited_since is not None:
+        return and_(
+            SearchRun.kind == "gsc_sync",
+            SearchRun.status.in_(("queued", "running")),
+            _waiting_since() <= waited_since,
+        )
+    return and_(
+        SearchRun.kind.in_(WORKER_KINDS),
+        or_(
             and_(
                 SearchRun.status == "queued",
                 or_(SearchRun.lease_expires_at.is_(None), SearchRun.lease_expires_at <= moment),
             ),
             and_(SearchRun.status == "running", SearchRun.lease_expires_at <= moment),
-        )
-    else:
-        kinds = ("gsc_sync",)
-        due = or_(
-            and_(
-                SearchRun.status == "queued",
-                func.coalesce(SearchRun.lease_expires_at, SearchRun.created_at) <= waited_since,
-            ),
-            # A worker stopped while it held the run: its lease ran out at least that long ago.
-            and_(SearchRun.status == "running", SearchRun.lease_expires_at <= waited_since),
-        )
+        ),
+    )
+
+
+def _longest_wait(moment: datetime) -> datetime:
+    return moment - timedelta(minutes=get_search_settings().gsc_max_wait_minutes)
+
+
+def next_due(sessions: sessionmaker[Session]) -> Due | None:
+    """The job a worker would do now, without taking it."""
+    moment = now()
+    overdue = _due(moment, _longest_wait(moment))
+    with sessions() as session:
+        found = session.execute(
+            select(SearchRun.kind, SearchRun.params, SearchImport.row_count)
+            .outerjoin(SearchImport, SearchImport.id == SearchRun.import_id)
+            .where(or_(_due(moment, None), overdue))
+            .order_by(case((overdue, 0), else_=1), _waiting_since())
+            .limit(1)
+        ).first()
+    if found is None:
+        return None
+    kind, params, rows = found
+    return Due(
+        kind,
+        needs_mb(
+            kind,
+            keywords=params.get("keywords", 0) if kind == "clustering" else 0,
+            rows=rows or 0,
+            unpacked=params.get("unpackedBytes", 0),
+        ),
+    )
+
+
+def claim(session: Session, worker_id: str, waited_since: datetime | None = None) -> SearchRun | None:
+    """Claims the job that has waited longest. With waited_since, only a Search Console sync that has
+    been due since then or earlier: one that has waited too long behind other jobs."""
+    moment = now()
     run = session.scalar(
         select(SearchRun)
-        .where(SearchRun.kind.in_(kinds), due)
-        .order_by(SearchRun.created_at)
+        .where(_due(moment, waited_since))
+        .order_by(_waiting_since())
         .limit(1)
         .with_for_update(skip_locked=True)
     )
@@ -75,56 +144,22 @@ def claim(session: Session, worker_id: str, waited_since: datetime | None = None
         return None
     run.status = "running"
     run.lease_owner = worker_id[:80]
-    run.lease_expires_at = moment + timedelta(seconds=settings.run_lease_seconds)
+    run.lease_expires_at = moment + timedelta(seconds=get_search_settings().run_lease_seconds)
     run.attempts = (run.attempts or 0) + 1
     run.started_at = run.started_at or moment
     session.commit()
     return run
 
 
-def _fail(session: Session, run: SearchRun, message: str) -> None:
-    if run.kind == "import":
-        imports.release(session, run, message)  # the file goes back to waiting, with the reason
-        return
-    session.execute(
-        update(SearchRun)
-        .where(SearchRun.id == run.id)
-        .values(
-            status="failed", error=message[:500], finished_at=now(), lease_owner=None, lease_expires_at=None
-        )
-    )
-    audit(
-        session,
-        None,
-        "clustering.failed" if run.kind == "clustering" else "gsc.sync_failed",
-        organization_id=run.organization_id,
-        project_id=run.project_id,
-        target_type="search_run",
-        target_id=run.id,
-        detail={"error": message[:200]},
-        outcome="failed",
-    )
-    session.commit()
-
-
-def _expire_imports(session: Session) -> None:
+def expire_due(sessions: sessionmaker[Session]) -> None:
+    """Drops uploaded files past their day, now and then."""
     global _last_expiry
     if time.monotonic() - _last_expiry < EXPIRY_EVERY_SECONDS:
         return
     _last_expiry = time.monotonic()
-    imports.expire_staged(session)
-    session.commit()
-
-
-def run_next(sessions: sessionmaker[Session], worker_id: str) -> bool:
-    """Does one piece of Search work. Returns False when there was nothing to do."""
     with sessions() as session:
-        _expire_imports(session)
-        run = claim(session, worker_id)
-        if run is None:
-            return False
-        _work(session, run, worker_id)
-        return True
+        imports.expire_staged(session)
+        session.commit()
 
 
 def schedule_due(sessions: sessionmaker[Session]) -> None:
@@ -140,12 +175,25 @@ def schedule_due(sessions: sessionmaker[Session]) -> None:
         log.info("Queued %s automatic Search Console sync(s)", len(created))
 
 
+# Doing the jobs -------------------------------------------------------------------------------------
+
+
+def run_next(sessions: sessionmaker[Session], worker_id: str) -> bool:
+    """Does the job that has waited longest: a sync's slice, or one other job to its end. Returns False
+    when there was nothing to do."""
+    with sessions() as session:
+        run = claim(session, worker_id)
+        if run is None:
+            return False
+        _work(sessions, session, run, worker_id)
+        return True
+
+
 def run_due(sessions: sessionmaker[Session], worker_id: str) -> bool:
-    """Called by the worker before every crawl. Queues the day's automatic syncs, then runs one slice
-    of every Search Console sync that has waited longer than gsc_max_wait_minutes. Returns True if it
-    ran any."""
+    """Queues the day's automatic syncs, then runs one slice of every Search Console sync that has
+    waited longer than gsc_max_wait_minutes. Returns True if it ran any."""
     schedule_due(sessions)
-    waited_since = now() - timedelta(minutes=get_search_settings().gsc_max_wait_minutes)
+    waited_since = _longest_wait(now())
     ran = False
     while True:
         with sessions() as session:
@@ -153,33 +201,32 @@ def run_due(sessions: sessionmaker[Session], worker_id: str) -> bool:
             run = claim(session, worker_id, waited_since)
             if run is None:
                 return ran
-            log.info("Search Console sync %s waited too long behind crawls; one slice runs now", run.id)
-            _work(session, run, worker_id)
+            log.info("Search Console sync %s has waited too long; one slice runs now", run.id)
+            _work(sessions, session, run, worker_id)
             ran = True
 
 
-def _work(session: Session, run: SearchRun, worker_id: str) -> None:
+def _work(sessions: sessionmaker[Session], session: Session, run: SearchRun, worker_id: str) -> None:
     settings = get_search_settings()
     if run.attempts > settings.run_max_attempts:
         _fail(session, run, "The run was stopped after failing several times in a row.")
         return
     log.info("Search run %s (%s), attempt %s", run.id, run.kind, run.attempts)
-    run_id = run.id
+    run_id, import_id = run.id, run.import_id
+    hold = Hold(sessions, run)
     try:
-        if run.kind == "clustering":
-            clustering.execute(session, run)
-        elif run.kind == "import":
-            imports.execute(session, run)
-        else:
-            # "lost": another worker took the run over while this one read Google; it wrote nothing.
-            gsc.sync_slice(session, run)
+        with Every(RENEW_SECONDS, hold.renew):
+            _do(session, run, hold)
+    except RunLost:
+        session.rollback()
+        log.warning("Search run %s was stopped or taken over; this worker saved nothing of it", run_id)
     except Exception:
         log.exception("Search run %s failed", run_id)
         session.rollback()
         # Read again from the database, locked: with nothing to undo, the rollback leaves this worker's
         # own copy in the session, and another worker may have taken the run over meanwhile. Left alone
         # if so.
-        run = session.get(SearchRun, run_id, populate_existing=True, with_for_update=True)
+        run = _locked(session, run_id, import_id)
         if run is None or run.status != "running" or run.lease_owner != worker_id[:80]:
             session.rollback()
         elif run.attempts >= settings.run_max_attempts:
@@ -193,12 +240,117 @@ def _work(session: Session, run: SearchRun, worker_id: str) -> None:
             session.commit()
 
 
+def _do(session: Session, run: SearchRun, hold: Hold) -> None:
+    if run.kind == "clustering":
+        clustering.execute(session, run, hold)
+    elif run.kind == "import":
+        imports.execute(session, run, hold)
+    elif run.kind == "import_read":
+        imports.read(session, run, hold)
+    elif run.kind == "import_check":
+        imports.check(session, run, hold)
+    else:
+        # "lost": another worker took the run over while this one read Google; it wrote nothing.
+        gsc.sync_slice(session, run)
+
+
+def _locked(session: Session, run_id: uuid.UUID, import_id: uuid.UUID | None) -> SearchRun | None:
+    """The job read again and locked until the transaction ends, its file first (app.search.lease)."""
+    if import_id is not None:
+        session.execute(
+            select(SearchImport.id).where(SearchImport.id == import_id).with_for_update(**KEY_SHARE)
+        )
+    return session.get(SearchRun, run_id, populate_existing=True, with_for_update=KEY_SHARE)
+
+
+def _fail(session: Session, run: SearchRun, message: str) -> None:
+    if run.kind == "import":
+        imports.release(session, run, message)  # the file goes back to waiting, with the reason
+        return
+    if run.kind == "import_read":
+        imports.unreadable(session, run)
+        return
+    session.execute(
+        update(SearchRun)
+        .where(SearchRun.id == run.id)
+        .values(
+            status="failed", error=message[:500], finished_at=now(), lease_owner=None, lease_expires_at=None
+        )
+    )
+    if run.kind != "import_check":  # its answer is shown to whoever asked for it, and is no history
+        audit(
+            session,
+            None,
+            "clustering.failed" if run.kind == "clustering" else "gsc.sync_failed",
+            organization_id=run.organization_id,
+            project_id=run.project_id,
+            target_type="search_run",
+            target_id=run.id,
+            detail={"error": message[:200]},
+            outcome="failed",
+        )
+    session.commit()
+
+
 def release(sessions: sessionmaker[Session], worker_id: str) -> None:
-    """On shutdown, hand held runs back at once instead of waiting for their lease to expire."""
+    """On shutdown, hands held jobs back at once instead of waiting for their lease to expire. A stop is
+    no failure, so it does not count as an attempt."""
     with sessions() as session:
         session.execute(
             update(SearchRun)
             .where(SearchRun.lease_owner == worker_id[:80], SearchRun.status == "running")
-            .values(lease_expires_at=now())
+            .values(
+                status="queued",
+                lease_owner=None,
+                lease_expires_at=now(),
+                attempts=func.greatest(SearchRun.attempts - 1, 0),
+            )
         )
         session.commit()
+
+
+# Stopping a job --------------------------------------------------------------------------------------
+
+
+def stop(session: Session, access: OrgAccess, run_id: uuid.UUID) -> dict:
+    """Stops a waiting or running job at a user's wish. Its worker learns of it when it next renews its
+    hold, ends the job at the next look at it (Hold.check), and saves nothing more."""
+    found = session.execute(
+        select(SearchRun.kind, SearchRun.import_id).where(
+            SearchRun.id == run_id,
+            SearchRun.organization_id == access.organization.id,
+            SearchRun.kind.in_(STOPPABLE),
+        )
+    ).first()
+    if found is None:
+        raise not_found()
+    if found.kind == "gsc_sync":
+        require_admin(access)
+    run = _locked(session, run_id, found.import_id)
+    if run is None or run.status not in ("queued", "running"):
+        session.rollback()
+        raise ApiError(409, "not_running", "This has already finished or stopped.")
+    run.status = "cancelled"
+    run.error = None
+    run.finished_at = now()
+    run.lease_owner = None
+    run.lease_expires_at = None
+    if run.import_id is not None:
+        session.execute(
+            update(SearchImport)
+            .where(SearchImport.id == run.import_id, SearchImport.status == "importing")
+            .values(status="staged", error="It was stopped.")
+        )
+    audit(
+        session,
+        access,
+        {"clustering": "clustering.stopped", "gsc_sync": "gsc.sync_stopped", "import": "import.stopped"}[
+            run.kind
+        ],
+        project_id=run.project_id,
+        target_type="search_run" if run.import_id is None else "search_import",
+        target_id=run.id if run.import_id is None else run.import_id,
+        detail={"runId": str(run.id)},
+    )
+    session.commit()
+    return {"id": str(run.id), "kind": run.kind, "status": run.status}

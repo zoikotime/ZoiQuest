@@ -11,14 +11,16 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import exists, func, or_, select
+from sqlalchemy import Select, exists, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 
 from app import audit
 from app.auth.identity import OrgAccess
+from app.core.bell import ring
 from app.core.config import Settings
 from app.core.errors import ApiError
+from app.core.turns import waits, waits_for
 from app.crawling import definitions
 from app.models import Crawl, CrawlSitemap, CrawlUrl, PageSnapshot, Site
 from app.models.crawl import ACTIVE_STATUSES
@@ -170,6 +172,7 @@ def start_crawl(
             "delay_ms": crawl.delay_ms,
         },
     )
+    ring(session, "website")
     session.commit()
     return crawl
 
@@ -275,6 +278,7 @@ def resume_crawl(session: Session, access: OrgAccess, crawl: Crawl, settings: Se
         target_id=crawl.id,
         detail={"paused_for": paused_for},
     )
+    ring(session, "website")
     session.commit()
     return crawl
 
@@ -408,15 +412,14 @@ def list_sitemaps(session: Session, crawl: Crawl) -> list[CrawlSitemap]:
     )
 
 
-def claim_next(session: Session, worker_id: str, settings: Settings) -> uuid.UUID | None:
-    """Takes the oldest crawl that is queued, or whose worker stopped renewing its lease. Paused
-    crawls wait for an admin. A crawl waits while another crawl of the same host is running."""
-    stamp = now()
+def _due(stamp: datetime) -> Select:
+    """The oldest crawl that is queued, or whose worker stopped renewing its lease. Paused crawls wait
+    for an admin. A crawl waits while another crawl of the same host is running."""
     other = aliased(Crawl)
     same_host_running = exists().where(
         other.host == Crawl.host, other.id != Crawl.id, other.status.in_(("running", "cancelling"))
     )
-    crawl = session.scalar(
+    return (
         select(Crawl)
         .where(
             or_(
@@ -428,8 +431,18 @@ def claim_next(session: Session, worker_id: str, settings: Settings) -> uuid.UUI
         )
         .order_by(Crawl.created_at)
         .limit(1)
-        .with_for_update(skip_locked=True)
     )
+
+
+def next_due(session: Session) -> Crawl | None:
+    """The crawl a worker would take now, without taking it."""
+    return session.scalar(_due(now()))
+
+
+def claim_next(session: Session, worker_id: str, settings: Settings) -> uuid.UUID | None:
+    """Takes the crawl that is due next, if any."""
+    stamp = now()
+    crawl = session.scalar(_due(stamp).with_for_update(skip_locked=True))
     if crawl is None:
         session.rollback()
         return None
@@ -443,3 +456,19 @@ def claim_next(session: Session, worker_id: str, settings: Settings) -> uuid.UUI
         session.rollback()
         return None
     return crawl.id
+
+
+def waiting(session: Session, crawl: Crawl, analysed: bool) -> dict | None:
+    """Why a crawl does not go on at the moment (app.core.turns.waits_for), to show whoever waits for
+    it. None while a worker runs it. analysed: whether its final results are there; they may have to
+    wait as well after the crawl has ended."""
+    if crawl.status == "queued":
+        return waits_for(session, "website")
+    if crawl.status in ("running", "cancelling"):
+        if crawl.lease_expires_at is None or crawl.lease_expires_at < now():
+            return waits_for(session, "website")  # its worker stopped; the next one goes on with it
+        return waits(session, crawl.lease_owner)
+    if crawl.finished_at is None or analysed or crawl.pages_removed_at is not None:
+        return None
+    wait = waits_for(session, "website")
+    return None if wait["waitingFor"] == "queue" else wait  # a worker is at it

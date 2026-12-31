@@ -33,6 +33,7 @@ from app.models import (
     SearchTopic,
     User,
 )
+from app.models.search import IMPORT_HELPERS
 from app.search import comparison, gsc, performance, period_comparison, segments, topics
 from app.search.common import audit, decode_cursor, encode_cursor, iso, latest_run, now, number
 from app.search.files import write_csv, write_xlsx
@@ -1222,7 +1223,7 @@ def runs(session: Session, project: SearchProject, kind: str | None, limit: int 
     query = (
         select(SearchRun, User.display_name)
         .outerjoin(User, User.id == SearchRun.requested_by)
-        .where(SearchRun.project_id == project.id)
+        .where(SearchRun.project_id == project.id, SearchRun.kind.not_in(IMPORT_HELPERS))
     )
     if kind:
         query = query.where(SearchRun.kind == kind)

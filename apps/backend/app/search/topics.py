@@ -15,11 +15,12 @@ impressions in the last 28 synced days. Overlap of two topics: the weighted Jacc
 words in their keywords.
 """
 
+from __future__ import annotations
+
 import uuid
 from collections import Counter, defaultdict
+from typing import TYPE_CHECKING
 
-import numpy as np
-from scipy import sparse
 from sqlalchemy import distinct, func, select, update
 from sqlalchemy.orm import Session
 
@@ -41,6 +42,9 @@ from app.search import gsc
 from app.search import text as kt
 from app.search.common import audit, iso, latest_run, not_found, now
 from app.search.performance import linked_property, window
+
+if TYPE_CHECKING:
+    from scipy import sparse
 
 TOPIC_THRESHOLD = 0.25
 
@@ -82,6 +86,21 @@ def _unique_name(taken: set[str], name: str) -> str:
     return candidate
 
 
+def centroids(vectors: kt.Vectors, clusters: list[list[int]]) -> sparse.csr_matrix:
+    """The average direction of each cluster's keywords, a row of length 1 for each. Only one row at a
+    time is written out in full: a table of all of them takes 1.3 GB for 10,000 varied keywords (2,500
+    clusters by 67,000 word features, measured)."""
+    import numpy as np
+    from scipy import sparse
+
+    rows = []
+    for members in clusters:
+        row = np.asarray(vectors.matrix[members].sum(axis=0))
+        norm = np.linalg.norm(row, axis=1)[0]
+        rows.append(sparse.csr_matrix(row / (norm if norm != 0 else 1.0)))
+    return sparse.vstack(rows, format="csr")
+
+
 def generate(
     session: Session,
     project: SearchProject,
@@ -90,6 +109,8 @@ def generate(
     vectors_by_cluster: dict[uuid.UUID, tuple[str, list[int], kt.Vectors, list[str]]],
 ) -> dict:
     """Archives the unlocked generated topics and groups the run's new clusters into new ones."""
+    import numpy as np
+
     at = now()
     stale = list(
         session.scalars(
@@ -123,14 +144,8 @@ def generate(
             continue
         cluster_ids.sort(key=lambda c: (-sizes[c], str(c)))
         vectors = vectors_by_cluster[cluster_ids[0]][2]
-        rows = []
-        for cluster_id in cluster_ids:
-            _, members, _, _ = vectors_by_cluster[cluster_id]
-            rows.append(np.asarray(vectors.matrix[members].sum(axis=0)).ravel())
-        centroids = np.vstack(rows)
-        norms = np.linalg.norm(centroids, axis=1)
-        centroids = centroids / np.where(norms == 0, 1.0, norms)[:, None]
-        found = kt.matrix_neighbours(sparse.csr_matrix(centroids), TOPIC_THRESHOLD, limit=200)
+        rows = centroids(vectors, [vectors_by_cluster[c][1] for c in cluster_ids])
+        found = kt.matrix_neighbours(rows, TOPIC_THRESHOLD, limit=200)
         order = sorted(range(len(cluster_ids)), key=lambda i: (-len(found[i]), -sizes[cluster_ids[i]], i))
         assigned = np.zeros(len(cluster_ids), dtype=bool)
         for i in order:

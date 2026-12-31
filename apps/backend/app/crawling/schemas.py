@@ -139,6 +139,9 @@ class CrawlOut(Schema):
     verification: dict | None = None
     # The latest live update of its results while it runs (single crawl reads only); null otherwise.
     live: LiveOut | None = None
+    # Why it does not go on at the moment, {waitingFor, busyModules} (app.core.turns.waits_for; single
+    # crawl reads only); null while a worker runs it, and once its final results are there.
+    waiting: dict | None = None
 
     @classmethod
     def of(cls, crawl: Crawl, progress: dict) -> "CrawlOut":

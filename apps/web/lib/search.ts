@@ -7,6 +7,7 @@
 import { countryName } from "./countries";
 import { formatChange, formatDate, formatDateTime, formatNumber } from "./format";
 import type { Tone } from "./status";
+import type { Waiting } from "./waiting";
 import { ApiError, refusalText, type Refusal } from "./website";
 
 export type Intent = "informational" | "navigational" | "commercial" | "transactional" | "unknown" | "ambiguous";
@@ -124,6 +125,7 @@ export const RUN_STATUS: Record<string, string> = {
 };
 
 export const IMPORT_STATUS: Record<string, string> = {
+  reading: "Being read",
   staged: "Waiting for review",
   importing: "Being imported",
   committed: "Imported",
@@ -545,7 +547,8 @@ export interface ImportRun {
   encoding: string | null;
   delimiter: string | null;
   sheetName: string | null;
-  status: "staged" | "importing" | "committed" | "cancelled" | "expired" | "failed";
+  status: "reading" | "staged" | "importing" | "committed" | "cancelled" | "expired" | "failed";
+  /** Null until the file has been read. */
   rowCount: number | null;
   header: string[];
   suggestedMapping: Record<string, number>;
@@ -563,9 +566,20 @@ export interface ImportRun {
   invalidRows?: InvalidRow[];
   /** Imports of this project that already hold a file with exactly the same content. */
   sameFile?: { id: string; fileName: string; committedAt: string | null }[];
-  /** While a large file is imported by the worker: its queued or running run. */
-  run?: { status: "queued" | "running"; attempts: number; queuedAt: string; startedAt: string | null; note: string | null } | null;
+  /** While the worker reads or imports a large file: its waiting or running task. */
+  run?: FileRun | null;
 }
+/** The worker's task for a file, with what it waits for while it waits. */
+export interface FileRun extends Partial<Waiting> {
+  id: string;
+  status: "queued" | "running";
+  attempts: number;
+  queuedAt: string;
+  startedAt: string | null;
+  note: string | null;
+}
+/** Whether the worker is at the file now, so its state changes by itself. */
+export const inBackground = ({ status }: { status: string }) => status === "reading" || status === "importing";
 export interface InvalidRow {
   row: number;
   field: string | null;
@@ -584,8 +598,14 @@ export interface ImportCheck {
   warnings: string[];
   invalid: InvalidRow[];
 }
+/** The answer for a large file until the worker has checked it: the same request asked again gives the result. */
+export interface CheckUnderWay {
+  checking: true;
+  run: FileRun;
+}
+export const isChecking = (answer: ImportCheck | CheckUnderWay | undefined): answer is CheckUnderWay => answer !== undefined && "checking" in answer;
 
-export interface Run {
+export interface Run extends Partial<Waiting> {
   id: string;
   kind: string;
   status: string;
@@ -867,7 +887,7 @@ export interface GscProperty {
   rows: number;
   linkedProjects: number;
 }
-export interface GscSync {
+export interface GscSync extends Partial<Waiting> {
   id: string;
   propertyId: string;
   status: string;
@@ -1803,13 +1823,16 @@ const ACTION_WORDS: Record<string, string> = {
   "clustering.completed": "Keywords grouped",
   "clustering.failed": "Grouping keywords failed",
   "clustering.requested": "Grouping keywords started",
+  "clustering.stopped": "Grouping keywords stopped; the groups are as they were",
   "discovery.run": "Keywords discovered",
   "export.created": "File exported",
+  "gsc.sync_stopped": "Search Console sync stopped; the days already read are kept",
   "import.cancelled": "File discarded",
   "import.committed": "File imported",
   "import.queued": "Import started in the background",
   "import.refused": "File refused",
   "import.staged": "File uploaded, waiting to be checked",
+  "import.stopped": "Import stopped; nothing from the file was saved",
   "intent.classified": "Search intent classified",
   "intent.corrected": "Search intent set by hand",
   "intent.correction_removed": "Search intent set back to the rules",

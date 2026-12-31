@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session
 from app.auth.identity import OrgAccess
 from app.core.errors import ApiError
 from app.models import SearchKeyword, SearchProject
-from app.search.common import audit, copy_rows, escape_like, iso, not_found, now, read_rows
+from app.search.common import KEY_SHARE, audit, copy_rows, escape_like, iso, not_found, now, read_rows
 from app.search.schemas import apart
 from app.search.text import normalize, tokens
 
@@ -410,7 +410,7 @@ def list_segments(session: Session, project: SearchProject) -> dict:
 def _locked(session: Session, project: SearchProject) -> SearchProject:
     """The project row, locked until commit, so two people changing segments at once do not lose a
     change."""
-    session.refresh(project, with_for_update=True)
+    session.refresh(project, with_for_update=KEY_SHARE)  # not held up by a running import
     return project
 
 

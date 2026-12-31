@@ -418,36 +418,39 @@ def test_the_worker_queues_automatic_syncs_at_most_once_a_minute(clock, monkeypa
     ]
 
 
-def test_the_worker_looks_for_overdue_syncs_before_every_crawl(monkeypatch):
-    from app import worker
+def test_the_worker_looks_for_overdue_syncs_before_every_other_job(monkeypatch):
+    from app.search import worker
 
     calls: list[str] = []
 
-    class Runner:
-        sessions = None
-        worker_id = "test"
+    class Turns:
+        def ask(self, job: str, needs_mb: int) -> bool:
+            return True
 
-        def __init__(self, *args) -> None:
+        def beat(self) -> None:
             pass
 
-    def crawl(runner) -> bool:
-        calls.append("crawl")
-        if calls.count("crawl") == 3:
-            raise KeyboardInterrupt
-        return True  # a crawl every time: the worker is never idle
+        def leave(self) -> None:
+            pass
 
-    monkeypatch.setattr(sys, "argv", ["app.worker"])
+    def other(sessions, worker_id) -> bool:
+        calls.append("other")
+        if calls.count("other") == 3:
+            raise KeyboardInterrupt
+        return True  # another job every time: the worker is never idle
+
+    monkeypatch.setattr(sys, "argv", ["app.search.worker"])
     monkeypatch.setattr(worker, "prepare_runtime", lambda settings: None)
-    monkeypatch.setattr(worker, "CrawlRunner", Runner)
-    monkeypatch.setattr(worker, "SafeFetcher", lambda settings: None)
+    monkeypatch.setattr(worker, "for_worker", lambda *args: Turns())
     monkeypatch.setattr(worker, "_factory", lambda: None)
-    monkeypatch.setattr(worker, "release", lambda runner: None)
-    monkeypatch.setattr(worker.search_jobs, "release", lambda sessions, worker_id: None)
-    monkeypatch.setattr(worker, "search_due", lambda runner: calls.append("due") or False)
-    monkeypatch.setattr(worker, "run_once", crawl)
-    monkeypatch.setattr(worker, "search_work", lambda runner: calls.append("idle") or False)
+    monkeypatch.setattr(jobs, "schedule_due", lambda sessions: None)
+    monkeypatch.setattr(jobs, "expire_due", lambda sessions: None)
+    monkeypatch.setattr(jobs, "next_due", lambda sessions: jobs.Due("import", 200))
+    monkeypatch.setattr(jobs, "release", lambda sessions, worker_id: None)
+    monkeypatch.setattr(jobs, "run_due", lambda sessions, worker_id: calls.append("due") or False)
+    monkeypatch.setattr(jobs, "run_next", other)
     worker.main()
-    assert calls == ["due", "crawl", "due", "crawl", "due", "crawl"]
+    assert calls == ["due", "other", "due", "other", "due", "other"]
 
 
 # Retries, lost leases and authorizations ----------------------------------------------------------

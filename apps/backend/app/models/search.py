@@ -46,7 +46,9 @@ from app.db.base import Base, CreatedMixin, IdMixin
 INTENTS = ("informational", "navigational", "commercial", "transactional", "unknown", "ambiguous")
 KEYWORD_ORIGINS = ("user", "generated", "import", "gsc")
 METRICS = ("search_volume", "keyword_difficulty", "cpc", "competition", "intent_label")
-RUN_KINDS = ("discovery", "intent", "clustering", "opportunities", "gsc_sync", "import")
+# Jobs that prepare an uploaded file: read a large workbook, and check a large file's rows.
+IMPORT_HELPERS = ("import_read", "import_check")
+RUN_KINDS = ("discovery", "intent", "clustering", "opportunities", "gsc_sync", "import", *IMPORT_HELPERS)
 RUN_STATUSES = ("queued", "running", "completed", "failed", "cancelled")
 ACTIVE_RUN = "status IN ('queued', 'running')"
 PERFORMANCE_GROUPINGS = ("total", "query", "page", "country", "device", "query_page")
@@ -221,11 +223,12 @@ class SearchImport(IdMixin, CreatedMixin, Base):
         UniqueConstraint("id", "organization_id", "project_id"),
         CheckConstraint("file_format IN ('csv', 'xlsx')", name="file_format"),
         CheckConstraint(
-            "status IN ('staged', 'importing', 'committed', 'failed', 'cancelled', 'expired')", name="status"
+            "status IN ('reading', 'staged', 'importing', 'committed', 'failed', 'cancelled', 'expired')",
+            name="status",
         ),
-        # A file is kept while it waits and while the worker imports it; never after.
+        # A file is kept while the worker reads it, while it waits and while it is imported; never after.
         CheckConstraint(
-            "(status IN ('staged', 'importing')) = (staged_file IS NOT NULL)", name="staged_file"
+            "(status IN ('reading', 'staged', 'importing')) = (staged_file IS NOT NULL)", name="staged_file"
         ),
         CheckConstraint(
             "period_start IS NULL OR (period_end IS NOT NULL AND period_start <= period_end)", name="period"
@@ -318,7 +321,19 @@ class SearchRun(IdMixin, CreatedMixin, Base):
         CheckConstraint(_in("status", RUN_STATUSES), name="status"),
         CheckConstraint("(kind = 'gsc_sync') = (property_id IS NOT NULL)", name="sync_has_property"),
         CheckConstraint("kind = 'gsc_sync' OR project_id IS NOT NULL", name="has_project"),
+        # A helper job is always about one file; of the others, only an import is.
+        CheckConstraint(
+            f"CASE WHEN {_in('kind', IMPORT_HELPERS)} THEN import_id IS NOT NULL "
+            "ELSE import_id IS NULL OR kind = 'import' END",
+            name="import_file",
+        ),
         _project_fk("search_runs"),
+        ForeignKeyConstraint(
+            ["import_id", "organization_id", "project_id"],
+            ["search_imports.id", "search_imports.organization_id", "search_imports.project_id"],
+            ondelete="CASCADE",
+            name="fk_search_runs_import",
+        ),
         ForeignKeyConstraint(
             ["property_id", "organization_id"],
             ["search_gsc_properties.id", "search_gsc_properties.organization_id"],
@@ -333,7 +348,15 @@ class SearchRun(IdMixin, CreatedMixin, Base):
             "project_id",
             "kind",
             unique=True,
-            postgresql_where=text(f"{ACTIVE_RUN} AND project_id IS NOT NULL"),
+            postgresql_where=text(
+                f"{ACTIVE_RUN} AND project_id IS NOT NULL AND kind NOT IN ('import_read', 'import_check')"
+            ),
+        ),
+        Index(
+            "uq_search_runs_one_active_per_import",
+            "import_id",
+            unique=True,
+            postgresql_where=text(f"{ACTIVE_RUN} AND import_id IS NOT NULL"),
         ),
         Index(
             "uq_search_runs_one_active_per_property",
@@ -346,6 +369,7 @@ class SearchRun(IdMixin, CreatedMixin, Base):
     organization_id: Mapped[uuid.UUID] = _org()
     project_id: Mapped[uuid.UUID | None]
     property_id: Mapped[uuid.UUID | None]
+    import_id: Mapped[uuid.UUID | None]  # the file an import or a helper job is about
     kind: Mapped[str] = mapped_column(String(20))
     status: Mapped[str] = mapped_column(String(12))
     algorithm: Mapped[str | None] = mapped_column(String(40))  # method and version

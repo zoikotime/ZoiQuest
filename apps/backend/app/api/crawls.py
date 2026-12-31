@@ -46,17 +46,19 @@ def list_for_site(
 def get_one(
     crawl_id: uuid.UUID, access: OrgAccess = Depends(_access), session: Session = Depends(get_session)
 ) -> CrawlOut:
-    """The crawl, with live: the latest update of its preliminary results while it runs."""
+    """The crawl, with live: the latest update of its preliminary results while it runs, and waiting:
+    why it does not go on at the moment, if it does not."""
     crawl = service.get_crawl(session, access, crawl_id)
     out = CrawlOut.of(crawl, service.progress(session, crawl))
-    summary = session.scalar(
-        select(TechnicalCheckRun.summary).where(
+    run = session.execute(
+        select(TechnicalCheckRun.status, TechnicalCheckRun.summary).where(
             TechnicalCheckRun.crawl_id == crawl.id,
             TechnicalCheckRun.organization_id == access.organization.id,
-            TechnicalCheckRun.status == PRELIMINARY,
         )
-    )
-    out.live = LiveOut.of((summary or {}).get("live"))
+    ).first()
+    preliminary = run is not None and run.status == PRELIMINARY
+    out.live = LiveOut.of((run.summary or {}).get("live") if preliminary else None)
+    out.waiting = service.waiting(session, crawl, analysed=run is not None and not preliminary)
     return out
 
 

@@ -16,8 +16,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // The name as encodeURIComponent writes it: nothing that could break or add a header.
 const ENCODED_NAME = /^[A-Za-z0-9\-_.!~*'()%]{1,1000}$/;
 const NAME_HEADER = "X-ZoiQuest-File-Name";
-// Reading a large XLSX file takes the API about a minute on a busy computer (measured), so the route
-// waits up to two minutes for it.
+// The API answers within seconds, as large workbooks are read in the background; a busy computer has up
+// to two minutes.
 const TIME_LIMIT_MS = 120_000;
 
 function failure(status: number, code: string, message: string) {

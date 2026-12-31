@@ -778,10 +778,11 @@ def test_the_segments_migration_goes_down_and_up_on_the_test_database(client, or
         command.downgrade(config, "c5_0001")
     kept = client.get(segment_url(org, project), headers=as_user(MEMBER)).json()
     assert "Running" in [s["name"] for s in kept["segments"]]
-    assert client.get("/health/ready").json()["migration"] == "0016"
+    assert client.get("/health/ready").json()["migration"] == "0017"
     try:
         # The step for segments itself, with the project still there. Going down, 0016 only refuses and
         # changes nothing, so marking it as not applied is that same step without its refusal.
+        command.downgrade(config, "0016")
         command.stamp(config, ["0015", "c5_0003"], purge=True)
         command.downgrade(config, "c5_0001")
         columns = {c["name"] for c in inspect(get_engine()).get_columns("search_projects")}

@@ -183,6 +183,7 @@ def find(session: Session, project: SearchProject) -> Finder:
             SearchMetricObservation.collected_at,
         )
         .where(
+            SearchMetricObservation.organization_id == project.organization_id,  # its index
             SearchMetricObservation.project_id == project.id,
             SearchMetricObservation.metric == "search_volume",
             SearchMetricObservation.value_high.is_not(None),

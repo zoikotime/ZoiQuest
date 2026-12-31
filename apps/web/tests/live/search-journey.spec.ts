@@ -114,7 +114,7 @@ async function checkPage(page: Page, label: string) {
 
 /** Opens a page from the side menu, as a person would: first its section, then the page in it. */
 async function fromMenu(page: Page, section: string, title: string, sub?: string) {
-  const menu = page.getByRole("navigation", { name: "Main" });
+  const menu = page.getByRole("navigation", { name: "Main" }).getByRole("group", { name: "Search Intelligence" });
   await menu.getByRole("link", { name: section, exact: true }).click();
   if (sub) await menu.getByRole("link", { name: sub, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();

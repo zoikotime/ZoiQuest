@@ -206,11 +206,25 @@ def insert_keywords(
         for normalized, country, language, keyword_id in returned:
             ids[(normalized, country, language)] = keyword_id
         added = len(returned)
+        if added > CHUNK:
+            _count_again(session, added)
     # A keyword added by someone else at the same moment is found again rather than reported missing.
     late = [key for key in missing if key not in ids]
     if late:
         ids.update(find_keys(session, project.id, late))
     return Inserted(ids=ids, added=added, existing=existing + len(late))
+
+
+def _count_again(session: Session, added: int) -> None:
+    """Has the database count its keywords when it knows of fewer than were just added. By itself, it does
+    so only now and then, and not before this transaction ends. It checks that the keyword of each figure
+    exists, and thinking that there were none, it read all of a project's 50,000 keywords for each of
+    20,000 figures: 30 s instead of 0.7 (measured)."""
+    known = session.scalar(
+        sql_text("SELECT reltuples FROM pg_class WHERE oid = CAST('search_keywords' AS regclass)")
+    )
+    if known < added:
+        session.execute(sql_text("ANALYZE search_keywords (id, organization_id, project_id)"))
 
 
 def find_keys(

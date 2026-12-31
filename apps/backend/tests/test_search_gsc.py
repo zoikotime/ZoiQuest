@@ -43,6 +43,7 @@ from tests.support.search import (
     new_project,
     search_url,
 )
+from tests.support.workers import heard, listening
 
 
 @pytest.fixture(autouse=True)
@@ -204,6 +205,14 @@ def test_members_cannot_change_the_connection(client, org, google):
         ("/gsc/delete-data", {"confirm": "delete"}),
     ):
         assert client.post(search_url(org, path), json=body, headers=as_user(MEMBER)).status_code == 403, path
+
+
+def test_a_sync_wakes_the_worker_as_soon_as_it_is_queued(client, org, google):
+    property_id = connected_property(client, org, google, new_project(client, org))
+    with listening("search") as bell:
+        path = search_url(org, f"/gsc/properties/{property_id}/sync")
+        assert client.post(path, json={}, headers=as_user(ADMIN)).status_code == 201
+        assert heard(bell)
 
 
 def test_sync_runs_in_slices_on_the_worker_and_stores_measured_rows(client, org, google, db):

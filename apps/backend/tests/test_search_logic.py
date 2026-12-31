@@ -2,12 +2,16 @@
 value parsing and safe spreadsheet reading and writing. All keywords here are synthetic test data."""
 
 import io
+import random
+import tracemalloc
 import zipfile
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
+import numpy as np
 import pytest
 from openpyxl import Workbook, load_workbook
+from scipy import sparse
 
 from app.search import clustering, intent, topics
 from app.search import text as kt
@@ -136,6 +140,35 @@ def test_clustering_groups_similar_keywords_and_explains_each_member():
     for _, members in groups:
         for _, similarity in members:
             assert 0 < similarity <= 1.0001
+
+
+def families(count: int) -> list[str]:
+    """Keywords in fours, about subjects that share no words: many groups with many different words."""
+    rng = random.Random(3)  # noqa: S311 - test keywords
+    word = lambda: "".join(rng.choice("abcdefghiklmnoprstu") for _ in range(rng.randint(4, 9)))  # noqa: E731
+    subjects = [f"{word()} {word()}" for _ in range(count // 4)]
+    return sorted(way.format(s) for s in subjects for way in ("{}", "best {}", "{} price", "{} near me"))
+
+
+def test_topics_of_many_different_keywords_need_little_memory():
+    """One table of all groups by all word features took 1.3 GB for 10,000 such keywords, held twice."""
+    texts = families(2000)
+    groups, vectors = clustering.group(texts, "en", 0.45, [0] * len(texts))
+    members = [[m for m, _ in found] for _, found in groups]
+    whole = np.vstack([np.asarray(vectors.matrix[m].sum(axis=0)).ravel() for m in members])
+    norms = np.linalg.norm(whole, axis=1)
+    whole = sparse.csr_matrix(whole / np.where(norms == 0, 1.0, norms)[:, None])
+
+    tracemalloc.start()
+    rows = topics.centroids(vectors, members)
+    _, most = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+
+    # The same numbers, to the last bit, so the same topics.
+    assert rows.shape == whole.shape == (len(groups), len(vectors.vocabulary)) and len(groups) > 400
+    assert np.array_equal(rows.indptr, whole.indptr) and np.array_equal(rows.indices, whole.indices)
+    assert rows.data.tobytes() == whole.data.tobytes()
+    assert most < len(groups) * len(vectors.vocabulary) * 8 / 10
 
 
 def test_topic_name_uses_the_common_words():

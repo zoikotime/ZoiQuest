@@ -3,6 +3,7 @@
  * codes. Every figure comes from the API; a value the API leaves null is shown as missing, never 0.
  */
 import { formatCount, formatNumber } from "@/lib/format";
+import type { Waiting } from "@/lib/waiting";
 
 export type Mode = "owned" | "public";
 export type Severity = "critical" | "high" | "medium" | "low";
@@ -91,6 +92,8 @@ export interface Crawl {
   verification?: Record<string, unknown> | null;
   /** The preliminary results' latest update while the crawl runs; null when there are none. */
   live?: Live | null;
+  /** Why the crawl does not go on at the moment; null while it does, and once its final results are there. */
+  waiting?: Waiting | null;
 }
 
 export interface ScoreBrief {
